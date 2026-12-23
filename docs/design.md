@@ -369,11 +369,15 @@ never seen.
 | `queue_`  | queues             | yes          |
 | `math_`   | numbers            | yes          |
 | `string_` | text               | yes (basics) |
-| `file_`   | files on disk      | later        |
-| `window_` | graphics windows   | later        |
+| `file_`    | files on disk                 | later        |
+| `program_` | running other programs        | later        |
+| `window_`  | graphics windows              | later        |
 
 `cmd_` was chosen over `terminal_` / `console_` because beginners have at least
 heard of cmd. `print` alone was rejected because nothing in the word says where the text goes.
+
+`cmd_` means the terminal you print to, **not** "run a command". Running other
+programs is the `program_` family (`program_run "git status"`).
 
 ### cmd_ family (v1)
 
@@ -536,7 +540,63 @@ multi-line strings.
 
 ---
 
-## 15. Open questions
+## 15. Future vision
+
+Not v1, but v1 must not make these hard.
+
+### Goals
+
+- GUI apps are easy to make.
+- Multiple files, modules, packaging and build scripts, all written in ezlang
+  (no separate build language or DSL).
+- Quick tools for anything a scripting language should handle: network, HTTP,
+  parsing HTML, quick fullstack prototypes, TUIs, testing an idea.
+- An environment to **learn and play with** low-level things: OS concepts,
+  kernels, VMs, x11 / wayland / win api, external C libraries, ML basics.
+- Embeddable in other programs.
+- `ezlang build` produces a standalone executable, so others don't need ezlang installed.
+- Editor support: syntax highlighting, a formatter, a quiet LSP.
+
+ezlang is the friendly layer; the heavy lifting comes from existing Go libraries
+(`net/http`, `x/net/html`, ...). We don't rebuild what already exists.
+
+### Architecture rules that follow (apply from slice 1)
+
+1. **No global state in `interpreter/`.** Everything hangs off `interpreter.New(...)`,
+   so ezlang can be embedded and, later, run things concurrently.
+2. **The builtin description struct is the public extension API.** Our builtins,
+   Go-written packages and embedders all register functions the same way.
+3. **Parser output is tool-friendly:** every node has a start and end position
+   (a range, not just line:col); the parser recovers from errors and builds a
+   partial tree; comments are kept as tokens. Needed for the formatter and LSP.
+4. **No cgo.** Keeps single-binary builds and easy cross-compiling. C libraries,
+   if needed, go through `purego`.
+5. **One binary for everything:** `ezlang run`, `ezlang build`, `ezlang fmt`,
+   `ezlang lsp` (like Go and Deno). Tools reuse the real parser.
+
+### Rough order after v1
+
+Each step should be something actually useful that week.
+
+1. `ezlang build` (standalone executables)
+2. `file_` and `program_`
+3. `ezlang fmt`
+4. modules (`use`)
+5. `web_`
+6. editor support (highlighting, LSP)
+7. GUI (`window_`); library choice must respect "no cgo" where possible
+8. everything else
+
+### Ideas not decided yet
+
+- **Modules as prefix families:** `use "geometry.ez"` then `geometry_area(...)`,
+  so user modules look like builtins and `help geometry` works. Alternative: `geometry.area`.
+- **Concurrency** for web servers and GUIs: not designed yet. Closures already
+  allow callbacks (`window_on_click handle_click`).
+
+---
+
+## 16. Open questions
 
 - `round` inside loops: start at 0 or 1?
 - Reading a missing dictionary key: error or `null`?

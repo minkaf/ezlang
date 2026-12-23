@@ -1,6 +1,6 @@
 before
 error on line 2:
-    cmd_prnt "oops"
-    ^^^^^^^^
-'cmd_prnt' isn't defined
+    cdm_prnit "oops"
+    ^^^^^^^^^
+'cdm_prnit' isn't defined
 hint: check the spelling

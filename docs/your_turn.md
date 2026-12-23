@@ -22,17 +22,11 @@ Too busy? Say "take it back" and Claude will do it.
 
 ## Open
 
-### 1. The `\t` escape (v1 item, lexer, easy)
+(nothing open right now)
 
-`design.md` §3 lists `\t` (tab) as an escape, but only `\n`, `\"` and `\\` exist so far.
+---
 
-- **Test:** `tests/scripts/your_turn/tab_escape.ez`
-- **Where:** `lexer/lexer.go`, in `string()`: look at the `switch escaped` block.
-- **Copy from:** the `case 'n':` line right there.
-- **Also:** the "unknown escape" error message lists the known escapes. Add `\t` to it.
-- **Bonus:** add a case to `TestTokens` in `lexer/lexer_test.go`.
-
-(`\$` waits until `${}` interpolation exists in slice 2. It'll be a later task.)
+## Done
 
 ### 2. "Did you mean...?" for unknown names (v1 item, interpreter, medium)
 
@@ -65,8 +59,17 @@ hint: did you mean 'cmd_print'?
   (e.g. sort the names first). A Go map has no fixed order, and a suggestion
   that changes between runs makes the test flaky.
 
----
+(You wrote `levenshtein`. Claude finished `closest` after review, so it picks
+the nearest name, not the first one within range.)
 
-## Done
+### 1. The `\t` escape (v1 item, lexer, easy)
 
-(nothing yet)
+`design.md` §3 lists `\t` (tab) as an escape, but only `\n`, `\"` and `\\` exist so far.
+
+- **Test:** `tests/scripts/your_turn/tab_escape.ez`
+- **Where:** `lexer/lexer.go`, in `string()`: look at the `switch escaped` block.
+- **Copy from:** the `case 'n':` line right there.
+- **Also:** the "unknown escape" error message lists the known escapes. Add `\t` to it.
+- **Bonus:** add a case to `TestTokens` in `lexer/lexer_test.go`.
+
+(`\$` waits until `${}` interpolation exists in slice 2. It'll be a later task.)

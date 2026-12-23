@@ -1,4 +1,4 @@
-error on line 2:
+error on line 1:
     cmd_prnt "hi"
     ^^^^^^^^
 'cmd_prnt' isn't defined

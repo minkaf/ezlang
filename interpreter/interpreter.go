@@ -80,7 +80,15 @@ func (in *Interpreter) lookup(name *ast.Identifier) (Value, *report.Error) {
 	if b, found := in.builtins[name.Name]; found {
 		return b, nil
 	}
-	return nil, errorAt(name, fmt.Sprintf("'%s' isn't defined", name.Name), "check the spelling")
+	names := make([]string, 0, len(in.builtins))
+	for n := range in.builtins {
+		names = append(names, n)
+	}
+	hint := "check the spelling"
+	if s := closest(name.Name, names); s != "" {
+		hint = fmt.Sprintf("did you mean '%s'?", s)
+	}
+	return nil, errorAt(name, fmt.Sprintf("'%s' isn't defined", name.Name), hint)
 }
 
 func (in *Interpreter) call(call *ast.CallExpression) (Value, *report.Error) {

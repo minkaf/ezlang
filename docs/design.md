@@ -134,8 +134,8 @@ Strings inside lists, dictionaries and data groups are shown with quotes.
   Otherwise it creates a new variable in the current function.
 - Reason: closest to how people think ("I set `found` inside the loop, so it's set
   after the loop").
-- Cost: a typo creates a new variable silently. Softened by a warning when a
-  variable is assigned but never used.
+- Cost: a typo creates a new variable silently. Softened by a warning, **on by
+  default**, when a variable is assigned but never used.
 
 ---
 
@@ -170,8 +170,8 @@ repeat for each name, score in scores { ... }  -- dictionaries: key, value
 ```
 
 - `stop` exits the loop. `skip` jumps to the next round.
-- Inside any loop, `round` holds the current round number.
-  **Open question:** does `round` start at 0 (matching indexing) or 1?
+- Inside any loop, `round` holds the current round number, starting at 0
+  (matching list indexing). In nested loops, `round` is the innermost loop's.
 
 ---
 
@@ -277,7 +277,8 @@ dict_has(ages, "Ana")
 dict_keys(ages)
 ```
 
-**Open question:** reading a missing key: error, or `null`?
+Reading a missing key gives `null` (`ages["Zed"]` is `null`). Use `dict_has`
+to tell "missing" apart from a key whose value is `null`.
 
 ### Stack and queue
 
@@ -315,7 +316,6 @@ hero.health = hero.health - 10
 
 - Fields without a default must be given to `make`.
 - Errors: "Player has no data called 'helth'. Did you mean 'health'?"
-- **Open:** the user may still rename the `data_group` keyword.
 
 ---
 
@@ -636,7 +636,7 @@ Order: tier 1 first (most of the learning value), tier 3 last and optional.
 
 ## 16. Open questions
 
-- `round` inside loops: start at 0 or 1?
-- Reading a missing dictionary key: error or `null`?
-- Final name for the `data_group` keyword.
-- Assigned-but-never-used warning: on by default, or only with a flag?
+None right now. Add new ones here.
+
+Settled (kept for history): `round` starts at 0; a missing dictionary key
+gives `null`; the keyword is `data_group`; the unused-variable warning is on by default.

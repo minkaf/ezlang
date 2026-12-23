@@ -106,6 +106,29 @@ docs/design.md          the language spec
 5. Add a script test in `tests/scripts/`.
 6. `make check`.
 
+## "Your turn" tasks (for the user)
+
+The user is learning to build a language. At the end of each slice, propose 1–3
+small tasks for them in `docs/your_turn.md`. A good task:
+
+- is **the second of its kind**: Claude built the first instance of the pattern,
+  the user copies and adapts it;
+- has **a test that says when it's done**, written up front in
+  `tests/scripts/your_turn/` (skipped until the user enables it);
+- **blocks nothing** else;
+- over time, **covers every stage** (lexer, parser, interpreter, builtins);
+- is **small**: about 10–60 lines.
+
+Rules:
+
+- **The v1 core is always complete without the user.** Tasks are either
+  *extras* (no deadline) or *v1 items* (deadline: end of v1; anything unclaimed
+  by then, ask the user whether to implement it).
+- **Never implement a task listed in `docs/your_turn.md` yourself.** If a later
+  slice needs it, ask first. The user can say "take it back" anytime.
+- When the user finishes a task, review it like a pull request: Go idioms,
+  edge cases, and explain the why.
+
 ## Commits
 
 One slice per commit, `make check` passing. End commit messages with the

@@ -593,6 +593,44 @@ Each step should be something actually useful that week.
   so user modules look like builtins and `help geometry` works. Alternative: `geometry.area`.
 - **Concurrency** for web servers and GUIs: not designed yet. Closures already
   allow callbacks (`window_on_click handle_click`).
+- **Editor support:** formatter first (`ezlang fmt`, one style, no config, like
+  gofmt; parse → format → parse must give the same tree, which also tests the
+  parser). Then a quick Vim syntax file, then tree-sitter once the syntax is
+  stable. The LSP stays quiet: it only reports what `ezlang run` would report;
+  hover shows `help` text; completion and signature help come from builtin metadata.
+  Open: does the formatter add, remove or keep semicolons?
+
+### Learning low-level things: three tiers
+
+From safe and predictable to real and risky.
+
+1. **Simulate** (predictable, safe, the core). Kernel and VM ideas are mostly
+   algorithms (scheduling, paging, allocation, instruction decoding), which ezlang
+   is built for. You write the simulation in ezlang; ezlang helps you see it.
+   Needs: visualization helpers (`cmd_show_table`, `cmd_show_list ... highlight=`,
+   `cmd_show_hex`, `cmd_show_bits`), a `bits_` family, a `bytes` type, hex/binary
+   literals (`0x1F`, `0b1010`). Ready-made "labs" (tiny VM, page replacement,
+   scheduler, allocator, mini filesystem) ship as ezlang modules, so reading
+   them is part of the lesson.
+   ```
+   repeat until cpu.halted {
+       -- ... run one instruction ...
+       cmd_clear()
+       cmd_show_table cpu.registers
+       cmd_show_list program, highlight=cpu.program_counter
+       cmd_wait 0.5
+   }
+   ```
+2. **Observe** (real, read-only). An `os_` family to look at what the real OS is
+   doing: `os_process_info()` (own memory map), `os_process_list()`.
+   Linux reads `/proc`; Windows uses its equivalent API.
+3. **Touch** (real, risky, clearly labeled). A `native_` family to call C
+   libraries and syscalls through `purego`
+   (`x11 = attempt native_load("libX11.so.6")`). `--trace-native` prints every
+   call with arguments and result. A wrong call can crash the process and can't
+   be caught, so `help` labels it unsafe and the first use warns.
+
+Order: tier 1 first (most of the learning value), tier 3 last and optional.
 
 ---
 

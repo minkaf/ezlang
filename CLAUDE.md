@@ -57,7 +57,7 @@ REPL commands: `:tokens <code>`, `:ast <code>`, `:vars`.
 
 A tree-walking interpreter: text → **lexer** → tokens → **parser** → AST →
 **interpreter** → output. The structure follows the book
-*Writing An Interpreter In Go* (Thorsten Ball), so the book can explain the code.
+_Writing An Interpreter In Go_ (Thorsten Ball), so the book can explain the code.
 
 ```
 main.go                 CLI: run a file, debug flags, or start the REPL

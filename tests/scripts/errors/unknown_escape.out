@@ -1,0 +1,4 @@
+error on line 1:
+    cmd_print "a\qb"
+                ^^
+unknown escape '\q' in text. Known escapes: \n \" \\

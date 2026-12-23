@@ -1,0 +1,6 @@
+-- With or without parens, it's the same call.
+cmd_print "without parens"
+cmd_print("with parens")
+cmd_print(
+    "spread over several lines"
+)

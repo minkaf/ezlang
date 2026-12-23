@@ -1,0 +1,4 @@
+error on line 1:
+    cmd_print 5(1)
+              ^
+5 is a number, not a function, so it can't be called

@@ -1,0 +1,12 @@
+version: "2"
+
+linters:
+  settings:
+    errcheck:
+      # Writing to the terminal (or a test buffer) can technically fail, but
+      # there's nothing useful to do about it, so checking every print would
+      # just add noise.
+      exclude-functions:
+        - fmt.Fprint
+        - fmt.Fprintf
+        - fmt.Fprintln

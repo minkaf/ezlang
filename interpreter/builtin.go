@@ -1,0 +1,42 @@
+package interpreter
+
+// Builtin is a function written in Go. This struct is also the public way to
+// add functions from outside (embedding, future Go packages), so every field
+// here shows up in `help`.
+type Builtin struct {
+	Name    string   // the main, beginner-friendly name: used in help and errors
+	Aliases []string // other names that call the same function
+	Params  []Param
+	Doc     string // what it's for, in one or two plain sentences
+	Example string // ezlang code that runs; it's run as a test
+
+	// Run does the work. args has exactly one value per Param, in order, with
+	// defaults already filled in. Return an error with a clear message (the
+	// interpreter adds the line and position).
+	Run func(in *Interpreter, args []Value) (Value, error)
+}
+
+type Param struct {
+	Name string // the short name: x
+	// Longer, explicit names for the same parameter: pixel_x_coordinate.
+	// The first one is used in error messages, because beginners read those.
+	Aliases []string
+	Doc     string // one line: what this parameter means
+	Default Value  // nil means the caller must give it
+}
+
+// explicitName is how errors refer to a parameter: "pixel_x_coordinate (or x)".
+func (p Param) explicitName() string {
+	if len(p.Aliases) == 0 {
+		return p.Name
+	}
+	return p.Aliases[0] + " (or " + p.Name + ")"
+}
+
+// Register makes a builtin callable by its name and all its aliases.
+func (in *Interpreter) Register(b *Builtin) {
+	in.builtins[b.Name] = b
+	for _, alias := range b.Aliases {
+		in.builtins[alias] = b
+	}
+}

@@ -1,0 +1,10 @@
+error on line 1:
+    cmd_print 1 2
+                ^
+expected ',' or the end of the line, but found the number 2
+
+error on line 3:
+    cmd_print(3
+             ^
+this ( is never closed
+hint: add a ) where the call ends

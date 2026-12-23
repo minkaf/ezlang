@@ -1,0 +1,4 @@
+error on line 1:
+    cmd_print()
+    ^^^^^^^^^^^
+cmd_print needs text_to_show (or text)

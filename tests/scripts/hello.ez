@@ -1,0 +1,2 @@
+-- The first ezlang program.
+cmd_print "hello world"

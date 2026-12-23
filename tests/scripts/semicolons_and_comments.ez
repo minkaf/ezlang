@@ -1,0 +1,7 @@
+-- Semicolons are allowed, never required.
+cmd_print "one";
+cmd_print "two"
+cmd_print "three"; cmd_print "four"
+
+-- a comment on its own line
+cmd_print "five" -- a comment after code

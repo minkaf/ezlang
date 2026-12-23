@@ -41,7 +41,7 @@ make build             build ./ezlang
 make test              go test ./...
 make check             gofmt + go vet + golangci-lint + tests (run before every commit)
 make run FILE=x.ez     run a script
-go test ./... -update  regenerate golden files, then review the diff in git
+make update            regenerate expected .out files of script tests, then review the diff in git
 
 ezlang file.ez         run a script
 ezlang                 start the REPL
@@ -64,14 +64,15 @@ main.go                 CLI: run a file, debug flags, or start the REPL
 lexer/                  tokens; every token carries line and column
 ast/                    node types; every node has String() with explicit parens
 parser/                 Pratt parser; collects many errors, doesn't stop at the first
+report/                 the one error type (parser + interpreter) and its formatting
 interpreter/
   interpreter.go        eval(node, env) for each node kind
   values.go             all runtime value types
+  builtin.go            the Builtin/Param structs (the public extension API) and Register
   environment.go        variables and scopes
   arguments.go          the ONE place that matches call arguments to parameters
                         (positional, named, aka aliases, defaults, duplicates, hints).
                         Used by both builtins and user functions.
-  errors.go             error formatting: line, source line, ^^^ marker, hint
   builtin_<family>.go   one file per prefix family (cmd, list, dict, stack, ...)
   help.go
 tests/scripts/          .ez programs with expected output (the main test suite)
@@ -91,7 +92,9 @@ docs/design.md          the language spec
 
 1. Unit tests per stage: lexer (text → tokens), parser (text → `String()` of the AST).
 2. Script tests: `tests/scripts/name.ez` + `name.out` (expected output, or the
-   expected error message). Adding a test = writing ezlang code.
+   expected error message). Adding a test = writing ezlang code, then
+   `make update` and reading the new `.out` to check it. Scripts whose first
+   line is `-- your_turn: skip` are skipped.
 3. Every builtin's help example runs as a test.
 
 ## Checklist: adding a builtin

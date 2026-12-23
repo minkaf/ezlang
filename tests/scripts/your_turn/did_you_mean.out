@@ -1,0 +1,5 @@
+error on line 2:
+    cmd_prnt "hi"
+    ^^^^^^^^
+'cmd_prnt' isn't defined
+hint: did you mean 'cmd_print'?

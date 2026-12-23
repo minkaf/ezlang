@@ -1,0 +1,4 @@
+cmd_print 42
+cmd_print 3.5
+cmd_print 3.0   -- whole numbers print without .0
+cmd_print 0.25

@@ -1,0 +1,138 @@
+// ezlang runs .ez scripts.
+//
+//	ezlang file.ez            run a script
+//	ezlang --tokens file.ez   show the tokens (debugging the lexer)
+//	ezlang --ast file.ez      show the tree (debugging the parser)
+//	ezlang --trace file.ez    show each statement as it runs
+package main
+
+import (
+	"flag"
+	"fmt"
+	"io"
+	"os"
+	"runtime/debug"
+
+	"ezlang/ast"
+	"ezlang/interpreter"
+	"ezlang/lexer"
+	"ezlang/parser"
+	"ezlang/report"
+)
+
+func main() {
+	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
+}
+
+// run is main without the os.Exit, so it can be tested. Returns the exit code:
+// 0 = fine, 1 = the script had an error, 2 = ezlang was used wrongly.
+func run(args []string, out, errOut io.Writer) int {
+	flags := flag.NewFlagSet("ezlang", flag.ContinueOnError)
+	flags.SetOutput(errOut)
+	showTokens := flags.Bool("tokens", false, "show the tokens instead of running")
+	showTree := flags.Bool("ast", false, "show the parsed tree instead of running")
+	trace := flags.Bool("trace", false, "show each statement as it runs")
+	flags.Usage = func() {
+		fmt.Fprintln(errOut, "usage: ezlang [--tokens | --ast | --trace] file.ez")
+		flags.PrintDefaults()
+	}
+	if err := flags.Parse(args); err != nil {
+		return 2
+	}
+
+	if flags.NArg() == 0 {
+		fmt.Fprintln(errOut, "The REPL isn't built yet. For now, run a file: ezlang file.ez")
+		return 2
+	}
+
+	path := flags.Arg(0)
+	content, err := os.ReadFile(path)
+	if err != nil {
+		fmt.Fprintf(errOut, "can't read %s: %v\n", path, err)
+		return 1
+	}
+	source := string(content)
+
+	switch {
+	case *showTokens:
+		printTokens(source, out)
+		return 0
+	case *showTree:
+		return printTree(source, out, errOut)
+	}
+
+	var traceOut io.Writer
+	if *trace {
+		traceOut = errOut
+	}
+	return runSource(source, out, errOut, traceOut)
+}
+
+// runSource parses and runs a whole script. traceOut may be nil (no tracing).
+func runSource(source string, out, errOut, traceOut io.Writer) (exitCode int) {
+	// A Go panic means a bug in ezlang itself. Say so clearly, so nobody
+	// spends time looking for a mistake in their script.
+	defer func() {
+		if problem := recover(); problem != nil {
+			fmt.Fprintln(errOut, "internal error: this is a bug in ezlang, not your code")
+			fmt.Fprintf(errOut, "details: %v\n", problem)
+			if os.Getenv("EZ_DEBUG") == "1" {
+				fmt.Fprintf(errOut, "%s", debug.Stack())
+			} else {
+				fmt.Fprintln(errOut, "(run with EZ_DEBUG=1 to see the Go stack trace)")
+			}
+			exitCode = 1
+		}
+	}()
+
+	program, errors := parser.Parse(source)
+	if len(errors) > 0 {
+		printErrors(source, errors, errOut)
+		return 1
+	}
+
+	in := interpreter.New(out)
+	if traceOut != nil {
+		in.Trace = traceOut
+	}
+	if err := in.Run(program); err != nil {
+		printErrors(source, []*report.Error{err}, errOut)
+		return 1
+	}
+	return 0
+}
+
+func printErrors(source string, errors []*report.Error, errOut io.Writer) {
+	for i, err := range errors {
+		if i > 0 {
+			fmt.Fprintln(errOut)
+		}
+		fmt.Fprint(errOut, report.Format(source, err))
+	}
+}
+
+// printTokens shows one token per line: position, type, text.
+func printTokens(source string, out io.Writer) {
+	lex := lexer.New(source)
+	for {
+		token := lex.NextToken()
+		position := fmt.Sprintf("%d:%d", token.Start.Line, token.Start.Column)
+		fmt.Fprintf(out, "%-7s %-10s %q\n", position, token.Type, token.Literal)
+		if token.Type == lexer.EOF {
+			return
+		}
+	}
+}
+
+// printTree shows the parsed tree, even when there are errors (the tree is
+// then missing the broken statements), followed by the errors.
+func printTree(source string, out, errOut io.Writer) int {
+	program, errors := parser.Parse(source)
+	fmt.Fprint(out, ast.Tree(program))
+	if len(errors) > 0 {
+		fmt.Fprintln(errOut)
+		printErrors(source, errors, errOut)
+		return 1
+	}
+	return 0
+}

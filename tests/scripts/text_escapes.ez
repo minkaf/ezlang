@@ -1,0 +1,4 @@
+cmd_print "line one\nline two"
+cmd_print "she said \"hi\""
+cmd_print "a backslash: \\"
+cmd_print "unicode works: héllo, 你好"

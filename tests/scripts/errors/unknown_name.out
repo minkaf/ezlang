@@ -1,0 +1,6 @@
+before
+error on line 2:
+    cmd_prnt "oops"
+    ^^^^^^^^
+'cmd_prnt' isn't defined
+hint: check the spelling

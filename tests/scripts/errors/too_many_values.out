@@ -1,0 +1,4 @@
+error on line 1:
+    cmd_print "a", "b"
+    ^^^^^^^^^^^^^^^^^^
+cmd_print takes 1 value, but was given 2

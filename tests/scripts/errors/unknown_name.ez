@@ -1,0 +1,3 @@
+cmd_print "before"
+cmd_prnt "oops"
+cmd_print "never reached"

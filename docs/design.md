@@ -417,11 +417,12 @@ heard of cmd. `print` alone was rejected because nothing in the word says where 
 if else repeat for each in while until forever stop skip
 define output data_group make with aka
 and or not true false null
-use attempt                -- reserved for later features
+attempt handle fail
+use                        -- reserved for later features
 ```
 
 **Contextual** (keywords only where the grammar expects them, usable as names
-elsewhere): `times from to down by of where into max min sum sort find keep transform`.
+elsewhere): `times from to down by of where into max min sum sort find keep transform can_fail`.
 Reason: people want variables called `max`, `from`, `to`, `sum`.
 
 Adding a reserved word later breaks existing programs, so this list should be
@@ -440,10 +441,68 @@ error on line 4:
 
 - Every error has a line, the source line, a marker, and a hint when possible.
 - The parser reports several syntax errors at once.
-- In v1, an error stops the program. `attempt` is reserved for a later
-  "try this, and if it fails..." feature.
 - Bugs in the interpreter itself print
   `internal error: this is a bug in ezlang, not your code`.
+
+### Two kinds of error
+
+|              | Mistakes (bugs in your code)                                              | Failures (the world didn't cooperate)                     |
+| ------------ | ------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Examples     | undefined variable, `"a" + 5`, index out of range, wrong argument name    | file missing, network down, text that isn't a number      |
+| What happens | always stops the program with a good error                                | can be handled with `attempt`                             |
+| Catchable?   | no                                                                        | yes                                                       |
+
+Reason: a program that quietly carries on after a typo is worse than one that
+stops and points at it. (Same split as Rust's `panic` vs `Result`.)
+
+### Failures: `can_fail`, `fail`, `attempt`, `handle`
+
+The model follows Swift: a function that can fail says so where it's defined,
+every call to it says so where it's called, and failure travels upward
+automatically without boilerplate.
+
+```
+define read_age(text) can_fail {
+    if not string_is_number(text) {
+        fail "'${text}' is not a number"
+    }
+    output number_from(text)
+}
+
+-- 1. handle it with a block
+age = attempt read_age(answer) handle problem {
+    cmd_print "Oops: ${problem.message}"
+    age = 0
+}
+
+-- 2. short form: a fallback value
+age = attempt read_age(answer) else 0
+
+-- 3. plain attempt: on failure, pass it up to the caller
+--    (at the top level of a script, it stops the program with a clear message)
+age = attempt read_age(answer)
+```
+
+Rules:
+
+1. **Calling a `can_fail` function without `attempt` is an error, even if it
+   wouldn't have failed this time.** Error:
+   `read_age can fail. Write: attempt read_age(...)`. You find out on the first
+   run, not the day the file goes missing.
+2. **`fail` is only allowed inside a `can_fail` function.** Checked when parsing.
+3. **Plain `attempt` passes the failure up, so the enclosing function must be
+   `can_fail` too.** The top level of a script is the exception: an unhandled
+   failure there stops the program. Every function in the chain admits it can fail.
+4. **Builtins follow the same rules.** `help` shows `can fail` for those that can,
+   and their failure messages must say clearly what went wrong and what to try.
+5. **`problem` is a value** named by the writer (like `each person`), with
+   `problem.message`, `problem.line`, `problem.function`.
+6. `can_fail` goes in the signature, not in an attribute: it changes how the
+   function must be called, so it should be hard to miss.
+
+Checking: calls by name are checked at parse time. Calls through a function
+value (e.g. passed as an argument) are checked when the call happens. Either
+way, rule 1 holds on every call, not only when something fails.
 
 ---
 
@@ -468,11 +527,12 @@ Each slice works end to end before the next starts.
 8. `data_group` and `make ... with`
 9. stacks and queues
 10. `keep` / `transform` / `sort` / `find` / `max of` / `min of` / `sum of`
-11. the full `cmd_` ANSI family, `cmd_ask`
-12. `help` and the REPL
+11. error handling: `can_fail`, `fail`, `attempt`, `handle`, `attempt ... else`
+12. the full `cmd_` ANSI family, `cmd_ask`
+13. `help` and the REPL
 
 Later: `file_`, `window_` (graphics), `cmd_read_key`, imports (`use`),
-error handling (`attempt`), multi-line strings.
+multi-line strings.
 
 ---
 

@@ -126,13 +126,15 @@ func (l *Lexer) string(start Position) Token {
 		switch escaped {
 		case 'n':
 			text = append(text, '\n')
+		case 't':
+			text = append(text, '\t')
 		case '"':
 			text = append(text, '"')
 		case '\\':
 			text = append(text, '\\')
 		default:
 			if badEscape == nil {
-				message := fmt.Sprintf(`unknown escape '\%c' in text. Known escapes: \n \" \\`, escaped)
+				message := fmt.Sprintf(`unknown escape '\%c' in text. Known escapes: \n \t \" \\`, escaped)
 				token := l.makeToken(ILLEGAL, message, escapeStart)
 				badEscape = &token
 			}

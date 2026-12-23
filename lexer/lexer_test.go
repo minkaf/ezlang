@@ -59,8 +59,8 @@ func TestTokens(t *testing.T) {
 		},
 		{
 			name:  "escapes are decoded",
-			input: `"a\nb\"c\\"`,
-			want:  []string{`STRING "a\nb\"c\\"`, `EOF ""`},
+			input: `"a\nb\"c\\\td"`,
+			want:  []string{`STRING "a\nb\"c\\\td"`, `EOF ""`},
 		},
 		{
 			name:  "windows line endings",
@@ -81,7 +81,7 @@ func TestTokens(t *testing.T) {
 			name:  "unknown escape, and the lexer carries on after the string",
 			input: `"a\qb" x`,
 			want: []string{
-				`ILLEGAL "unknown escape '\\q' in text. Known escapes: \\n \\\" \\\\"`, `IDENT "x"`, `EOF ""`,
+				`ILLEGAL "unknown escape '\\q' in text. Known escapes: \\n \\t \\\" \\\\"`, `IDENT "x"`, `EOF ""`,
 			},
 		},
 		{

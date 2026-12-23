@@ -1,4 +1,2 @@
--- your_turn: skip
--- Task 1 in docs/your_turn.md. Delete the line above when you start.
 cmd_print "name\tage"
 cmd_print "Ana\t20"

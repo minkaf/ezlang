@@ -1,0 +1,439 @@
+# ezlang design
+
+The language spec. Every decision lives here with a short reason.
+Change this file first, then the code.
+
+Status: **v1 draft**, nothing implemented yet.
+
+---
+
+## 1. Goals
+
+- **Pseudocode that runs.** Think of the logic, write it close to how you'd say
+  it out loud, and it works.
+- **Two kinds of user, one language:**
+  - *Beginners* (learning to program): explicit names, words instead of
+    symbols, errors that explain themselves and suggest a fix.
+  - *Experienced programmers prototyping* (quick thought dumps, algorithms,
+    scripts, small games): short forms, aliases, and nothing in the way.
+  - Rule of thumb: the **explicit form is the default**, the **short form is optional**.
+- **No hunting for docs.** `help <name>` explains what a builtin is for and shows
+  an example that runs.
+- **Reliable.** No silent conversions, clear errors, no crashes from the interpreter.
+
+Non-goals: performance, large codebases, production use.
+
+---
+
+## 2. Running
+
+- Files use the `.ez` extension.
+- `ezlang file.ez` runs a file. `ezlang` with no arguments starts the REPL.
+- Debug flags: `--tokens`, `--ast`, `--trace` (see `CLAUDE.md`).
+
+---
+
+## 3. Basic syntax
+
+### Comments
+```
+-- a comment runs to the end of the line
+```
+
+### Statements and semicolons
+A newline ends a statement. A `;` is allowed but never required.
+Reason: semicolons can be practiced without being punished for a missing one.
+
+A statement continues onto the next line when the line ends inside `( )` or
+`[ ]` or `{ }` (data), or after `,`, `with`, or a binary operator.
+
+### Variables
+```
+age = 10
+name = "Ana"
+```
+No declaration keyword.
+
+### Strings
+```
+greeting = "hello"
+message = "age = ${age}"          -- any expression inside ${ }
+```
+- Indexed from 0, counted in characters (so `"héllo"` has length 5).
+- Escapes: `\n`, `\t`, `\"`, `\\`, `\$`.
+- Strings can't be changed in place.
+- Multi-line strings: later.
+
+### Numbers
+- One number type for the user. `7 / 2` is `3.5`. Whole numbers print without `.0`.
+- Underneath, integers and decimals are kept separate, so big integers stay exact
+  (important for algorithms).
+- Dividing by zero is an error.
+
+### Booleans and null
+- `true`, `false`.
+- `null` means "no value". Missing values are `null`.
+
+### Operators
+| Kind        | Operators                                   |
+|-------------|---------------------------------------------|
+| arithmetic  | `+  -  *  /`, `%` remainder, `//` whole-number division, `^` power |
+| comparison  | `==  !=  <  >  <=  >=`                      |
+| logic       | `and  or  not`                              |
+
+- Logic uses words because they read like pseudocode.
+- `//` is free for division because comments use `--`.
+- `+` joins two strings. `"age " + 5` is an error with the hint
+  `use "age ${5}"`. No silent conversions.
+
+---
+
+## 4. Types and values
+
+- **No silent conversions.** Mixing types in an operation is an error that
+  explains what went wrong.
+- **Conditions must be `true` or `false`.** `if numbers { }` is an error
+  ("expected true or false, got a list").
+- **Equality:** `==` compares contents (`[1, 2] == [1, 2]` is `true`).
+  Values of different types are simply not equal (`1 == "1"` is `false`).
+  `<`, `>`, `<=`, `>=` between different types are an error.
+- **Shared, not copied:** lists, dictionaries, stacks, queues and data groups are
+  shared. After `b = a`, changing `b` changes `a`. Use `copy_of a` for an
+  independent copy. Reason: `list_add numbers, 10` must work inside a function.
+- **Functions are values** and remember where they were made (closures).
+
+### Display format
+One canonical way to print every value (tests depend on it):
+```
+42        3.5        true        null
+[1, 2, "three"]
+{"Ana": 20, "Bo": 17}
+Player { name: "Ana", health: 90 }
+```
+Strings inside lists, dictionaries and data groups are shown with quotes.
+`cmd_print "hi"` on its own prints `hi` without quotes.
+
+---
+
+## 5. Scope
+
+- `if` and `repeat` blocks do **not** create a new scope. Functions do.
+- Assigning to a name that already exists in an enclosing scope **updates** it.
+  Otherwise it creates a new variable in the current function.
+- Reason: closest to how people think ("I set `found` inside the loop, so it's set
+  after the loop").
+- Cost: a typo creates a new variable silently. Softened by a warning when a
+  variable is assigned but never used.
+
+---
+
+## 6. Control flow
+
+### if
+```
+if age > 18 {
+    cmd_print "pass"
+} else if age == 18 {
+    cmd_print "just made it"
+} else {
+    cmd_print "not yet"
+}
+```
+
+### repeat
+Every loop starts with `repeat`, so a loop is easy to spot.
+```
+repeat 20 times { ... }
+repeat forever { ... }
+repeat while health > 0 { ... }
+repeat until health == 0 { ... }
+repeat for count from 1 to 10 { ... }          -- 1, 2, ... 10 (inclusive)
+repeat for count from 10 down to 1 { ... }
+repeat for count from 0 to 100 by 5 { ... }
+repeat for each enemy in enemies { ... }
+repeat for each name, score in scores { ... }  -- dictionaries: key, value
+```
+- `stop` exits the loop. `skip` jumps to the next round.
+- Inside any loop, `round` holds the current round number.
+  **Open question:** does `round` start at 0 (matching indexing) or 1?
+
+---
+
+## 7. Functions
+
+### Defining
+```
+define add(a, b) {
+    output a + b
+}
+
+define add(a, b) -> a + b              -- one-line form
+
+define greet(name aka person_name, times aka how_many_times = 1) {
+    repeat times times { cmd_print "hi ${name}" }
+}
+```
+- `output` returns a value. A function that never outputs gives `null`.
+- Parameters can have defaults (`= 1`) and aliases (`aka`).
+
+### Function name aliases (attributes)
+Lines starting with `@` above a definition:
+```
+@alias greet_person, say_hi
+@alias say_hello
+define greet(name aka person_name) { ... }
+```
+Builtins use the same feature: the main name is beginner-friendly, and familiar
+names are aliases (`list_keep` also answers to `list_filter`). `help` and error
+messages always use the main name.
+
+Keywords never have aliases: one keyword, one spelling. Otherwise code written by
+different people would look like different languages.
+
+### Calling
+```
+add(10, 10)                        -- parens
+add 10, 10                         -- without parens
+add a=10, b=10                     -- named, any order
+add with a=10, b=10                -- optional `with` before named arguments
+window_open with
+    title = "Game",
+    width = 800
+```
+Rules:
+1. **Named arguments can come in any order.** You only need to remember names, not order.
+2. Positional arguments come before named ones.
+3. **Calls without parens are allowed only at the start of a statement or right
+   after `=`.** Nested calls need parens: `cmd_print list_size(numbers)`.
+   `cmd_print list_size numbers` is an error with a hint. Reason: no ambiguity
+   about which arguments belong to which function.
+4. `name(` always means a call with parens.
+5. **Calls with no arguments always need `()`:** `stack_new()`, `cmd_clear()`.
+   Reason: a bare name is the function itself, so `where = is_adult` can pass a
+   function without calling it.
+6. Giving the same parameter twice (e.g. `x=1, pixel_x_coordinate=2`) is an error.
+7. Unknown argument names suggest the closest match.
+8. Error messages use the long, explicit parameter name:
+   `window_draw_pixel needs pixel_x_coordinate (or x)`.
+
+### Recursion
+Supported. After about 10,000 nested calls, a friendly error instead of a crash:
+"define 'f' called itself too many times. Is a stopping condition missing?"
+
+---
+
+## 8. Data structures
+
+Each has its own prefix family, so `help list` shows everything for lists.
+Verbs in a prefix family **change the thing in place**.
+
+### List
+```
+numbers = [5, 3, 8]
+numbers[0]                   -- 5 (indexes start at 0)
+list_add numbers, 10
+list_size(numbers)
+list_has(numbers, 8)         -- true
+list_remove numbers, at=2
+list_first(numbers)
+list_last(numbers)
+list_sort numbers            -- in place
+```
+
+### Dictionary (hashmap)
+Named after a real dictionary: look up a word, get its meaning.
+```
+ages = {"Ana": 20, "Bo": 17}
+ages["Cy"] = 30
+dict_has(ages, "Ana")
+dict_keys(ages)
+```
+**Open question:** reading a missing key: error, or `null`?
+
+### Stack and queue
+Separate types, with verbs that match a pile of plates and a line at a shop.
+```
+plates = stack_new()
+stack_put plates, "red"        -- alias: stack_push
+top = stack_take(plates)       -- alias: stack_pop
+stack_peek(plates)
+
+line = queue_new()
+queue_join line, "Ana"         -- aliases: queue_push, enqueue
+next = queue_next(line)        -- aliases: queue_pop, dequeue
+```
+Taking from an empty stack/queue is an error: "the stack 'plates' is empty, nothing to take".
+
+### data_group (struct)
+The keyword describes what you're doing: grouping some data and naming the group.
+`make ... with` creates one, which teaches the template idea without explaining it first.
+```
+data_group Player {
+    name
+    health = 100
+    position_x aka x = 0
+}
+
+hero = make Player with name="Ana"
+enemy = make Player with name="Goblin", health=30
+hero.health = hero.health - 10
+```
+- Fields without a default must be given to `make`.
+- Errors: "Player has no data called 'helth'. Did you mean 'health'?"
+- **Open:** the user may still rename the `data_group` keyword.
+
+---
+
+## 9. Pseudocode expressions
+
+Use the same `each X in Y` phrase as loops. The item is named by the writer, so
+nothing is hidden. They **return a new list** and leave the original alone.
+```
+adults  = keep each person in people where person.age >= 18
+doubled = transform each number in numbers into number * 2
+oldest  = max of each person in people by person.age
+youngest = min of each person in people by person.age
+total   = sum of each item in cart by item.price
+sorted  = sort each person in people by person.name
+found   = find each person in people where person.name == "Ana"   -- null if none
+
+biggest = max of numbers          -- simple forms without an item
+total   = sum of numbers
+sorted  = sort numbers
+```
+Function forms, for experienced programmers:
+```
+adults = list_keep people, where = is_adult              -- alias: list_filter
+adults = list_keep people, where = (p) -> p.age >= 18    -- inline arrow function
+doubled = list_transform numbers, into = double          -- alias: list_map
+```
+Two numbers: `math_max 3, 7`, `math_min 3, 7`.
+
+Kept to a small set on purpose: `keep`, `transform`, `max of`, `min of`, `sum of`,
+`sort`, `find`. Everything else lives in prefix families.
+
+---
+
+## 10. Builtins
+
+### Prefix families
+The first word says what the builtin works on. Learn one rule, guess names you've
+never seen.
+
+| Prefix    | Works on                    | v1? |
+|-----------|-----------------------------|-----|
+| `cmd_`    | the terminal (cmd)          | yes |
+| `list_`   | lists                       | yes |
+| `dict_`   | dictionaries                | yes |
+| `stack_`  | stacks                      | yes |
+| `queue_`  | queues                      | yes |
+| `math_`   | numbers                     | yes |
+| `string_` | text                        | yes (basics) |
+| `file_`   | files on disk               | later |
+| `window_` | graphics windows            | later |
+
+`cmd_` was chosen over `terminal_` / `console_` because beginners have at least
+heard of cmd. `print` alone was rejected because nothing in the word says where the text goes.
+
+### cmd_ family (v1)
+| Function | What it does |
+|---|---|
+| `cmd_print text, color=, background=, bold=, underline=` | print styled text |
+| `cmd_print_rainbow text` | print in rainbow colors |
+| `cmd_ask question` | read a line of input |
+| `cmd_ask_number question` | keep asking until a valid number is typed |
+| `cmd_clear()` | clear the screen |
+| `cmd_move_cursor x=, y=` | move the cursor (for terminal games) |
+| `cmd_hide_cursor()` / `cmd_show_cursor()` | stop cursor flicker in games |
+| `cmd_wait seconds` | pause |
+| `cmd_size()` | terminal width and height |
+| `cmd_beep()` | beep |
+
+- Colors: names (`"red"`) or hex (`"#ff8800"`). Hex uses 24-bit color, with a
+  fallback for terminals that only support basic colors.
+- On Windows, enable virtual terminal mode at startup so ANSI works in real `cmd.exe`.
+- Later (v2): `cmd_read_key` for real-time terminal games (raw input differs per OS).
+
+### Other builtins
+- `copy_of value` makes an independent copy.
+- `help name` / `help family` (e.g. `help cmd`) shows explanation, every parameter
+  name with its aliases and meaning, and a runnable example.
+
+### Every builtin has
+- a main name + optional aliases
+- parameters: short name + `aka` aliases + default + one-line explanation
+- doc text and an example that runs as a test
+
+---
+
+## 11. Keywords
+
+**Reserved** (can't be used as names):
+```
+if else repeat for each in while until forever stop skip
+define output data_group make with aka
+and or not true false null
+use attempt                -- reserved for later features
+```
+
+**Contextual** (keywords only where the grammar expects them, usable as names
+elsewhere): `times from to down by of where into max min sum sort find keep transform`.
+Reason: people want variables called `max`, `from`, `to`, `sum`.
+
+Adding a reserved word later breaks existing programs, so this list should be
+settled early.
+
+---
+
+## 12. Errors
+
+```
+error on line 4:
+    cmd_print helth
+              ^^^^^
+'helth' isn't defined. Did you mean 'health'?
+```
+- Every error has a line, the source line, a marker, and a hint when possible.
+- The parser reports several syntax errors at once.
+- In v1, an error stops the program. `attempt` is reserved for a later
+  "try this, and if it fails..." feature.
+- Bugs in the interpreter itself print
+  `internal error: this is a bug in ezlang, not your code`.
+
+---
+
+## 13. Platform
+
+- Source files are UTF-8. The lexer accepts Windows `\r\n` line endings.
+- Ctrl+C exits cleanly and restores the terminal (shows the cursor, resets colors).
+
+---
+
+## 14. v1 scope and build order
+
+Each slice works end to end before the next starts.
+
+1. numbers, strings, `cmd_print`, comments
+2. variables, arithmetic, comparisons, `${}` interpolation, error format
+3. `if` / `else if` / `else`, booleans, `null`
+4. `repeat` (all forms), `stop` / `skip`
+5. `define` / `output`, arrow form, calls with and without parens
+6. named arguments, `aka`, `@alias`, `with`
+7. lists and dictionaries
+8. `data_group` and `make ... with`
+9. stacks and queues
+10. `keep` / `transform` / `sort` / `find` / `max of` / `min of` / `sum of`
+11. the full `cmd_` ANSI family, `cmd_ask`
+12. `help` and the REPL
+
+Later: `file_`, `window_` (graphics), `cmd_read_key`, imports (`use`),
+error handling (`attempt`), multi-line strings.
+
+---
+
+## 15. Open questions
+
+- `round` inside loops: start at 0 or 1?
+- Reading a missing dictionary key: error or `null`?
+- Final name for the `data_group` keyword.
+- Assigned-but-never-used warning: on by default, or only with a flag?

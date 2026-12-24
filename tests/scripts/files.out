@@ -1,0 +1,15 @@
+false
+true
+first line
+second line
+
+["first line", "second line"]
+23
+["moved.txt", "notes.txt"]
+true
+false
+there's no file or folder at "tests/scratch/files_test/missing.txt"
+(missing)
+a folder can't be read as a file
+a folder with files in it can't be deleted
+false

@@ -55,18 +55,23 @@ func (p *Parser) parseAttempt() ast.Expression {
 	token := p.current
 	p.advance() // the attempt
 
-	// Tighter than any operator, so `attempt f() + 1` is (attempt f()) + 1.
-	operand := p.parseExpression(PREFIX)
-	if operand == nil {
+	// Like after =, a call without parens is fine: `attempt program_run "ls"`.
+	// It stops at else and handle. Otherwise it binds tighter than any
+	// operator, so `attempt f() + 1` is (attempt f()) + 1.
+	var operand ast.Expression
+	if p.current.Type == lexer.IDENT && (startsExpression(p.next.Type) || p.nextIsBareListOrDict()) {
+		call := p.parseCallWithoutParens()
+		if call == nil {
+			return nil
+		}
+		operand = call
+	} else if operand = p.parseExpression(PREFIX); operand == nil {
 		return nil
 	}
 	call, isCall := operand.(*ast.CallExpression)
 	if !isCall {
-		hint := "attempt goes right before a call: attempt read_age(answer)"
-		if name, isName := operand.(*ast.Identifier); isName && startsExpression(p.current.Type) {
-			hint = fmt.Sprintf("after attempt, the call needs parens: attempt %s(...)", name.Name)
-		}
-		p.fail(operand.NodeRange(), "attempt needs a call to a function that can fail", hint)
+		p.fail(operand.NodeRange(), "attempt needs a call to a function that can fail",
+			"attempt goes right before a call: attempt read_age(answer)")
 		return nil
 	}
 	call.Attempted = true

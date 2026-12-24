@@ -1,0 +1,15 @@
+-- go is there wherever the tests run
+version = attempt program_output("go version") else "no go"
+cmd_print string_starts_with(version, "go version")
+attempt program_run ["go", "list", "-m"]       -- its output shows as it runs: ezlang
+cmd_print attempt program_output(["go", "env", "GOARCH"]) != ""
+
+-- failures, handled
+cmd_print attempt program_output("this_program_isnt_installed_anywhere") else "not installed"
+attempt program_output("go no_such_command") handle problem {
+    cmd_print string_starts_with(problem.message, "go ended with exit code 2")
+}
+
+cmd_print program_args()
+cmd_print program_env("THIS_VARIABLE_ISNT_SET_ANYWHERE")
+cmd_print program_env("PATH") != null

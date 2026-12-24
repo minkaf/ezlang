@@ -31,7 +31,7 @@ Small tasks for the user: `docs/your_turn.md`.
 Each step should be something actually useful that week.
 
 1. ~~`ezlang build` (standalone executables)~~ done, also for other OSes
-2. `file_` and `program_`
+2. ~~`file_` and `program_`~~ done
 3. `ezlang fmt`
 4. modules (`use`)
 5. `web_`
@@ -87,9 +87,17 @@ into design.md; overturn any of them by editing design.md and saying so.
   (not a failure); `cmd_size()` gives `Size { width, height }`. design.md §10.
 - `help` is contextual and also explains keywords and your own functions; the
   REPL shows the value of a value-only line and hides warnings. design.md §10, §13.
+- file_ and program_: everything that touches the outside world needs `attempt`;
+  no shell (words split at spaces, quotes group them; or a list); a non-zero
+  exit code is a failure; `program_args()`, `program_env(name)`. Also changed:
+  a call without parens is now allowed after `attempt` (it was parens only).
+  design.md §10, §12.
 - `ezlang build`: a script attached to the end of the ezlang program; other
   OSes need `make runtimes` once (a `runtimes/` folder next to ezlang); built
   programs show no warnings; a script with errors isn't built. design.md §2.
 
 ## Notes
 
+- `ezlang build` for Windows and macOS is untested (only the file formats were
+  checked). Plan: run the tests, and a built program, on GitHub Actions'
+  Windows and macOS machines. On macOS, check whether `codesign -s -` is needed.

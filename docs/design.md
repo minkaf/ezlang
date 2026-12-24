@@ -527,8 +527,8 @@ never seen.
 | `queue_`  | queues             | yes          |
 | `math_`   | numbers            | yes          |
 | `string_` | text               | yes (basics) |
-| `file_`    | files on disk                 | later        |
-| `program_` | running other programs        | later        |
+| `file_`    | files and folders on disk     | yes (after v1) |
+| `program_` | other programs, this program's arguments | yes (after v1) |
 | `window_`  | graphics windows              | later        |
 | `image_`   | pictures                      | later        |
 | `audio_`   | sound                         | later        |
@@ -589,6 +589,40 @@ programs is the `program_` family (`program_run "git status"`).
 - `string_from_number(number, decimals)` gives text with exactly that many
   decimals (`2.5` gives `"2.50"`), for money and tables. Without decimals, the
   number as `cmd_print` shows it.
+
+### file_ and program_
+
+Anything that touches the world outside the program can fail (design.md §12),
+so it needs `attempt`: the file may be missing, the program not installed.
+Checks that just answer a question (`file_exists`) don't fail.
+
+```
+text = attempt file_read("notes.txt") else ""
+attempt file_write "out.txt", text          -- makes the file, or replaces it
+attempt file_append "log.txt", "one more line\n"
+lines = attempt file_lines("notes.txt") else []
+if file_exists("notes.txt") { ... }
+names = attempt file_list(".") else []        -- what's in a folder, sorted
+
+attempt program_run "git status"             -- its output shows as it runs
+branch = attempt program_output("git branch --show-current") else "?"
+attempt program_run ["git", "commit", "-m", message]   -- exact words
+words = program_args()                       -- ezlang tool.ez a b gives ["a", "b"]
+home = program_env("HOME")                   -- or null
+```
+
+- file_: `file_read`, `file_write`, `file_append`, `file_lines`, `file_exists`,
+  `file_is_folder`, `file_list`, `file_make_folder` (with the folders above it),
+  `file_copy`, `file_move`, `file_delete` (a file, or an empty folder),
+  `file_size` (in bytes). Paths are relative to the folder ezlang was started
+  in; `/` works as the separator on every OS.
+- program_run and program_output don't use a shell: the text is split into
+  words at spaces, and quotes group words (`"commit -m \"hi there\""`). So there
+  are no pipes or `>`: use program_output and file_write. This works the same on
+  every OS. A list gives the exact words, which is safer for text from users.
+- A program that ends with an exit code other than 0 has failed; the problem's
+  message has the code (and, for program_output, what it said on stderr).
+  program_output gives back what the program printed, without the last newline.
 
 ### Other builtins
 
@@ -704,8 +738,10 @@ way, rule 1 holds on every call, not only when something fails.
 
 Details:
 
-- `attempt` goes right before a call with parens: `attempt read_age(x)`. It binds
-  tightly: `attempt f() + 1` is `(attempt f()) + 1`.
+- `attempt` goes right before a call: `attempt read_age(x)`. Like after `=`, a
+  call without parens works too (`attempt program_run "ls" else null`); it
+  stops at `else` or `handle`. It binds tightly: `attempt f() + 1` is
+  `(attempt f()) + 1`.
 - With `handle`, nothing is stored when the call fails: `age = attempt f()
   handle problem { age = 0 }` leaves `age` as the block set it. So the handle
   form is a whole line, or right after `=`; inside other code, use `else`.

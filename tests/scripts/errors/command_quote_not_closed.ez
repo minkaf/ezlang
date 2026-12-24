@@ -1,0 +1,1 @@
+cmd_print attempt program_output("echo \"unclosed") else 0

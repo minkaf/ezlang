@@ -1,0 +1,23 @@
+-- Count the words and lines in a file:
+--     ezlang examples/count_words.ez notes.txt
+-- Without a file name, it counts itself.
+args = program_args()
+path = "examples/count_words.ez"
+if list_size(args) > 0 {
+    path = args[0]
+}
+
+text = attempt file_read(path) handle problem {
+    cmd_print "Can't count that: ${problem.message}", color = "red"
+    text = ""
+}
+
+if text != "" {
+    words = string_split(text)
+    lines = string_split(text, at = "\n")
+    cmd_print "${path}: ${list_size(words)} words on ${list_size(lines)} lines"
+
+    -- the three longest words
+    longest = sort each word in words by 0 - string_size(word)
+    cmd_print "longest: ${list_join(list_slice(longest, from = 0, to = 2), between = "  ")}"
+}

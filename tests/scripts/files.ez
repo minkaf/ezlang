@@ -1,0 +1,34 @@
+-- Works in tests/scratch, and removes everything it makes.
+folder = "tests/scratch/files_test"
+attempt file_make_folder folder
+path = "${folder}/notes.txt"
+
+cmd_print file_exists(path)
+attempt file_write path, "first line\n"
+attempt file_append path, "second line\n"
+cmd_print file_exists(path)
+cmd_print attempt file_read(path)
+cmd_print attempt file_lines(path)
+cmd_print attempt file_size(path)
+
+attempt file_copy path, "${folder}/copy.txt"
+attempt file_move "${folder}/copy.txt", "${folder}/moved.txt"
+cmd_print attempt file_list(folder)
+cmd_print file_is_folder(folder)
+cmd_print file_is_folder(path)
+
+-- failures, handled
+text = attempt file_read("${folder}/missing.txt") handle problem {
+    cmd_print problem.message
+    text = "(missing)"
+}
+cmd_print text
+cmd_print attempt file_read(folder) else "a folder can't be read as a file"
+cmd_print attempt file_delete(folder) else "a folder with files in it can't be deleted"
+
+-- clean up
+attempt file_delete path
+attempt file_delete "${folder}/moved.txt"
+attempt file_delete folder
+attempt file_delete "tests/scratch"
+cmd_print file_exists(folder)

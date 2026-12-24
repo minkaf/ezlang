@@ -186,3 +186,11 @@ func TestExamplesRun(t *testing.T) {
 		})
 	}
 }
+
+func TestProgramArgs(t *testing.T) {
+	var output bytes.Buffer
+	runSource(`cmd_print program_args()`, &output, &output, runOptions{args: []string{"a", "b c"}})
+	if got := output.String(); got != "[\"a\", \"b c\"]\n" {
+		t.Errorf("got %q", got)
+	}
+}

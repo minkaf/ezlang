@@ -75,7 +75,7 @@ func run(args []string, out, errOut io.Writer) int {
 		return printTree(source, out, errOut)
 	}
 
-	options := runOptions{showWarnings: !*noWarnings, input: os.Stdin}
+	options := runOptions{showWarnings: !*noWarnings, input: os.Stdin, args: flags.Args()[1:]}
 	if *trace {
 		options.trace = errOut
 	}
@@ -92,6 +92,7 @@ type runOptions struct {
 	showWarnings bool
 	input        io.Reader // what cmd_ask reads (nil: nothing)
 	terminal     *os.File  // the terminal the output goes to (nil: not a terminal)
+	args         []string  // the words after the script's name, for program_args
 }
 
 // runSource parses, checks and runs a whole script.
@@ -120,6 +121,8 @@ func runSource(source string, out, errOut io.Writer, options runOptions) (exitCo
 	in := interpreter.New(out)
 	in.Trace = options.trace
 	in.Input = options.input
+	in.ErrOut = errOut
+	in.Args = options.args
 	if options.terminal != nil {
 		setUpTerminal(in, options.terminal)
 		defer in.RestoreTerminal()

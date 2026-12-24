@@ -77,6 +77,8 @@ func (in *Interpreter) helpOverview() string {
 		{"queue", "queues: first in, first out"},
 		{"math", "numbers"},
 		{"string", "text"},
+		{"file", "files and folders"},
+		{"program", "other programs, and this one's arguments"},
 	} {
 		fmt.Fprintf(&b, "  %-8s %s\n", family.prefix, family.about)
 	}

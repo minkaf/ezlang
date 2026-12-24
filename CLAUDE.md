@@ -95,8 +95,10 @@ interpreter/
   suggest.go            "did you mean ...?" (closest name)
   builtin_<family>.go   one file per prefix family (cmd, list, dict, stack, ...)
   color.go              color names and hex for cmd_print, 24-bit or the 16 basic colors
-  builtin_general.go    builtins without a family (copy_of)
+  builtin_general.go    builtins without a family (copy_of, number_from)
   builtin_stack.go      stack_ and queue_ (two small families, one file)
+  builtin_file.go       file_: files and folders (everything can fail)
+  builtin_program.go    program_: run other programs (no shell), program_args, program_env
   help.go               help: builtins, families, keywords, your own functions
 tests/scripts/          .ez programs with expected output (the main test suite)
 examples/               small demo programs

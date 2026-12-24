@@ -121,6 +121,8 @@ func TestParse(t *testing.T) {
 		{"plain attempt at the top level", `x = attempt read(t)`, `x = (attempt read(t))`},
 		{"plain attempt in a can_fail function", "define f() can_fail {\n  output attempt read(1)\n}", `define f() can_fail { output (attempt read(1)) }`},
 		{"attempt binds tightly", `x = attempt read(t) + 1`, `x = ((attempt read(t)) + 1)`},
+		{"attempt a call without parens", `attempt write "a.txt", text else null`, `(attempt write("a.txt", text) else null)`},
+		{"attempt a call without parens, with handle", "x = attempt read t handle p {\n  f p\n}", `x = (attempt read(t) handle p { f(p) })`},
 	}
 
 	for _, test := range tests {
@@ -204,7 +206,7 @@ func TestParseErrors(t *testing.T) {
 		{"plain attempt in a function that can't fail", "define f() {\n  x = attempt read(1)\n}", "this attempt passes a failure on, so f must be can_fail too"},
 		{"plain attempt in a function literal", `g = (x) -> attempt read(x)`, "but a (...) -> function can't fail"},
 		{"attempt without a call", `x = attempt 5`, "attempt needs a call to a function that can fail"},
-		{"attempt with a bare call", `x = attempt read t`, "attempt needs a call to a function that can fail"},
+		{"attempt a number", `x = attempt 5 + 1`, "attempt needs a call to a function that can fail"},
 	}
 
 	for _, test := range tests {

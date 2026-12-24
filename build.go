@@ -95,7 +95,7 @@ func embeddedScript() (string, bool) {
 // runBuilt runs the script of a built program. Warnings aren't shown: they're
 // for whoever wrote the script, not for whoever runs the program.
 func runBuilt(script string, out, errOut io.Writer) int {
-	options := runOptions{input: os.Stdin}
+	options := runOptions{input: os.Stdin, args: os.Args[1:]}
 	options.terminal = terminalOf(out)
 	return runSource(script, out, errOut, options)
 }

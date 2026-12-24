@@ -411,7 +411,8 @@ func (p *Parser) parseCallWithoutParens() *ast.CallExpression {
 			p.skipNewlines() // a call can continue on the next line after a comma
 			continue
 		}
-		if p.atEndOfStatement() || p.atEndOfBlock() {
+		// else and handle end it too: `attempt program_run "ls" else null`.
+		if p.atEndOfStatement() || p.atEndOfBlock() || p.current.Type == lexer.ELSE || p.current.Type == lexer.HANDLE {
 			return call
 		}
 

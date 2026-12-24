@@ -47,6 +47,8 @@ type Interpreter struct {
 	// 24-bit color; NoColor that the user asked for no colors (NO_COLOR).
 	// TerminalSize gives its width and height.
 	Input        io.Reader
+	ErrOut       io.Writer // where other programs' error messages go (program_run)
+	Args         []string  // the words typed after the script's name (program_args)
 	Terminal     bool
 	TrueColor    bool
 	NoColor      bool
@@ -72,7 +74,8 @@ func New(out io.Writer) *Interpreter {
 		sizeGroup:    builtinGroup("Size", "width", "height"),
 	}
 	for _, family := range [][]*Builtin{
-		cmdBuiltins(), listBuiltins(), dictBuiltins(), stackBuiltins(), mathBuiltins(), stringBuiltins(), generalBuiltins(),
+		cmdBuiltins(), listBuiltins(), dictBuiltins(), stackBuiltins(), mathBuiltins(), stringBuiltins(),
+		fileBuiltins(), programBuiltins(), generalBuiltins(),
 	} {
 		for _, b := range family {
 			in.Register(b)

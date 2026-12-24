@@ -8,6 +8,8 @@ Families of builtins (help cmd shows all the cmd_ ones):
   queue    queues: first in, first out
   math     numbers
   string   text
+  file     files and folders
+  program  other programs, and this one's arguments
 Other builtins: copy_of, number_from
 
 Keywords: and, attempt, can_fail, data_group, define, else, fail, find, handle, help, if, keep, make, max, min, not, or, output, repeat, round, skip, sort, stop, sum, transform, with

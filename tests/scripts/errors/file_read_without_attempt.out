@@ -1,0 +1,5 @@
+error on line 1:
+    text = file_read("notes.txt")
+           ^^^^^^^^^^^^^^^^^^^^^^
+file_read can fail, so it needs attempt
+hint: write: attempt file_read(...) else value, or attempt file_read(...) handle problem { ... }

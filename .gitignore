@@ -2,3 +2,5 @@
 /ezlang
 # ezlang for every OS (make runtimes)
 /runtimes/
+# made and removed by tests/scripts/files.ez
+/tests/scratch/

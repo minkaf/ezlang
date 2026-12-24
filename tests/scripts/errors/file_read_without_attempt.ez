@@ -1,0 +1,2 @@
+text = file_read("notes.txt")
+cmd_print text

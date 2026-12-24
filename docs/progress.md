@@ -35,9 +35,11 @@ Each step should be something actually useful that week.
 3. `ezlang fmt`
 4. modules (`use`)
 5. `web_`
-6. editor support (highlighting, LSP)
-7. GUI (`window_`)
-8. everything else
+6. media: `image_` first (load, resize, crop, convert, read and set pixels),
+   then `audio_` and `video_`
+7. editor support (highlighting, LSP)
+8. GUI (`window_`)
+9. everything else
 
 ## Decisions to review
 

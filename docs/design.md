@@ -506,6 +506,9 @@ never seen.
 | `file_`    | files on disk                 | later        |
 | `program_` | running other programs        | later        |
 | `window_`  | graphics windows              | later        |
+| `image_`   | pictures                      | later        |
+| `audio_`   | sound                         | later        |
+| `video_`   | video                         | later        |
 
 `cmd_` was chosen over `terminal_` / `console_` because beginners have at least
 heard of cmd. `print` alone was rejected because nothing in the word says where the text goes.
@@ -728,6 +731,11 @@ Not v1, but v1 must not make these hard.
   (no separate build language or DSL).
 - Quick tools for anything a scripting language should handle: network, HTTP,
   parsing HTML, quick fullstack prototypes, TUIs, testing an idea.
+- Media manipulation for prototyping and scripting tools: images first
+  (resize, crop, convert, pixels), then audio and video. Images can use Go's
+  standard library (`image/png`, `image/jpeg`, `image/gif`). Audio and video
+  formats mostly need outside tools or libraries; with "no cgo", likely by
+  running ffmpeg through `program_`, or pure-Go libraries (ask first).
 - An environment to **learn and play with** low-level things: OS concepts,
   kernels, VMs, x11 / wayland / win api, external C libraries, ML basics.
 - Embeddable in other programs.

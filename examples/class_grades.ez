@@ -1,0 +1,40 @@
+-- Grades: data groups, the pseudocode expressions, and handling bad input.
+
+data_group Student {
+    name
+    scores = []
+}
+
+-- Scores come in as text, like from a file. Some of it isn't a number.
+raw = {
+    "Ana": "91, 85, 99",
+    "Bo": "72, 64, x",
+    "Cy": "58, 66, 70",
+}
+
+define read_scores(text) can_fail {
+    scores = []
+    repeat for each piece in string_split(text, at = ",") {
+        list_add scores, attempt number_from(piece)
+    }
+    output scores
+}
+
+students = []
+repeat for each name, text in raw {
+    scores = attempt read_scores(text) handle problem {
+        cmd_print "Skipping ${name}: ${problem.message}", color = "red"
+        skip
+    }
+    list_add students, make Student with name = name, scores = scores
+}
+
+define average(student) -> sum of student.scores / list_size(student.scores)
+
+repeat for each student in sort each s in students by average(s) {
+    cmd_print "${student.name}: ${math_round(average(student))}"
+}
+
+best = max of each s in students by average(s)
+passing = keep each s in students where average(s) >= 60
+cmd_print "Best: ${best.name}. Passing: ${list_join(transform each s in passing into s.name, between = ", ")}"

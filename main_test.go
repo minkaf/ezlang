@@ -159,3 +159,30 @@ func TestNeedsMore(t *testing.T) {
 		}
 	}
 }
+
+// Every example in examples/ must keep working. The ones that ask questions
+// are left out: they need someone typing.
+func TestExamplesRun(t *testing.T) {
+	examples, err := filepath.Glob("examples/*.ez")
+	if err != nil || len(examples) == 0 {
+		t.Fatalf("no examples found (%v)", err)
+	}
+	for _, example := range examples {
+		t.Run(example, func(t *testing.T) {
+			source, err := os.ReadFile(example)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if strings.Contains(string(source), "cmd_ask") {
+				t.Skip("asks questions")
+			}
+			var output bytes.Buffer
+			if code := runSource(string(source), &output, &output, runOptions{showWarnings: true}); code != 0 {
+				t.Errorf("exit code %d:\n%s", code, output.String())
+			}
+			if strings.Contains(output.String(), "warning") {
+				t.Errorf("an example should have no warnings:\n%s", output.String())
+			}
+		})
+	}
+}

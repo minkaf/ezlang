@@ -1,0 +1,23 @@
+-- A ball bouncing around the terminal. Ctrl+C stops it early.
+size = cmd_size()
+width = math_min(size.width, 60)
+height = math_min(size.height - 1, 15)
+
+x = 1
+y = 1
+step_x = 1
+step_y = 1
+
+cmd_hide_cursor()
+repeat 40 times {
+    cmd_clear()
+    cmd_move_cursor x = x, y = y
+    cmd_print "o", color = "orange", bold = true
+
+    if x + step_x < 0 or x + step_x >= width { step_x = -step_x }
+    if y + step_y < 0 or y + step_y >= height { step_y = -step_y }
+    x = x + step_x
+    y = y + step_y
+    cmd_wait 0.02
+}
+cmd_show_cursor()

@@ -1,0 +1,46 @@
+-- Find the shortest way through a maze, with a queue (breadth-first search).
+maze = [
+    "S.#.....",
+    ".##.###.",
+    "....#...",
+    "##.##.#.",
+    "......#E",
+]
+
+define find(letter) {
+    repeat for y from 0 to list_size(maze) - 1 {
+        x = string_position_of(maze[y], letter)
+        if x != null { output [x, y] }
+    }
+}
+
+define is_open(x, y) {
+    if x < 0 or y < 0 or y >= list_size(maze) or x >= string_size(maze[0]) { output false }
+    output maze[y][x] != "#"
+}
+
+start = find("S")
+goal = find("E")
+
+-- How many steps it takes to reach each place, starting from S.
+steps = {}
+steps["${start}"] = 0
+waiting = queue_new()
+queue_join waiting, start
+
+repeat until queue_is_empty(waiting) {
+    place = queue_next(waiting)
+    repeat for each move in [[1, 0], [-1, 0], [0, 1], [0, -1]] {
+        next = [place[0] + move[0], place[1] + move[1]]
+        if is_open(next[0], next[1]) and not dict_has(steps, "${next}") {
+            steps["${next}"] = steps["${place}"] + 1
+            queue_join waiting, next
+        }
+    }
+}
+
+if dict_has(steps, "${goal}") {
+    cmd_print "The shortest way takes ${steps["${goal}"]} steps."
+} else {
+    cmd_print "There's no way through."
+}

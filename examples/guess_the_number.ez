@@ -1,0 +1,15 @@
+-- Guess the number: the computer thinks of a number, you guess it.
+secret = math_random(1, 100)
+cmd_print "I'm thinking of a number from 1 to 100.", bold = true
+
+repeat forever {
+    guess = cmd_ask_number("Your guess?")
+    if guess < secret {
+        cmd_print "Higher!", color = "yellow"
+    } else if guess > secret {
+        cmd_print "Lower!", color = "yellow"
+    } else {
+        cmd_print "Yes! It took you ${round + 1} guesses.", color = "green", bold = true
+        stop
+    }
+}

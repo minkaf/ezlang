@@ -1,0 +1,13 @@
+-- FizzBuzz: count from 1 to 20, but say Fizz for multiples of 3,
+-- Buzz for multiples of 5, and FizzBuzz for both.
+repeat for number from 1 to 20 {
+    if number % 15 == 0 {
+        cmd_print "FizzBuzz", color = "purple"
+    } else if number % 3 == 0 {
+        cmd_print "Fizz", color = "green"
+    } else if number % 5 == 0 {
+        cmd_print "Buzz", color = "blue"
+    } else {
+        cmd_print number
+    }
+}

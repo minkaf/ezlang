@@ -113,6 +113,8 @@ func TestREPL(t *testing.T) {
 		`cmd_print numbers`,
 		`y = nope`, // an error doesn't end the REPL
 		`:vars`,
+		`cmd_print (3+2) * 3`, // a call without parens gone wrong: an error, and nothing runs
+		`math_abs(-2) * 3`,    // no space: a value to show
 		`help math_abs`,
 		`:quit`,
 		`cmd_print "never runs"`,
@@ -131,6 +133,7 @@ func TestREPL(t *testing.T) {
 		`double = <function double>`,
 		`numbers = [1, 2]`,
 		`x = 5`,
+		`6`, // math_abs(-2) * 3 (and nothing from cmd_print (3+2) * 3)
 		`math_abs x`,
 	}, "\n")
 	if !strings.HasPrefix(out.String(), want) {
@@ -141,6 +144,9 @@ func TestREPL(t *testing.T) {
 	}
 	if !strings.Contains(errOut.String(), "'nope' isn't defined") {
 		t.Errorf("errors:\n%s", errOut.String())
+	}
+	if !strings.Contains(errOut.String(), "write cmd_print((3+2) * 3)") {
+		t.Errorf("the left-over call isn't explained:\n%s", errOut.String())
 	}
 }
 

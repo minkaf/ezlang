@@ -385,7 +385,22 @@ func asExpression(call *ast.CallExpression) ast.Expression {
 // interpreter gives a better message once it knows what the name is.
 func (p *Parser) checkLineDoesSomething(expression ast.Expression) bool {
 	if p.interactive && p.blockDepth == 0 {
-		return true // the REPL shows the value
+		// The REPL shows the value of a line like `math_abs(-2) * 3`. But
+		// `cmd_print (3 + 2) * 3`, with a space before the (, was meant as a
+		// call without parens: say it isn't allowed, and run nothing.
+		var left ast.Expression
+		switch e := expression.(type) {
+		case *ast.InfixExpression:
+			left = e.Left
+		case *ast.IndexExpression:
+			left = e.Left
+		case *ast.FieldExpression:
+			left = e.Left
+		}
+		if call, isCall := left.(*ast.CallExpression); isCall && p.spaceBeforeParen(call) {
+			return !p.failLeftOverAfterCall(call, expression)
+		}
+		return true
 	}
 	switch e := expression.(type) {
 	case *ast.CallExpression, *ast.Identifier, *ast.AttemptExpression:
@@ -983,4 +998,16 @@ func (p *Parser) failLeftOverAfterCall(left ast.Expression, line ast.Expression)
 	p.fail(line.NodeRange(), fmt.Sprintf("%s(...) is a whole call already, so the %s after it is left over", name, leftOver),
 		fmt.Sprintf("to give %s all of it, put it all in the call's parens: write %s(%s)", name, name, whole))
 	return true
+}
+
+// spaceBeforeParen says whether a call was written with a space between the
+// function and its (: `cmd_print (3)` rather than `cmd_print(3)`. It means
+// the same, but in the REPL it tells a call without parens that went wrong
+// from a value to show.
+func (p *Parser) spaceBeforeParen(call *ast.CallExpression) bool {
+	if !call.UsesParens {
+		return false
+	}
+	end := call.Function.NodeRange().End.Offset
+	return p.lexer.Text(end, end+1) == " " || p.lexer.Text(end, end+1) == "\t"
 }

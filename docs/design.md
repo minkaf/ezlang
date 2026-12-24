@@ -929,6 +929,9 @@ Details:
 
 - A line that works out a value shows it (`1 + 2` shows `3`; text with quotes).
   A call that gives nothing (like `cmd_print`) shows nothing extra.
+- `cmd_print (3 + 2) * 3` (a space before the `(`, and more after the `)`) is the
+  same error as in a file, and nothing runs; `math_abs(-2) * 3` (no space) shows
+  its value.
 - Code with an open `(`, `[` or `{`, or a line ending in a comma or an operator,
   goes on to the next line (prompt `...`).
 - An error shows and the REPL carries on. Warnings aren't shown there.

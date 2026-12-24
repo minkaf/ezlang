@@ -122,6 +122,15 @@ into design.md; overturn any of them by editing design.md and saying so.
 - `ezlang build`: a script attached to the end of the ezlang program; other
   OSes need `make runtimes` once (a `runtimes/` folder next to ezlang); built
   programs show no warnings; a script with errors isn't built. design.md §2.
+- file_ metadata and paths: `file_info` gives `FileInfo { name, path, is_folder,
+  size, modified, extension }`, with `modified` as local time text
+  (`"2026-12-24 18:30:05"`, which sorts and compares in time order; no time
+  type yet) and `size` 0 for folders; `file_find(folder, pattern)` searches the
+  folders inside too and gives only files; path helpers (`file_name`,
+  `file_extension`, `file_folder_of`, `file_join`, `file_full_path`,
+  `file_current_folder`) never fail and give `/` on every OS; `.gitignore` has
+  no extension; `file_delete ..., with_contents = true` for full folders.
+  design.md §10.
 
 ## Notes
 

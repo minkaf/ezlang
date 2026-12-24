@@ -1,0 +1,4 @@
+error on line 1:
+    attempt file_find(".", "[a")
+            ^^^^^^^^^^^^^^^^^^^^
+file_find can't use the pattern "[a" (a [ without its ]?)

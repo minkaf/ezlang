@@ -1,0 +1,25 @@
+a.txt false 5 .txt
+true
+true
+file_info_test true 0 []
+[]
+["file_info_test/a.txt", "file_info_test/sub/c.txt", "file_info_test/sub/deeper/d.txt"]
+["file_info_test/.hidden", "file_info_test/a.txt", "file_info_test/b.md", "file_info_test/sub/c.txt", "file_info_test/sub/deeper/d.txt"]
+["file_info_test/sub/deeper/d.txt"]
+[]
+"file_info_test/a.txt" is a file, not a folder to look in
+there's no file or folder at "nowhere"
+cat.jpg
+cat
+archive.tar
+
+.JPG
+[] []
+photos/2024
+.
+photos/cat.jpg
+photos/2024/cat.jpg
+true
+not deleted: true
+false
+there's no file or folder at "file_info_test"

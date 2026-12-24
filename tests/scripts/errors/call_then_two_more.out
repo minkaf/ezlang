@@ -1,0 +1,5 @@
+error on line 2:
+    cmd_print (info)["a"] == 1
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^
+cmd_print(...) is a whole call already, so the ["a"] == 1 after it is left over
+hint: to give cmd_print all of it, put it all in the call's parens: write cmd_print((info)["a"] == 1)

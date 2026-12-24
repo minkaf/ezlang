@@ -757,6 +757,9 @@ attempt file_append "log.txt", "one more line\n"
 lines = attempt file_lines("notes.txt") else []
 if file_exists("notes.txt") { ... }
 names = attempt file_list(".") else []        -- what's in a folder, sorted
+texts = attempt file_find("notes", "*.txt") else []  -- also in the folders inside
+info = attempt file_info("notes.txt")         -- info.size, info.modified, ...
+name = file_name("photos/cat.jpg")            -- "cat.jpg"; paths never fail
 
 attempt program_run "git status"             -- its output shows as it runs
 branch = attempt program_output("git branch --show-current") else "?"
@@ -770,6 +773,24 @@ home = program_env("HOME")                   -- or null
   `file_copy`, `file_move`, `file_delete` (a file, or an empty folder),
   `file_size` (in bytes). Paths are relative to the folder ezlang was started
   in; `/` works as the separator on every OS.
+- `file_delete path, with_contents = true` also deletes a folder that isn't
+  empty, with everything in it (without it, a full folder is a failure, so
+  nothing is deleted by accident). Deleting what isn't there is a failure.
+- `file_info(path)` gives `FileInfo { name, path, is_folder, size, modified,
+  extension }`. `path` is the full path; `size` is 0 for a folder (for what's
+  inside it, add up `file_find`); `modified` is local time as text,
+  `"2026-12-24 18:30:05"`, so comparing two of them (`<`) tells which is later.
+  There's no time type yet.
+- `file_find(folder, pattern = "*")` gives the files (not folders) in the
+  folder and every folder inside it whose name fits the pattern (`*` any
+  letters, `?` one letter: `"*.txt"`), as sorted paths starting with the
+  folder. A folder inside that can't be read is left out.
+- Paths, as text (they don't touch the disk, so they never fail):
+  `file_name(path, extension = true)` (`"cat.jpg"`, or `"cat"`),
+  `file_extension(path)` (`".jpg"`; `""` for `Makefile` and `.gitignore`),
+  `file_folder_of(path)` (`"photos/2024"`, or `"."`), `file_join(folder, name)`,
+  `file_full_path(path)`, `file_current_folder()`. They give `/` on every OS
+  (Windows accepts it).
 - program_run and program_output don't use a shell: the text is split into
   words at spaces, and quotes group words (`"commit -m \"hi there\""`). So there
   are no pipes or `>`: use program_output and file_write. This works the same on

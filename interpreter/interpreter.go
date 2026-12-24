@@ -72,11 +72,12 @@ type Interpreter struct {
 	// RawMode switches the terminal to key-by-key reading and gives what
 	// switches it back (nil if it can't). OnInterrupt is what Ctrl+C does then
 	// (raw mode turns it into a key). Both are set up by main.
-	RawMode      func() (restore func())
-	OnInterrupt  func()
-	rawRestore   func()
-	cursorHidden bool       // so RestoreTerminal can show it again
-	sizeGroup    *DataGroup // the data group of what cmd_size gives
+	RawMode       func() (restore func())
+	OnInterrupt   func()
+	rawRestore    func()
+	cursorHidden  bool       // so RestoreTerminal can show it again
+	sizeGroup     *DataGroup // the data group of what cmd_size gives
+	fileInfoGroup *DataGroup // what file_info gives
 
 	// For web_: how requests introduce themselves, the HTTP client (made on
 	// first use), and the data group of web_request's answer.
@@ -103,6 +104,7 @@ func New(out io.Writer) *Interpreter {
 		random:        rand.New(rand.NewPCG(uint64(time.Now().UnixNano()), 0)),
 		problemGroup:  builtinGroup("Problem", "message", "line", "function"),
 		sizeGroup:     builtinGroup("Size", "width", "height"),
+		fileInfoGroup: builtinGroup("FileInfo", "name", "path", "is_folder", "size", "modified", "extension"),
 		responseGroup: builtinGroup("Response", "status", "body", "headers"),
 		requestGroup:  builtinGroup("Request", "method", "path", "query", "body", "headers"),
 		UserAgent:     "ezlang",

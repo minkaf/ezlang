@@ -1,0 +1,52 @@
+-- file_info, file_find, the path helpers, and file_delete with_contents.
+folder = "file_info_test"
+attempt file_make_folder "${folder}/sub/deeper"
+attempt file_write "${folder}/a.txt", "hello"
+attempt file_write "${folder}/b.md", "# hi"
+attempt file_write "${folder}/sub/c.txt", ""
+attempt file_write "${folder}/sub/deeper/d.txt", "x"
+attempt file_write "${folder}/.hidden", "x"
+
+info = attempt file_info("${folder}/a.txt")
+cmd_print "${info.name} ${info.is_folder} ${info.size} ${info.extension}"
+cmd_print string_ends_with(info.path, "/file_info_test/a.txt")
+cmd_print string_size(info.modified) == 19
+folder_info = attempt file_info(folder)
+cmd_print "${folder_info.name} ${folder_info.is_folder} ${folder_info.size} [${folder_info.extension}]"
+hidden = attempt file_info("${folder}/.hidden")
+cmd_print "[${hidden.extension}]"
+
+-- file_find: files only, sorted, in every folder inside.
+cmd_print attempt file_find(folder, "*.txt")
+cmd_print attempt file_find(folder)
+cmd_print attempt file_find("${folder}/sub", "d.*")
+cmd_print attempt file_find(folder, "*.png")
+attempt file_find("${folder}/a.txt") handle problem {
+    cmd_print problem.message
+}
+attempt file_find("nowhere") handle problem {
+    cmd_print problem.message
+}
+
+-- Paths: text only.
+cmd_print file_name("photos/2024/cat.jpg")
+cmd_print file_name("photos/2024/cat.jpg", extension = false)
+cmd_print file_name("archive.tar.gz", extension = false)
+cmd_print file_name("")
+cmd_print file_extension("photos/cat.JPG")
+cmd_print "[${file_extension("Makefile")}] [${file_extension(".gitignore")}]"
+cmd_print file_folder_of("photos/2024/cat.jpg")
+cmd_print file_folder_of("cat.jpg")
+cmd_print file_join("photos", "cat.jpg")
+cmd_print file_join("photos/", "2024/cat.jpg")
+cmd_print file_full_path("x.txt") == file_join(file_current_folder(), "x.txt")
+
+-- file_delete: a full folder needs with_contents.
+attempt file_delete folder handle problem {
+    cmd_print "not deleted: ${file_exists(folder)}"
+}
+attempt file_delete folder, with_contents = true
+cmd_print file_exists(folder)
+attempt file_delete folder, with_contents = true handle problem {
+    cmd_print problem.message
+}

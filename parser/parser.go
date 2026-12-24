@@ -388,16 +388,7 @@ func (p *Parser) checkLineDoesSomething(expression ast.Expression) bool {
 		// The REPL shows the value of a line like `math_abs(-2) * 3`. But
 		// `cmd_print (3 + 2) * 3`, with a space before the (, was meant as a
 		// call without parens: say it isn't allowed, and run nothing.
-		var left ast.Expression
-		switch e := expression.(type) {
-		case *ast.InfixExpression:
-			left = e.Left
-		case *ast.IndexExpression:
-			left = e.Left
-		case *ast.FieldExpression:
-			left = e.Left
-		}
-		if call, isCall := left.(*ast.CallExpression); isCall && p.spaceBeforeParen(call) {
+		if call := firstCall(expression); call != nil && p.spaceBeforeParen(call) {
 			return !p.failLeftOverAfterCall(call, expression)
 		}
 		return true
@@ -428,17 +419,10 @@ func (p *Parser) checkLineDoesSomething(expression ast.Expression) bool {
 		// `cmd_print (1 + 2) * 3` is `cmd_print(1 + 2) * 3`: spaces don't
 		// matter, so `cmd_print (` starts a call with parens (design.md §7),
 		// and the `* 3` is left over. That isn't allowed: say how to write it.
-		if p.failLeftOverAfterCall(e.Left, e) {
-			return false
-		}
-	case *ast.IndexExpression: // cmd_print (x)["name"]
-		if p.failLeftOverAfterCall(e.Left, e) {
-			return false
-		}
-	case *ast.FieldExpression: // cmd_print (x).name
-		if p.failLeftOverAfterCall(e.Left, e) {
-			return false
-		}
+	}
+	// The same for cmd_print (x)["name"], cmd_print (x).name == "", ...
+	if call := firstCall(expression); call != nil && p.failLeftOverAfterCall(call, expression) {
+		return false
 	}
 	p.fail(expression.NodeRange(), "this line works out a value, but doesn't do anything with it",
 		"to show it, write cmd_print in front. To keep it, give it a name: result = ...")
@@ -1010,4 +994,24 @@ func (p *Parser) spaceBeforeParen(call *ast.CallExpression) bool {
 	}
 	end := call.Function.NodeRange().End.Offset
 	return p.lexer.Text(end, end+1) == " " || p.lexer.Text(end, end+1) == "\t"
+}
+
+// firstCall finds the call a line starts with, under what comes after it:
+// in `cmd_print (x).name == ""` it's cmd_print (x). nil if the line doesn't
+// start with a call.
+func firstCall(expression ast.Expression) *ast.CallExpression {
+	for {
+		switch e := expression.(type) {
+		case *ast.CallExpression:
+			return e
+		case *ast.InfixExpression:
+			expression = e.Left
+		case *ast.IndexExpression:
+			expression = e.Left
+		case *ast.FieldExpression:
+			expression = e.Left
+		default:
+			return nil
+		}
+	}
 }

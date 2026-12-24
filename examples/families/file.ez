@@ -26,8 +26,27 @@ attempt file_read("${folder}/missing.txt") then {
     cmd_print problem.message -- there's no file or folder at ...
 }
 
--- Clean up: delete the files, then the empty folder.
-attempt file_delete notes
-attempt file_delete "${folder}/moved.txt"
-attempt file_delete folder
+-- What there is to know about a file.
+info = attempt file_info(notes)
+cmd_print "${info.name}: ${info.size} bytes, changed ${info.modified}"
+cmd_print info.is_folder                                        -- false
+cmd_print string_ends_with(info.path, "file_example/notes.txt") -- the full path
+
+-- Finding files, also in the folders inside.
+attempt file_make_folder "${folder}/old"
+attempt file_write "${folder}/old/2023.txt", "last year"
+cmd_print attempt file_find(folder, "*.txt") -- moved.txt, notes.txt, old/2023.txt (with the folder)
+
+-- Paths are just text: these don't touch the disk, and never fail.
+photo = "photos/2024/cat.jpg"
+cmd_print file_name(photo)                                        -- cat.jpg
+cmd_print file_name(photo, extension = false)                     -- cat
+cmd_print file_extension(photo)                                   -- .jpg
+cmd_print file_folder_of(photo)                                   -- photos/2024
+cmd_print file_join("photos", "dog.jpg")                          -- photos/dog.jpg
+cmd_print string_size(file_full_path(photo)) > string_size(photo) -- from the top of the disk
+cmd_print string_size(file_current_folder()) > 0                  -- where ezlang started
+
+-- Clean up: with_contents deletes a folder and everything in it.
+attempt file_delete folder, with_contents = true
 cmd_print file_exists(folder) -- false

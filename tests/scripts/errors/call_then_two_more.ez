@@ -1,0 +1,2 @@
+info = {"a": 1}
+cmd_print (info)["a"] == 1

@@ -31,6 +31,30 @@ Non-goals: performance, large codebases, production use.
 - Files use the `.ez` extension.
 - `ezlang file.ez` runs a file. `ezlang` with no arguments starts the REPL.
 - Debug flags: `--tokens`, `--ast`, `--trace` (see `CLAUDE.md`).
+- `ezlang run file.ez` is the same as `ezlang file.ez`.
+
+### Building a program
+
+`ezlang build game.ez` makes `game`: a program that runs the script by
+itself, so others don't need ezlang installed.
+
+```
+ezlang build game.ez                    for this computer
+ezlang build game.ez --for windows      makes game.exe, from any OS
+ezlang build game.ez --for mac --arch arm64 -o my_game
+```
+
+- It's the ezlang program with the script attached at the end. When it starts
+  and finds a script attached, it runs that script instead of acting as ezlang.
+- `--for` is `windows`, `linux` or `mac`; `--arch` is `amd64` or `arm64` (both
+  default to this computer's). For another OS, ezlang needs its version of
+  itself: a `runtimes/` folder next to the ezlang program, with files like
+  `ezlang-windows-amd64.exe`. `make runtimes` builds all of them (it only works
+  because ezlang has no cgo: Go builds for any OS from any OS).
+- The script is checked first: a program with syntax errors isn't built.
+- A built program shows no warnings (they're for the writer, not the user).
+- On Apple Silicon Macs, a built program may need signing again before it
+  runs: `codesign -s - game`.
 
 ---
 

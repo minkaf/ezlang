@@ -30,7 +30,7 @@ Small tasks for the user: `docs/your_turn.md`.
 
 Each step should be something actually useful that week.
 
-1. `ezlang build` (standalone executables)
+1. ~~`ezlang build` (standalone executables)~~ done, also for other OSes
 2. `file_` and `program_`
 3. `ezlang fmt`
 4. modules (`use`)
@@ -87,6 +87,9 @@ into design.md; overturn any of them by editing design.md and saying so.
   (not a failure); `cmd_size()` gives `Size { width, height }`. design.md §10.
 - `help` is contextual and also explains keywords and your own functions; the
   REPL shows the value of a value-only line and hides warnings. design.md §10, §13.
+- `ezlang build`: a script attached to the end of the ezlang program; other
+  OSes need `make runtimes` once (a `runtimes/` folder next to ezlang); built
+  programs show no warnings; a script with errors isn't built. design.md §2.
 
 ## Notes
 

@@ -38,6 +38,7 @@ must be able to maintain it alone. So:
 ```
 nix-shell              enter the dev environment (go, gopls, delve, linters)
 make build             build ./ezlang
+make runtimes          build ezlang for every OS into runtimes/ (for ezlang build --for ...)
 make test              go test ./...
 make check             gofmt + go vet + golangci-lint + tests (run before every commit)
 make run FILE=x.ez     run a script
@@ -49,6 +50,7 @@ ezlang --tokens f.ez   print tokens with line:col
 ezlang --ast f.ez      print the parsed tree
 ezlang --trace f.ez    print each statement as it runs, with changed variables
 ezlang --no-warnings f.ez  run without showing warnings
+ezlang build f.ez      make a standalone program (--for windows|linux|mac, --arch, -o)
 EZ_DEBUG=1             show Go stack traces on internal errors
 ```
 
@@ -63,6 +65,7 @@ _Writing An Interpreter In Go_ (Thorsten Ball), so the book can explain the code
 ```
 main.go                 CLI: run a file, debug flags, or start the REPL
 repl.go                 the REPL
+build.go                ezlang build: a script attached to the end of the ezlang program
 terminal*.go            terminal set-up: what it can do, Ctrl+C, Windows colors
 lexer/                  tokens; every token carries line and column
 ast/                    node types; every node has String() with explicit parens

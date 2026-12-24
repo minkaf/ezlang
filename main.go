@@ -2,9 +2,10 @@
 //
 //	ezlang file.ez            run a script
 //	ezlang --tokens file.ez   show the tokens (debugging the lexer)
-//	ezlangusage: ezlang [--tokens | --ast | --trace | --no-warnings] file.ezfile.ez      show the tree (debugging the parser)
+//	ezlangusage: ezlang [--tokens | --ast | --trace | --no-warnings] file.ez\n       ezlang build [--for windows|linux|mac] [--arch amd64|arm64] [-o name] file.ez| --ast | --trace | --no-warnings] file.ezfile.ez      show the tree (debugging the parser)
 //	ezlang --trace file.ez    show each statement as it runs
 //	ezlang --no-warnings f.ez don't show warnings
+//	ezlang build file.ez      make a program that runs it without ezlang (--for windows: for another OS)
 package main
 
 import (
@@ -20,17 +21,26 @@ import (
 	"ezlang/lexer"
 	"ezlang/parser"
 	"ezlang/report"
-
-	"golang.org/x/term"
 )
 
 func main() {
+	// A program made with `ezlang build` carries a script: it runs that.
+	if script, found := embeddedScript(); found {
+		os.Exit(runBuilt(script, os.Stdout, os.Stderr))
+	}
 	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
 }
 
 // run is main without the os.Exit, so it can be tested. Returns the exit code:
 // 0 = fine, 1 = the script had an error, 2 = ezlang was used wrongly.
 func run(args []string, out, errOut io.Writer) int {
+	if len(args) > 0 && args[0] == "build" {
+		return buildCommand(args[1:], out, errOut)
+	}
+	if len(args) > 0 && args[0] == "run" {
+		args = args[1:] // ezlang run file.ez is ezlang file.ez
+	}
+
 	flags := flag.NewFlagSet("ezlang", flag.ContinueOnError)
 	flags.SetOutput(errOut)
 	showTokens := flags.Bool("tokens", false, "show the tokens instead of running")
@@ -71,10 +81,7 @@ func run(args []string, out, errOut io.Writer) int {
 	}
 	// Colors and cursor control only when the output really is a terminal
 	// (not a file), so a file gets just the text.
-	if file, isFile := out.(*os.File); isFile && term.IsTerminal(int(file.Fd())) {
-		enableTerminalColors(file)
-		options.terminal = file
-	}
+	options.terminal = terminalOf(out)
 	return runSource(source, out, errOut, options)
 }
 

@@ -31,3 +31,7 @@ func setUpTerminal(in *interpreter.Interpreter, terminal *os.File) {
 		os.Exit(130) // the usual exit code after Ctrl+C
 	}()
 }
+
+func isTerminal(file *os.File) bool {
+	return term.IsTerminal(int(file.Fd()))
+}

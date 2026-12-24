@@ -1,2 +1,4 @@
 # the built interpreter
 /ezlang
+# ezlang for every OS (make runtimes)
+/runtimes/

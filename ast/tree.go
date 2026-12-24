@@ -114,6 +114,23 @@ func writeTree(b *strings.Builder, node Node, depth int) {
 	case *AssignStatement:
 		fmt.Fprintf(b, "%sSet %s, line %d\n", indent, n.Target, line)
 		writeTree(b, n.Value, depth+1)
+	case *DataGroupStatement:
+		fmt.Fprintf(b, "%sData group %s, line %d\n", indent, n.Name.Name, line)
+		for _, f := range n.Fields {
+			fmt.Fprintf(b, "%s  Field %s\n", indent, f.Name.Name)
+			if f.Default != nil {
+				writeTree(b, f.Default, depth+2)
+			}
+		}
+	case *MakeExpression:
+		fmt.Fprintf(b, "%sMake %s\n", indent, n.Group.Name)
+		for _, f := range n.Fields {
+			fmt.Fprintf(b, "%s  Named %s\n", indent, f.Name.Name)
+			writeTree(b, f.Value, depth+2)
+		}
+	case *FieldExpression:
+		fmt.Fprintf(b, "%sData %s of\n", indent, n.Field.Name)
+		writeTree(b, n.Left, depth+1)
 	case *ListLiteral:
 		fmt.Fprintf(b, "%sList\n", indent)
 		for _, item := range n.Items {

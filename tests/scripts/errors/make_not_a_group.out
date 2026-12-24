@@ -1,0 +1,11 @@
+warning on line 2:
+    y = make x
+    ^
+'y' is set here, but never used
+hint: if it's a typo, fix the name; if it isn't needed, remove it
+
+error on line 2:
+    y = make x
+             ^
+make needs a data group, but x is a number
+hint: make a data group first: data_group x { ... }

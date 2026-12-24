@@ -2,4 +2,4 @@ error on line 2:
     x + 1 = 3
     ^^^^^
 can't store a value here
-hint: the left side of = must be a name (age = 10) or a position (numbers[0] = 5)
+hint: the left side of = must be a name (age = 10), a position (numbers[0] = 5) or data (hero.health = 90)

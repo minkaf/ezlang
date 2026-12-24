@@ -419,6 +419,16 @@ hero.health = hero.health - 10
 
 - Fields without a default must be given to `make`.
 - Errors: "Player has no data called 'helth'. Did you mean 'health'?"
+- `make` follows the same rules as named arguments: any order, `aka` names,
+  defaults (worked out at each `make`, so two Players never share a default
+  list). `make Point` without `with` works when every field has a default.
+- Only the fields the group lists exist: `hero.score = 10` is an error, so a
+  typo can't quietly add a new field.
+- Data is shared like lists (`copy_of` copies it) and compared by contents.
+- In errors, its type is the group's name: "got a Player".
+- After a comma, `make ... with` goes on only if a `name =` (or a new line)
+  follows, so `[make P with a = 1, make P with a = 2]` is a list of two.
+- Data groups, like defines, are made before the code runs.
 
 ---
 

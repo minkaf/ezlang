@@ -1,0 +1,5 @@
+error on line 2:
+    data_group Player { score }
+               ^^^^^^
+'Player' is already defined on line 1
+hint: give one of them another name, or remove one

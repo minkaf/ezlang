@@ -1,0 +1,10 @@
+warning on line 5:
+    hero = make Player with health = 5
+    ^^^^
+'hero' is set here, but never used
+hint: if it's a typo, fix the name; if it isn't needed, remove it
+
+error on line 5:
+    hero = make Player with health = 5
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Player needs name

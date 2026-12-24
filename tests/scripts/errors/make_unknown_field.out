@@ -1,0 +1,11 @@
+warning on line 5:
+    hero = make Player with name = "Ana", helth = 5
+    ^^^^
+'hero' is set here, but never used
+hint: if it's a typo, fix the name; if it isn't needed, remove it
+
+error on line 5:
+    hero = make Player with name = "Ana", helth = 5
+                                          ^^^^^
+Player has no data called 'helth'
+hint: did you mean 'health'?

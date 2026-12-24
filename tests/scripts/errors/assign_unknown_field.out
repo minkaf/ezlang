@@ -1,0 +1,4 @@
+error on line 3:
+    hero.score = 10
+         ^^^^^
+Player has no data called 'score'

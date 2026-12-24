@@ -1,0 +1,5 @@
+data_group Player {
+    name
+    health = 100
+}
+hero = make Player with name = "Ana", helth = 5

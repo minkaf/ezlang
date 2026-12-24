@@ -33,7 +33,10 @@ type argumentProblem struct {
 //
 // This is the one place argument rules live, for builtins and functions made
 // with define alike.
-func matchArguments(functionName string, params []Param, positional []Value, named []namedValue) ([]Value, *argumentProblem) {
+//
+// noun is what the params are called in messages: "parameter", or "data" for
+// the fields of a data group (make uses this too).
+func matchArguments(functionName string, params []Param, positional []Value, named []namedValue, noun string) ([]Value, *argumentProblem) {
 	if len(positional) > len(params) {
 		return nil, &argumentProblem{message: fmt.Sprintf("%s takes %s, but was given %d",
 			functionName, countOf(len(params), "value"), len(positional))}
@@ -48,7 +51,7 @@ func matchArguments(functionName string, params []Param, positional []Value, nam
 	for _, n := range named {
 		i := findParam(params, n.name.Name)
 		if i < 0 {
-			return nil, unknownParameter(functionName, params, n.name)
+			return nil, unknownParameter(functionName, params, n.name, noun)
 		}
 		if given[i] {
 			message := fmt.Sprintf("%s is given twice", params[i].explicitName())
@@ -90,7 +93,7 @@ func findParam(params []Param, name string) int {
 
 // unknownParameter explains a named value that matches no parameter, with
 // the closest real name if there is one.
-func unknownParameter(functionName string, params []Param, name *ast.Identifier) *argumentProblem {
+func unknownParameter(functionName string, params []Param, name *ast.Identifier, noun string) *argumentProblem {
 	var names, explicit []string
 	for _, param := range params {
 		names = append(names, param.Name)
@@ -103,10 +106,14 @@ func unknownParameter(functionName string, params []Param, name *ast.Identifier)
 	case suggestion != "":
 		hint = fmt.Sprintf("did you mean '%s'?", suggestion)
 	case len(params) > 0:
-		hint = fmt.Sprintf("%s takes: %s", functionName, strings.Join(explicit, ", "))
+		verb := "takes" // greet takes: name, times
+		if noun == "data" {
+			verb = "has" // Player has: name, health
+		}
+		hint = fmt.Sprintf("%s %s: %s", functionName, verb, strings.Join(explicit, ", "))
 	}
 	return &argumentProblem{
-		message: fmt.Sprintf("%s has no parameter called '%s'", functionName, name.Name),
+		message: fmt.Sprintf("%s has no %s called '%s'", functionName, noun, name.Name),
 		hint:    hint,
 		where:   name,
 	}

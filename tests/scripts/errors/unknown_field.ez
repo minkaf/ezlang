@@ -1,0 +1,6 @@
+data_group Player {
+    name
+    health = 100
+}
+hero = make Player with name = "Ana"
+cmd_print hero.helth

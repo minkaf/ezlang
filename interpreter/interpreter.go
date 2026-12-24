@@ -92,6 +92,11 @@ func (in *Interpreter) executeBody(statements []ast.Statement) (flow, *report.Er
 				return flowNormal, err
 			}
 		}
+		if group, isGroup := statement.(*ast.DataGroupStatement); isGroup {
+			if err := in.defineDataGroup(group); err != nil {
+				return flowNormal, err
+			}
+		}
 	}
 	return in.executeAll(statements)
 }
@@ -102,6 +107,9 @@ func (in *Interpreter) execute(statement ast.Statement) (flow, *report.Error) {
 	}
 
 	switch s := statement.(type) {
+	case *ast.DataGroupStatement:
+		return flowNormal, in.defineDataGroup(s)
+
 	case *ast.DefineStatement:
 		// Already made by executeBody if it's directly in a body; doing it
 		// again is harmless. A define inside an if or a loop is made here.
@@ -158,7 +166,7 @@ func (in *Interpreter) execute(statement ast.Statement) (flow, *report.Error) {
 		// doing nothing. (The parser already rejects other values on their
 		// own, like `count + 1`.)
 		if name, isName := s.Expression.(*ast.Identifier); isName {
-			if value.TypeName() == "function" {
+			if isFunction(value) {
 				call := name.Name + "(...)"
 				if len(parametersOf(value)) == 0 {
 					call = name.Name + "()"
@@ -176,8 +184,11 @@ func (in *Interpreter) execute(statement ast.Statement) (flow, *report.Error) {
 		if err != nil {
 			return flowNormal, err
 		}
-		if target, isIndex := s.Target.(*ast.IndexExpression); isIndex {
+		switch target := s.Target.(type) {
+		case *ast.IndexExpression:
 			return flowNormal, in.assignIndex(target, value)
+		case *ast.FieldExpression:
+			return flowNormal, in.assignField(target, value)
 		}
 		return flowNormal, in.setVariable(s.Target.(*ast.Identifier), value)
 	}
@@ -220,6 +231,8 @@ func traceText(statement ast.Statement) string {
 		return withoutBody(s, s.Body)
 	case *ast.DefineStatement:
 		return "define " + s.Name.Name
+	case *ast.DataGroupStatement:
+		return "data_group " + s.Name.Name
 	}
 	return statement.String()
 }
@@ -281,6 +294,10 @@ func (in *Interpreter) eval(expression ast.Expression) (Value, *report.Error) {
 		return in.evalDict(e)
 	case *ast.IndexExpression:
 		return in.evalIndex(e)
+	case *ast.MakeExpression:
+		return in.evalMake(e)
+	case *ast.FieldExpression:
+		return in.evalField(e)
 	}
 	panic(fmt.Sprintf("eval doesn't know the expression %T", expression))
 }

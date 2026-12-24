@@ -88,6 +88,18 @@ func TestParse(t *testing.T) {
 		{"named comparison is still a comparison", `f(a == 1)`, `f((a == 1))`},
 		{"aka", `define greet(name aka person_name, times aka how_many_times = 1) { }`, `define greet(name aka person_name, times aka how_many_times = 1) { }`},
 		{"alias", "@alias say_hi, greet_person\n@alias hello\ndefine greet() { }", `@alias say_hi, greet_person, hello; define greet() { }`},
+
+		{"data group", "data_group Player {\n  name\n  health = 100\n  position_x aka x = 0\n}", `data_group Player { name; health = 100; position_x aka x = 0 }`},
+		{"data group on one line", `data_group Point { x; y }`, `data_group Point { x; y }`},
+		{"make", `hero = make Player with name = "Ana", health = 30`, `hero = (make Player with name = "Ana", health = 30)`},
+		{"make without with", `p = make Point`, `p = (make Point)`},
+		{"make over several lines", "hero = make Player with\n  name = \"Ana\",\n  health = 30", `hero = (make Player with name = "Ana", health = 30)`},
+		{"field", `cmd_print hero.health`, `cmd_print(hero.health)`},
+		{"field assignment", `hero.health = hero.health - 10`, `hero.health = (hero.health - 10)`},
+		{"fields and positions", `team[0].name = "Bo"`, `team[0].name = "Bo"`},
+		{"make in a list", `team = [make P with a = 1, make P with a = 2]`, `team = [(make P with a = 1), (make P with a = 2)]`},
+		{"make inside a call", `list_add team, make P with a = 1, b = 2`, `list_add(team, (make P with a = 1, b = 2))`},
+		{"make then a plain value", `f(make P with a = 1, 2)`, `f((make P with a = 1), 2)`},
 	}
 
 	for _, test := range tests {
@@ -156,6 +168,10 @@ func TestParseErrors(t *testing.T) {
 		{"aka name repeated", `define f(a aka b, b) { }`, "the parameter name 'b' appears twice"},
 		{"unknown attribute", "@inline\ndefine f() { }", "unknown attribute: expected alias after @"},
 		{"alias without a define", "@alias g\nx = 1", "@alias must be right above a define"},
+		{"make with a plain value", `x = make Player with "Ana"`, "expected a name = value after make Player with"},
+		{"data group without braces", `data_group Player name`, "expected '{' after data_group Player"},
+		{"data group field twice", `data_group P { a; a }`, "the data name 'a' appears twice"},
+		{"dot without a name", `x = a.5`, "expected a name after the dot"},
 	}
 
 	for _, test := range tests {

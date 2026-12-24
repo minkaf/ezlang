@@ -104,6 +104,25 @@ func show(value Value, quoted bool, open map[Value]bool) string {
 			items = append(items, show(item, true, open))
 		}
 		return "[" + strings.Join(items, ", ") + "]"
+	case *DataGroup:
+		return "<data group " + v.Name + ">"
+	case *Data:
+		if open[v] {
+			return v.Group.Name + " { ... }"
+		}
+		if open == nil {
+			open = map[Value]bool{}
+		}
+		open[v] = true
+		defer delete(open, v)
+		if len(v.Values) == 0 {
+			return v.Group.Name + " { }"
+		}
+		var fields []string
+		for i, field := range v.Group.Fields {
+			fields = append(fields, field.Name+": "+show(v.Values[i], true, open))
+		}
+		return v.Group.Name + " { " + strings.Join(fields, ", ") + " }"
 	case *Dict:
 		if open[v] {
 			return "{...}"
@@ -129,7 +148,7 @@ func aType(value Value) string {
 	switch {
 	case name == "null":
 		return name
-	case strings.ContainsRune("aeiou", rune(name[0])):
+	case strings.ContainsRune("aeiouAEIOU", rune(name[0])): // "an Enemy" too
 		return "an " + name
 	}
 	return "a " + name
@@ -238,3 +257,34 @@ func (d *Dict) Size() int { return len(d.keys) }
 // through them is safe.
 func (d *Dict) Keys() []Value   { return append([]Value(nil), d.keys...) }
 func (d *Dict) Values() []Value { return append([]Value(nil), d.values...) }
+
+// DataGroup is what `data_group Player { ... }` makes: the template that
+// `make Player with ...` follows. Its fields work like a function's
+// parameters (names, aka names, defaults), so make reuses matchArguments.
+type DataGroup struct {
+	Name   string
+	Fields []Param
+	Define *ast.DataGroupStatement
+	Env    *Environment // where the defaults are worked out
+}
+
+// Data is one value made with make: a Player. Values holds one value per
+// field of the group, in the group's order. Shared like List.
+type Data struct {
+	Group  *DataGroup
+	Values []Value
+}
+
+func (*DataGroup) TypeName() string { return "data group" }
+
+// TypeName is the group's own name, so errors say "got a Player".
+func (d *Data) TypeName() string { return d.Group.Name }
+
+// isFunction says whether a value can be called.
+func isFunction(value Value) bool {
+	switch value.(type) {
+	case *Builtin, *Function:
+		return true
+	}
+	return false
+}

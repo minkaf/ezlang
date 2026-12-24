@@ -112,7 +112,7 @@ func operatorTypeError(e *ast.InfixExpression, left, right Value) *report.Error 
 	_, leftIsText := left.(String)
 	_, rightIsText := right.(String)
 	_, leftIsList := left.(*List)
-	leftIsFunction := left.TypeName() == "function"
+	leftIsFunction := isFunction(left)
 	switch {
 	case e.Operator == "+" && leftIsList:
 		hint = fmt.Sprintf("to add an item to the list, use list_add %s, %s (or + two lists)", e.Left, e.Right)
@@ -320,6 +320,19 @@ func equalInside(a, b Value, depth int) bool {
 			}
 		}
 		return true // the order of the keys doesn't matter
+	case *Data:
+		y, isData := b.(*Data)
+		if !isData || x.Group != y.Group {
+			return false
+		}
+		for i := range x.Values {
+			if !equalInside(x.Values[i], y.Values[i], depth+1) {
+				return false
+			}
+		}
+		return true
+	case *DataGroup:
+		return x == b
 	case Number:
 		y, isNumber := b.(Number)
 		if !isNumber {

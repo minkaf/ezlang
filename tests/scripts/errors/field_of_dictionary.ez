@@ -1,0 +1,2 @@
+ages = {"Ana": 20}
+cmd_print ages.Ana

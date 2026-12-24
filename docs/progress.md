@@ -72,6 +72,8 @@ into design.md; overturn any of them by editing design.md and saying so.
   both ends; for each goes through a snapshot. design.md §8.
 - The math_ and string_ basics, with the names in design.md §10 (`math_round`
   rounds halves away from zero; `string_split` without `at` cuts at spaces).
+- Data groups: fields can't be added after make; defaults per make; the type
+  in errors is the group name; data groups are made before the code runs. design.md §8.
 
 ## Notes
 

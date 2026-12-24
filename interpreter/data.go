@@ -161,8 +161,128 @@ func checkPosition(index Value, expression ast.Expression, size int, what, thing
 
 func cantIndex(e ast.Expression, container Value) *report.Error {
 	hint := ""
-	if container.TypeName() == "function" {
+	if isFunction(container) {
 		hint = fmt.Sprintf("to give %s a list, use parens: %s([...])", functionName(container), functionName(container))
 	}
 	return errorAt(e, fmt.Sprintf("[ ] takes a position from a list, text or dictionary, but this is %s", aType(container)), hint)
+}
+
+// defineDataGroup makes the template for a `data_group` and stores it under
+// its name. Like define, it's done before the body runs.
+func (in *Interpreter) defineDataGroup(s *ast.DataGroupStatement) *report.Error {
+	name := s.Name.Name
+	if _, isBuiltin := in.builtins[name]; isBuiltin {
+		return errorAt(s.Name, fmt.Sprintf("'%s' is a builtin function, so it can't be a data group's name", name),
+			"pick another name")
+	}
+	group := &DataGroup{Name: name, Define: s, Env: in.variables}
+	for _, f := range s.Fields {
+		field := Param{Name: f.Name.Name, defaultCode: f.Default}
+		for _, alias := range f.Aliases {
+			field.Aliases = append(field.Aliases, alias.Name)
+		}
+		group.Fields = append(group.Fields, field)
+	}
+	in.variables.SetLocal(name, group)
+	return nil
+}
+
+// evalMake is `make Player with name = "Ana"`. The values are matched to the
+// fields like named arguments to parameters, so the same rules and errors
+// apply: unknown names suggest the closest one, missing fields are named.
+func (in *Interpreter) evalMake(e *ast.MakeExpression) (Value, *report.Error) {
+	value, err := in.lookup(e.Group)
+	if err != nil {
+		return nil, err
+	}
+	group, isGroup := value.(*DataGroup)
+	if !isGroup {
+		return nil, errorAt(e.Group, fmt.Sprintf("make needs a data group, but %s is %s", e.Group.Name, aType(value)),
+			"make a data group first: data_group "+e.Group.Name+" { ... }")
+	}
+
+	var named []namedValue
+	for _, field := range e.Fields {
+		value, err := in.eval(field.Value)
+		if err != nil {
+			return nil, err
+		}
+		named = append(named, namedValue{name: field.Name, value: value})
+	}
+	values, problem := matchArguments(group.Name, group.Fields, nil, named, "data")
+	if problem != nil {
+		var where ast.Node = e
+		if problem.where != nil {
+			where = problem.where
+		}
+		return nil, errorAt(where, problem.message, problem.hint)
+	}
+
+	// Defaults are worked out now, for each make, so two Players never share
+	// one default list.
+	for i, field := range group.Define.Fields {
+		if values[i] == nil {
+			saved := in.variables
+			in.variables = group.Env
+			values[i], err = in.eval(field.Default)
+			in.variables = saved
+			if err != nil {
+				return nil, err
+			}
+		}
+	}
+	return &Data{Group: group, Values: values}, nil
+}
+
+// evalField is `hero.health`.
+func (in *Interpreter) evalField(e *ast.FieldExpression) (Value, *report.Error) {
+	data, i, err := in.findField(e)
+	if err != nil {
+		return nil, err
+	}
+	return data.Values[i], nil
+}
+
+// assignField is `hero.health = 90`. Only fields the data group has can be
+// set: a typo can't quietly add a new one.
+func (in *Interpreter) assignField(target *ast.FieldExpression, value Value) *report.Error {
+	data, i, err := in.findField(target)
+	if err != nil {
+		return err
+	}
+	data.Values[i] = value
+	if in.Trace != nil {
+		fmt.Fprintf(in.Trace, "[trace]   %s = %s\n", target, ShowQuoted(value))
+	}
+	return nil
+}
+
+// findField works out the left side of `x.field` and finds the field in it.
+func (in *Interpreter) findField(e *ast.FieldExpression) (*Data, int, *report.Error) {
+	left, err := in.eval(e.Left)
+	if err != nil {
+		return nil, 0, err
+	}
+	data, isData := left.(*Data)
+	if !isData {
+		hint := ""
+		if _, isDict := left.(*Dict); isDict {
+			hint = fmt.Sprintf(`for a dictionary, use [ ]: %s["%s"]`, e.Left, e.Field.Name)
+		}
+		return nil, 0, errorAt(e, fmt.Sprintf("only data made with make has .%s, but %s is %s", e.Field.Name, e.Left, aType(left)), hint)
+	}
+	i := findParam(data.Group.Fields, e.Field.Name)
+	if i < 0 {
+		var names []string
+		for _, field := range data.Group.Fields {
+			names = append(names, field.Name)
+			names = append(names, field.Aliases...)
+		}
+		hint := ""
+		if suggestion := closest(e.Field.Name, names); suggestion != "" {
+			hint = fmt.Sprintf("did you mean '%s'?", suggestion)
+		}
+		return nil, 0, errorAt(e.Field, fmt.Sprintf("%s has no data called '%s'", data.Group.Name, e.Field.Name), hint)
+	}
+	return data, i, nil
 }

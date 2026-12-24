@@ -1,0 +1,5 @@
+error on line 6:
+    cmd_print hero.helth
+                   ^^^^^
+Player has no data called 'helth'
+hint: did you mean 'health'?

@@ -117,3 +117,120 @@ func (p *Parser) parseIndex(left ast.Expression) ast.Expression {
 	}
 	return nil
 }
+
+// parseDataGroup parses a data group (design.md §8):
+//
+//	data_group Player {
+//	    name
+//	    health = 100
+//	    position_x aka x = 0
+//	}
+//
+// Fields go one per line (or are separated by ; or ,).
+func (p *Parser) parseDataGroup() ast.Statement {
+	start := p.current.Start
+	p.advance() // the data_group
+
+	example := "for example: data_group Player { name; health = 100 }"
+	name := p.expectName("a name for the data group", example)
+	if name == nil {
+		return nil
+	}
+	if p.current.Type == lexer.NEWLINE && p.next.Type == lexer.LBRACE {
+		p.advance()
+	}
+	if p.current.Type != lexer.LBRACE {
+		p.failWithHint(fmt.Sprintf("expected '{' after data_group %s, but found %s", name.Name, describe(p.current)),
+			"the names of the data go in { }, one per line")
+		return nil
+	}
+	open := p.current
+	p.advance()
+
+	group := &ast.DataGroupStatement{Name: name}
+	group.Start = start
+	seen := map[string]bool{}
+	for {
+		for p.current.Type == lexer.NEWLINE || p.current.Type == lexer.SEMICOLON || p.current.Type == lexer.COMMA {
+			p.advance()
+		}
+		if p.current.Type == lexer.RBRACE {
+			break
+		}
+		if p.current.Type == lexer.EOF {
+			p.fail(tokenRange(open), "this { is never closed", "add a } after the last name")
+			return nil
+		}
+		field := p.parseParameter("data", seen, example)
+		if field == nil {
+			return nil
+		}
+		group.Fields = append(group.Fields, field)
+		switch p.current.Type {
+		case lexer.NEWLINE, lexer.SEMICOLON, lexer.COMMA, lexer.RBRACE:
+		default:
+			p.failUnexpected("the end of the line")
+			return nil
+		}
+	}
+	group.End = p.current.End
+	p.advance() // the }
+	return group
+}
+
+// parseMake parses `make Player`, or `make Player with name = "Ana", health = 30`.
+// After a comma, the make goes on only if a `name =` follows (or a new
+// line), so `[make P with a = 1, make P with a = 2]` is a list of two.
+func (p *Parser) parseMake() ast.Expression {
+	start := p.current.Start
+	p.advance() // the make
+
+	group := p.expectName("the name of a data group after make", `for example: make Player with name = "Ana"`)
+	if group == nil {
+		return nil
+	}
+	made := &ast.MakeExpression{Group: group}
+	made.Start, made.End = start, group.End
+	if p.current.Type != lexer.WITH {
+		return made
+	}
+	p.advance()
+	p.skipNewlines() // the values may start on the next line
+
+	for {
+		if p.current.Type != lexer.IDENT || p.next.Type != lexer.ASSIGN {
+			p.failWithHint(fmt.Sprintf("expected a name = value after make %s with, but found %s", group.Name, describe(p.current)),
+				fmt.Sprintf(`give each value its name: make %s with name = "Ana"`, group.Name))
+			return nil
+		}
+		name := &ast.Identifier{Range: tokenRange(p.current), Name: p.current.Literal}
+		p.advance() // the name
+		p.advance() // the =
+		value := p.parseExpression(LOWEST)
+		if value == nil {
+			return nil
+		}
+		made.Fields = append(made.Fields, &ast.NamedArgument{Name: name, Value: value})
+		made.End = value.NodeRange().End
+
+		if p.current.Type != lexer.COMMA {
+			return made
+		}
+		namedNext := p.next.Type == lexer.IDENT && p.afterNext.Type == lexer.ASSIGN
+		if !namedNext && p.next.Type != lexer.NEWLINE {
+			return made // the comma belongs to whatever the make is inside
+		}
+		p.advance()
+		p.skipNewlines()
+	}
+}
+
+// parseFieldAccess parses the `.health` of `hero.health`.
+func (p *Parser) parseFieldAccess(left ast.Expression) ast.Expression {
+	p.advance() // the .
+	field := p.expectName("a name after the dot", "for example: hero.health")
+	if field == nil {
+		return nil
+	}
+	return &ast.FieldExpression{Range: ast.Range{Start: left.NodeRange().Start, End: field.End}, Left: left, Field: field}
+}

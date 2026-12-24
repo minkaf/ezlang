@@ -47,6 +47,16 @@ func copyInside(value Value, copied map[Value]Value) Value {
 			dict.Set(key, copyInside(v.values[i], copied))
 		}
 		return dict
+	case *Data:
+		if done, found := copied[v]; found {
+			return done
+		}
+		data := &Data{Group: v.Group}
+		copied[v] = data
+		for _, item := range v.Values {
+			data.Values = append(data.Values, copyInside(item, copied))
+		}
+		return data
 	}
 	// Numbers, text, true/false, null and functions can't be changed, so
 	// sharing them is the same as copying.

@@ -1,0 +1,3 @@
+data_group Player { name }
+hero = make Player with name = "Ana"
+hero.score = 10

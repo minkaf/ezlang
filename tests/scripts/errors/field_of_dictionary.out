@@ -1,0 +1,5 @@
+error on line 2:
+    cmd_print ages.Ana
+              ^^^^^^^^
+only data made with make has .Ana, but ages is a dictionary
+hint: for a dictionary, use [ ]: ages["Ana"]

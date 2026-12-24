@@ -79,36 +79,15 @@ func (p *Parser) parseParameters() ([]*ast.Parameter, bool) {
 			p.fail(tokenRange(openParen), "this ( is never closed", "add a ) after the last parameter")
 			return nil, false
 		}
-		name := p.expectName("a parameter name", "parameters are names, for example: define greet(name, times = 1)")
-		if name == nil {
+		parameter := p.parseParameter("parameter", seen,
+			"parameters are names, for example: define greet(name aka person_name, times = 1)")
+		if parameter == nil {
 			return nil, false
 		}
-		parameter := &ast.Parameter{Name: name}
-		// `name aka person_name`: other names for the same parameter.
-		for p.current.Type == lexer.AKA {
-			p.advance()
-			alias := p.expectName("another name after aka", "for example: define greet(name aka person_name)")
-			if alias == nil {
-				return nil, false
-			}
-			parameter.Aliases = append(parameter.Aliases, alias)
-		}
-		for _, n := range append([]*ast.Identifier{name}, parameter.Aliases...) {
-			if seen[n.Name] {
-				p.fail(n.Range, fmt.Sprintf("the parameter name '%s' appears twice", n.Name), "give each parameter its own name")
-				return nil, false
-			}
-			seen[n.Name] = true
-		}
-
-		if p.current.Type == lexer.ASSIGN {
-			p.advance()
-			if parameter.Default = p.parseExpression(LOWEST); parameter.Default == nil {
-				return nil, false
-			}
-		} else if len(parameters) > 0 && parameters[len(parameters)-1].Default != nil {
+		if parameter.Default == nil && len(parameters) > 0 && parameters[len(parameters)-1].Default != nil {
 			// define f(a = 1, b): f(5) can't tell whether 5 is a or b.
-			p.fail(name.Range, fmt.Sprintf("'%s' has no default, so it can't come after a parameter that has one", name.Name),
+			p.fail(parameter.Name.Range,
+				fmt.Sprintf("'%s' has no default, so it can't come after a parameter that has one", parameter.Name.Name),
 				"put the parameters with defaults last")
 			return nil, false
 		}
@@ -125,6 +104,40 @@ func (p *Parser) parseParameters() ([]*ast.Parameter, bool) {
 	}
 	p.advance() // the )
 	return parameters, true
+}
+
+// parseParameter parses one `name aka other_name = default`: a parameter of
+// a define, or a field of a data_group (what says which, for messages). seen
+// holds the names used so far, so none is used twice.
+func (p *Parser) parseParameter(what string, seen map[string]bool, example string) *ast.Parameter {
+	name := p.expectName("a "+what+" name", example)
+	if name == nil {
+		return nil
+	}
+	parameter := &ast.Parameter{Name: name}
+	// `name aka person_name`: other names for the same thing.
+	for p.current.Type == lexer.AKA {
+		p.advance()
+		alias := p.expectName("another name after aka", "for example: name aka person_name")
+		if alias == nil {
+			return nil
+		}
+		parameter.Aliases = append(parameter.Aliases, alias)
+	}
+	for _, n := range append([]*ast.Identifier{name}, parameter.Aliases...) {
+		if seen[n.Name] {
+			p.fail(n.Range, fmt.Sprintf("the %s name '%s' appears twice", what, n.Name), "give each "+what+" its own name")
+			return nil
+		}
+		seen[n.Name] = true
+	}
+	if p.current.Type == lexer.ASSIGN {
+		p.advance()
+		if parameter.Default = p.parseExpression(LOWEST); parameter.Default == nil {
+			return nil
+		}
+	}
+	return parameter
 }
 
 // parseOutput parses `output value`, or a bare `output`.

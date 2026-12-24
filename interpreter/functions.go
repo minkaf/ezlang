@@ -45,7 +45,7 @@ func (in *Interpreter) call(call *ast.CallExpression) (Value, *report.Error) {
 	if err != nil {
 		return nil, err
 	}
-	if value.TypeName() != "function" {
+	if !isFunction(value) {
 		return nil, errorAt(call.Function,
 			fmt.Sprintf("%s is %s, not a function, so it can't be called", call.Function, aType(value)), "")
 	}
@@ -68,7 +68,7 @@ func (in *Interpreter) call(call *ast.CallExpression) (Value, *report.Error) {
 	}
 
 	name := functionName(value)
-	matched, problem := matchArguments(name, parametersOf(value), positional, named)
+	matched, problem := matchArguments(name, parametersOf(value), positional, named, "parameter")
 	if problem != nil {
 		var where ast.Node = call
 		if problem.where != nil {

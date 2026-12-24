@@ -467,3 +467,60 @@ type IndexExpression struct {
 
 func (e *IndexExpression) expressionNode() {}
 func (e *IndexExpression) String() string  { return e.Left.String() + "[" + e.Index.String() + "]" }
+
+// --- Data groups (design.md §8) ---
+
+// DataGroupStatement is
+//
+//	data_group Player {
+//	    name
+//	    health = 100
+//	}
+//
+// Each field is like a parameter: a name, `aka` names, and maybe a default.
+type DataGroupStatement struct {
+	Range
+	Name   *Identifier
+	Fields []*Parameter
+}
+
+func (s *DataGroupStatement) statementNode() {}
+func (s *DataGroupStatement) String() string {
+	var fields []string
+	for _, f := range s.Fields {
+		fields = append(fields, f.String())
+	}
+	if len(fields) == 0 {
+		return "data_group " + s.Name.Name + " { }"
+	}
+	return "data_group " + s.Name.Name + " { " + strings.Join(fields, "; ") + " }"
+}
+
+// MakeExpression is `make Player with name = "Ana"`.
+type MakeExpression struct {
+	Range
+	Group  *Identifier
+	Fields []*NamedArgument
+}
+
+func (e *MakeExpression) expressionNode() {}
+func (e *MakeExpression) String() string {
+	if len(e.Fields) == 0 {
+		return "(make " + e.Group.Name + ")"
+	}
+	var fields []string
+	for _, f := range e.Fields {
+		fields = append(fields, f.Name.Name+" = "+f.Value.String())
+	}
+	return "(make " + e.Group.Name + " with " + strings.Join(fields, ", ") + ")"
+}
+
+// FieldExpression is `hero.health`.
+type FieldExpression struct {
+	Range
+	Left  Expression
+	Field *Identifier
+}
+
+func (e *FieldExpression) expressionNode() {}
+func (e *FieldExpression) String() string  { return e.Left.String() + "." + e.Field.Name }

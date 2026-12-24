@@ -32,11 +32,14 @@ const (
 )
 
 type Parser struct {
-	lexer    *lexer.Lexer
-	current  lexer.Token
-	next     lexer.Token
-	errors   []*report.Error
-	comments []lexer.Token
+	lexer   *lexer.Lexer
+	current lexer.Token
+	next    lexer.Token
+	// afterNext is the token after next. Only `make ... with` needs to look
+	// that far, to tell `with a = 1, b = 2` from `make P with a = 1, other_value`.
+	afterNext lexer.Token
+	errors    []*report.Error
+	comments  []lexer.Token
 
 	// How many { } blocks we're inside. At 0, a } doesn't end anything.
 	blockDepth int
@@ -58,8 +61,9 @@ func Parse(source string) (*ast.Program, []*report.Error) {
 
 func New(l *lexer.Lexer) *Parser {
 	p := &Parser{lexer: l}
-	p.advance() // fills next
-	p.advance() // moves it to current
+	p.advance() // fills afterNext
+	p.advance() // moves it to next
+	p.advance() // and to current
 	return p
 }
 
@@ -119,6 +123,8 @@ func (p *Parser) parseStatement() ast.Statement {
 		return p.parseDefine()
 	case lexer.AT:
 		return p.parseAttributes()
+	case lexer.DATA_GROUP:
+		return p.parseDataGroup()
 	case lexer.OUTPUT:
 		return p.parseOutput()
 	case lexer.ELSE:
@@ -141,11 +147,12 @@ func (p *Parser) parseStatement() ast.Statement {
 	}
 	// `numbers[0] = 5`: the target is more than a name.
 	if p.current.Type == lexer.ASSIGN {
-		if _, isIndex := expression.(*ast.IndexExpression); isIndex {
+		switch expression.(type) {
+		case *ast.IndexExpression, *ast.FieldExpression:
 			return p.parseAssign(expression)
 		}
 		p.fail(expression.NodeRange(), "can't store a value here",
-			"the left side of = must be a name (age = 10) or a position (numbers[0] = 5)")
+			"the left side of = must be a name (age = 10), a position (numbers[0] = 5) or data (hero.health = 90)")
 		return nil
 	}
 	if !p.checkLineDoesSomething(expression) {
@@ -401,6 +408,8 @@ func (p *Parser) parseExpression(precedence int) ast.Expression {
 			left = p.parseCallWithParens(left)
 		case lexer.LBRACKET:
 			left = p.parseIndex(left)
+		case lexer.DOT:
+			left = p.parseFieldAccess(left)
 		default:
 			left = p.parseInfix(left)
 		}
@@ -489,6 +498,8 @@ func (p *Parser) parsePrefix() ast.Expression {
 		return p.parseList()
 	case lexer.LBRACE:
 		return p.parseDict()
+	case lexer.MAKE:
+		return p.parseMake()
 	}
 	p.failUnexpected("a value")
 	return nil
@@ -653,7 +664,7 @@ func (p *Parser) parseArgument(call *ast.CallExpression) (lexer.Position, ast.Ex
 
 func precedenceOf(t lexer.TokenType) int {
 	switch t {
-	case lexer.LPAREN, lexer.LBRACKET:
+	case lexer.LPAREN, lexer.LBRACKET, lexer.DOT:
 		return CALL
 	case lexer.CARET:
 		return POWER
@@ -678,7 +689,8 @@ func precedenceOf(t lexer.TokenType) int {
 func startsExpression(t lexer.TokenType) bool {
 	switch t {
 	case lexer.NUMBER, lexer.STRING, lexer.STRING_START, lexer.IDENT, lexer.TRUE, lexer.FALSE, lexer.NULL, lexer.NOT,
-		lexer.WITH: // `add with a = 1`
+		lexer.WITH, // `add with a = 1`
+		lexer.MAKE: // `list_add team, make Player`
 		return true
 	}
 	return false
@@ -690,6 +702,7 @@ func startsExpression(t lexer.TokenType) bool {
 // become errors right here, so the rest of the parser never sees either.
 func (p *Parser) advance() {
 	p.current = p.next
+	p.next = p.afterNext
 	for {
 		token := p.lexer.NextToken()
 		switch token.Type {
@@ -700,7 +713,7 @@ func (p *Parser) advance() {
 			p.fail(tokenRange(token), token.Literal, "")
 			continue
 		}
-		p.next = token
+		p.afterNext = token
 		return
 	}
 }

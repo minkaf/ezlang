@@ -88,6 +88,8 @@ func (l *Lexer) NextToken() Token {
 		return l.makeToken(RBRACKET, "]", start)
 	case ':':
 		return l.makeToken(COLON, ":", start)
+	case '.':
+		return l.makeToken(DOT, ".", start)
 	case '{':
 		l.open = append(l.open, '{')
 		return l.makeToken(LBRACE, "{", start)

@@ -30,6 +30,7 @@ const (
 	LBRACKET TokenType = "LBRACKET" // [ (lists, and positions: numbers[0])
 	RBRACKET TokenType = "RBRACKET"
 	COLON    TokenType = "COLON" // : (in dictionaries: {"Ana": 20})
+	DOT      TokenType = "DOT"   // . (data in a data group: hero.health)
 
 	ASSIGN        TokenType = "ASSIGN"        // =
 	PLUS          TokenType = "PLUS"          // +

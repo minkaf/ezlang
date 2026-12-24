@@ -1,0 +1,54 @@
+data_group Player {
+    name
+    health = 100
+    position_x aka x = 0
+}
+
+hero = make Player with name = "Ana"
+enemy = make Player with name = "Goblin", health = 30, x = 5
+cmd_print hero
+cmd_print enemy
+
+hero.health = hero.health - 10
+cmd_print "${hero.name} has ${hero.health} health"
+cmd_print enemy.position_x           -- the aka name and the main name are the same data
+enemy.x = 7
+cmd_print enemy.position_x
+
+-- shared, like lists
+same = hero
+same.health = 50
+cmd_print hero.health
+other = copy_of(hero)
+other.health = 1
+cmd_print hero.health
+
+-- data groups in lists, over several lines
+team = [
+    make Player with name = "Bo",
+    make Player with name = "Cy", health = 80,
+]
+repeat for each member in team {
+    cmd_print "${member.name}: ${member.health}"
+}
+team[1].health = 70
+cmd_print team[1]
+
+-- equality looks inside
+twins = (make Player with name = "Di") == (make Player with name = "Di")
+cmd_print twins
+
+-- defaults are fresh for each make
+data_group Bag { items = [] }
+a = make Bag
+b = make Bag
+list_add a.items, "key"
+cmd_print "a: ${a.items}, b: ${b.items}"
+
+-- all fields have defaults: make needs no with
+data_group Point { x = 0; y = 0 }
+cmd_print make Point
+
+-- made before it's used
+cmd_print make Later with value = 1
+data_group Later { value }

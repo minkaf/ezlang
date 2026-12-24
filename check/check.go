@@ -47,21 +47,25 @@ type checker struct {
 
 // statements checks a list of statements: the program, or the inside of a block.
 func (c *checker) statements(statements []ast.Statement) {
-	defined := map[string]*ast.DefineStatement{}
+	defined := map[string]*ast.Identifier{} // functions and data groups, by name
 	for _, statement := range statements {
-		if define, isDefine := statement.(*ast.DefineStatement); isDefine {
-			// The name and every @alias count.
-			for _, name := range append([]*ast.Identifier{define.Name}, define.Aliases...) {
-				if first, seen := defined[name.Name]; seen {
-					c.errors = append(c.errors, &report.Error{
-						Message: fmt.Sprintf("'%s' is already defined on line %d", name.Name, first.Start.Line),
-						Hint:    "give one of them another name, or remove one",
-						Start:   name.Start,
-						End:     name.End,
-					})
-				}
-				defined[name.Name] = define
+		var names []*ast.Identifier
+		switch s := statement.(type) {
+		case *ast.DefineStatement:
+			names = append([]*ast.Identifier{s.Name}, s.Aliases...) // every @alias counts
+		case *ast.DataGroupStatement:
+			names = []*ast.Identifier{s.Name}
+		}
+		for _, name := range names {
+			if first, seen := defined[name.Name]; seen {
+				c.errors = append(c.errors, &report.Error{
+					Message: fmt.Sprintf("'%s' is already defined on line %d", name.Name, first.Start.Line),
+					Hint:    "give one of them another name, or remove one",
+					Start:   name.Start,
+					End:     name.End,
+				})
 			}
+			defined[name.Name] = name
 		}
 		c.statement(statement)
 	}
@@ -122,6 +126,12 @@ func (c *checker) statement(statement ast.Statement) {
 		} else {
 			c.statements(s.Body.Statements)
 		}
+	case *ast.DataGroupStatement:
+		for _, field := range s.Fields {
+			if field.Default != nil {
+				c.expression(field.Default)
+			}
+		}
 	case *ast.OutputStatement:
 		if s.Value != nil {
 			c.expression(s.Value)
@@ -155,6 +165,13 @@ func (c *checker) expression(expression ast.Expression) {
 	case *ast.IndexExpression:
 		c.expression(e.Left)
 		c.expression(e.Index)
+	case *ast.MakeExpression:
+		c.read[e.Group.Name] = true
+		for _, field := range e.Fields {
+			c.expression(field.Value)
+		}
+	case *ast.FieldExpression:
+		c.expression(e.Left)
 	case *ast.PrefixExpression:
 		c.expression(e.Right)
 	case *ast.InfixExpression:

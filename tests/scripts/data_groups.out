@@ -1,0 +1,14 @@
+Player { name: "Ana", health: 100, position_x: 0 }
+Player { name: "Goblin", health: 30, position_x: 5 }
+Ana has 90 health
+5
+7
+50
+50
+Bo: 100
+Cy: 80
+Player { name: "Cy", health: 70, position_x: 0 }
+true
+a: ["key"], b: []
+Point { x: 0, y: 0 }
+Later { value: 1 }

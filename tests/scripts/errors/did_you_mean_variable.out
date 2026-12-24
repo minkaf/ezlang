@@ -1,0 +1,5 @@
+error on line 2:
+    cmd_print scor
+              ^^^^
+'scor' isn't defined
+hint: did you mean 'score'?

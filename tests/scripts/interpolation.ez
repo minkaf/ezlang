@@ -1,0 +1,10 @@
+name = "Ana"
+age = 20
+cmd_print "${name} is ${age}"
+cmd_print "next year: ${age + 1}"
+cmd_print "half: ${age / 3}"
+cmd_print "${"inside"} works"
+cmd_print "nested ${"a${1 + 1}b"}"
+cmd_print "${age > 18}"
+cmd_print "just a $ sign"
+cmd_print("in parens ${name}")

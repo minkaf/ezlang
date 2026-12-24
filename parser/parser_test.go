@@ -22,6 +22,22 @@ func TestParse(t *testing.T) {
 		{"semicolons end statements", `a; b;`, "a\nb"},
 		{"blank lines", "\n\na\n\n\nb\n", "a\nb"},
 		{"comments are skipped", "-- hello\na -- trailing", "a"},
+		{"assignment", `age = 10`, `age = 10`},
+		{"assignment with a call without parens", `x = f 1, 2`, `x = f(1, 2)`},
+		{"times before plus", `x = 1 + 2 * 3`, `x = (1 + (2 * 3))`},
+		{"left to right", `x = 10 - 3 - 2`, `x = ((10 - 3) - 2)`},
+		{"power groups from the right", `x = 2 ^ 3 ^ 2`, `x = (2 ^ (3 ^ 2))`},
+		{"power before minus in front", `x = -2 ^ 2`, `x = (-(2 ^ 2))`},
+		{"minus in front of a power", `x = 2 ^ -1`, `x = (2 ^ (-1))`},
+		{"all the products", `x = a * b / c // d % e`, `x = ((((a * b) / c) // d) % e)`},
+		{"comparisons come last", `x = a + 1 < b * 2`, `x = ((a + 1) < (b * 2))`},
+		{"parens group", `x = (1 + 2) * 3`, `x = ((1 + 2) * 3)`},
+		{"name minus number is subtraction", `x = y -5`, `x = (y - 5)`},
+		{"operators inside a call", `cmd_print 1 + 2, f(3 * 4)`, `cmd_print((1 + 2), f((3 * 4)))`},
+		{"continue after an operator", "x = 1 +\n  2", `x = (1 + 2)`},
+		{"interpolation", `cmd_print "a ${x + 1} b ${y}"`, `cmd_print("a ${(x + 1)} b ${y}")`},
+		{"interpolation with nothing around it", `x = "${y}"`, `x = "${y}"`},
+		{"a string inside interpolation", `x = "${"in"}"`, `x = "${"in"}"`},
 	}
 
 	for _, test := range tests {
@@ -50,6 +66,14 @@ func TestParseErrors(t *testing.T) {
 		{"unclosed text", `cmd_print "abc`, `this text is missing its closing "`},
 		{"number too big", `cmd_print 99999999999999999999`, "this number is too big"},
 		{"stray character", `cmd_print 1 @`, "'@' isn't something ezlang understands"},
+		{"a value on its own line", `count + 1`, "this line works out a value, but doesn't do anything with it"},
+		{"chained comparison", `x = 1 < y < 10`, "can't compare twice in a row"},
+		{"empty interpolation", `x = "a ${} b"`, "this ${ } is empty"},
+		{"unclosed interpolation", `x = "a ${y`, "this ${ is never closed"},
+		{"a quote inside an unclosed interpolation starts a new text", `x = "a ${y"`, `this text is missing its closing "`},
+		{"unclosed group", `x = (1 + 2`, "this ( is never closed"},
+		{"operator with nothing after it", `x = 1 +`, "expected a value, but found the end of the file"},
+		{"assigning nothing", `x =`, "expected a value, but found the end of the file"},
 	}
 
 	for _, test := range tests {

@@ -1,0 +1,8 @@
+cmd_print 1 < 2
+cmd_print 2 <= 1
+cmd_print 3 == 3.0
+cmd_print 1 != 2
+cmd_print "apple" < "banana"
+cmd_print "a" == "a"
+cmd_print 1 == "1"           -- different types are just not equal
+cmd_print 1 + 1 == 2

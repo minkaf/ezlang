@@ -1,0 +1,13 @@
+-- Variables need no keyword. Assigning again changes the value.
+age = 10
+cmd_print age
+age = age + 1
+cmd_print age
+
+name = "Ana"
+greeting = "hi " + name
+cmd_print greeting
+
+-- A call without parens is allowed right after =
+copy = cmd_print "this prints, and copy is null"
+cmd_print copy

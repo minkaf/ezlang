@@ -1,0 +1,5 @@
+error on line 1:
+    cmd_print 5 + " apples"
+              ^^^^^^^^^^^^^
++ needs two numbers or two strings, but got a number and a string
+hint: to put it into the text, write "${5} apples"

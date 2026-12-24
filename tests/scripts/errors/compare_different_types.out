@@ -1,0 +1,4 @@
+error on line 1:
+    cmd_print 1 < "2"
+              ^^^^^^^
+< needs two numbers or two strings, but got a number and a string

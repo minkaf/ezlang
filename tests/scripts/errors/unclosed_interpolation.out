@@ -1,0 +1,10 @@
+error on line 1:
+    cmd_print "age ${age"
+                        ^
+this text is missing its closing " (is a } missing before it?)
+
+error on line 1:
+    cmd_print "age ${age"
+                   ^^
+this ${ is never closed
+hint: add a } after the value inside it

@@ -1,0 +1,5 @@
+error on line 2:
+    x
+    ^
+'x' on its own line doesn't do anything
+hint: to show it, write cmd_print x

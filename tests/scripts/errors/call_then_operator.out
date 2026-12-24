@@ -1,0 +1,5 @@
+error on line 1:
+    cmd_print (1 + 2) * 3
+    ^^^^^^^^^^^^^^^^^^^^^
+this line works out a value, but doesn't do anything with it
+hint: cmd_print( starts a call, so only what's inside those parens goes to cmd_print. To give it the whole thing, add parens around everything: cmd_print(...)

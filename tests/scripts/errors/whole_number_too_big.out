@@ -1,0 +1,4 @@
+error on line 2:
+    cmd_print big + 1
+              ^^^^^^^
+the result is too big (whole numbers go up to 9223372036854775807)

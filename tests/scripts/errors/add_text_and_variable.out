@@ -1,0 +1,5 @@
+error on line 2:
+    cmd_print "Age: " + age
+              ^^^^^^^^^^^^^
++ needs two numbers or two strings, but got a string and a number
+hint: to put it into the text, write "Age: ${age}"

@@ -1,0 +1,5 @@
+error on line 1:
+    cmd_print = 5
+    ^^^^^^^^^
+'cmd_print' is a builtin function, so it can't be used as a variable name
+hint: pick another name

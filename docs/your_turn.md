@@ -22,7 +22,42 @@ Too busy? Say "take it back" and Claude will do it.
 
 ## Open
 
-(nothing open right now)
+### 3. The `\$` escape (v1 item, lexer, easy)
+
+`"${x}"` puts a value in the text. Sometimes you want the characters `${`
+themselves, e.g. to explain ezlang in ezlang: `"write \${price}"` should
+print `write ${price}`.
+
+- **Test:** `tests/scripts/your_turn/dollar_escape.ez`
+- **Where:** `lexer/lexer.go`, `stringPiece()`, the `switch escaped` block.
+  Same pattern as your `\t`.
+- **Think about:** why does an escaped `$` not start a `${`? Look at the order
+  of the `case`s in the outer `switch` in `stringPiece()`. Which one sees the
+  `\` first?
+- **Also:** add `\$` to the "Known escapes" message. Two script tests print
+  that message, so run `make update` and check with `git diff` that only that
+  line changed.
+- **Bonus:** a case in `TestTokens` in `lexer/lexer_test.go`.
+
+### 4. A better hint for `5 + " apples"` (v1 item, interpreter, easy)
+
+`"age " + 5` already gets a nice hint: `write "age ${5}"`. The mirror case
+gets an ugly one:
+
+```
+cmd_print 5 + " apples"
+hint: to join them as text, write "${5}${" apples"}"
+```
+
+It should say `write "${5} apples"`.
+
+- **Test:** `tests/scripts/your_turn/number_plus_text.ez`
+- **Where:** `operatorTypeError` in `interpreter/operators.go`.
+- **Copy from:** the `leftIsText` case just above. It checks whether the
+  left side is written right there in the code as text
+  (`*ast.StringLiteral`). Do the same for the right side.
+- **Watch out:** `escapeText` exists for a reason. What should the hint be
+  for `5 + " say \"hi\""`?
 
 ---
 

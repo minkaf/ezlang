@@ -73,6 +73,8 @@ interpreter/
   arguments.go          the ONE place that matches call arguments to parameters
                         (positional, named, aka aliases, defaults, duplicates, hints).
                         Used by both builtins and user functions.
+  operators.go          - + * / // % ^ and comparisons: the maths and type rules
+  suggest.go            "did you mean ...?" (closest name)
   builtin_<family>.go   one file per prefix family (cmd, list, dict, stack, ...)
   help.go
 tests/scripts/          .ez programs with expected output (the main test suite)

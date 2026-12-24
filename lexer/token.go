@@ -13,11 +13,35 @@ const (
 
 	IDENT  TokenType = "IDENT"  // a name: cmd_print, age, player_health
 	NUMBER TokenType = "NUMBER" // 42, 3.5
-	STRING TokenType = "STRING" // "hello"
+	STRING TokenType = "STRING" // "hello" (a string without ${ })
+
+	// A string with ${ } comes in pieces, with the tokens of each expression
+	// in between. "a ${x} b ${y} c" is:
+	//   STRING_START "a "   IDENT x   STRING_MIDDLE " b "   IDENT y   STRING_END " c"
+	STRING_START  TokenType = "STRING_START"  // from the opening " up to the first ${
+	STRING_MIDDLE TokenType = "STRING_MIDDLE" // from a } up to the next ${
+	STRING_END    TokenType = "STRING_END"    // from the last } up to the closing "
 
 	COMMA  TokenType = "COMMA"
 	LPAREN TokenType = "LPAREN"
 	RPAREN TokenType = "RPAREN"
+	LBRACE TokenType = "LBRACE"
+	RBRACE TokenType = "RBRACE"
+
+	ASSIGN        TokenType = "ASSIGN"        // =
+	PLUS          TokenType = "PLUS"          // +
+	MINUS         TokenType = "MINUS"         // -
+	STAR          TokenType = "STAR"          // *
+	SLASH         TokenType = "SLASH"         // /
+	DOUBLE_SLASH  TokenType = "DOUBLE_SLASH"  // // (whole-number division)
+	PERCENT       TokenType = "PERCENT"       // %
+	CARET         TokenType = "CARET"         // ^
+	EQUAL         TokenType = "EQUAL"         // ==
+	NOT_EQUAL     TokenType = "NOT_EQUAL"     // !=
+	LESS          TokenType = "LESS"          // <
+	GREATER       TokenType = "GREATER"       // >
+	LESS_EQUAL    TokenType = "LESS_EQUAL"    // <=
+	GREATER_EQUAL TokenType = "GREATER_EQUAL" // >=
 )
 
 // Position is a place in the source code.
@@ -29,8 +53,9 @@ type Position struct {
 
 type Token struct {
 	Type TokenType
-	// The token's text. For STRING it's the text with escapes already decoded
-	// (no quotes). For ILLEGAL it's the error message.
+	// The token's text. For strings and string pieces it's the text with
+	// escapes already decoded (no quotes, no ${ or }). For ILLEGAL it's the
+	// error message.
 	Literal string
 	Start   Position
 	End     Position // just after the last character

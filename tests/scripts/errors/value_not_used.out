@@ -1,0 +1,5 @@
+error on line 2:
+    count + 1
+    ^^^^^^^^^
+this line works out a value, but doesn't do anything with it
+hint: to show it, write cmd_print in front. To keep it, give it a name: result = ...

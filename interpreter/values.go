@@ -3,6 +3,7 @@ package interpreter
 import (
 	"fmt"
 	"strconv"
+	"strings"
 )
 
 // Value is anything a program can work with: a number, some text, a function...
@@ -23,11 +24,18 @@ type String struct {
 	Text string
 }
 
+// Boolean is true or false. Comparisons give one; the true/false keywords
+// come in slice 3.
+type Boolean struct {
+	Value bool
+}
+
 // Null means "no value".
 type Null struct{}
 
 func (Number) TypeName() string   { return "number" }
 func (String) TypeName() string   { return "string" }
+func (Boolean) TypeName() string  { return "boolean" }
 func (Null) TypeName() string     { return "null" }
 func (*Builtin) TypeName() string { return "function" }
 
@@ -42,10 +50,35 @@ func Show(value Value) string {
 		return strconv.FormatInt(v.Int, 10)
 	case String:
 		return v.Text
+	case Boolean:
+		return strconv.FormatBool(v.Value)
 	case Null:
 		return "null"
 	case *Builtin:
 		return "<function " + v.Name + ">"
 	}
 	panic(fmt.Sprintf("Show doesn't know the value type %T", value))
+}
+
+// ShowQuoted is Show, but with quotes around strings, so "5" and 5 look
+// different. Used where a value is shown as code: --trace, and later strings
+// inside lists.
+func ShowQuoted(value Value) string {
+	if s, isString := value.(String); isString {
+		return strconv.Quote(s.Text)
+	}
+	return Show(value)
+}
+
+// aType names a value's type with "a" or "an" in front, for error messages:
+// "a number", "an ...". null is just "null".
+func aType(value Value) string {
+	name := value.TypeName()
+	switch {
+	case name == "null":
+		return name
+	case strings.ContainsRune("aeiou", rune(name[0])):
+		return "an " + name
+	}
+	return "a " + name
 }

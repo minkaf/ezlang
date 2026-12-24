@@ -117,7 +117,7 @@ func printTokens(source string, out io.Writer) {
 	for {
 		token := lex.NextToken()
 		position := fmt.Sprintf("%d:%d", token.Start.Line, token.Start.Column)
-		fmt.Fprintf(out, "%-7s %-10s %q\n", position, token.Type, token.Literal)
+		fmt.Fprintf(out, "%-7s %-13s %q\n", position, token.Type, token.Literal)
 		if token.Type == lexer.EOF {
 			return
 		}

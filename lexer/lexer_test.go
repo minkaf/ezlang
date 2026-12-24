@@ -75,13 +75,61 @@ func TestTokens(t *testing.T) {
 		{
 			name:  "missing closing quote",
 			input: `"abc`,
-			want:  []string{`ILLEGAL "this text is missing its closing \""`, `EOF ""`},
+			want:  []string{`ILLEGAL "this text is missing its closing \""`, `STRING "abc"`, `EOF ""`},
 		},
 		{
 			name:  "unknown escape, and the lexer carries on after the string",
 			input: `"a\qb" x`,
 			want: []string{
-				`ILLEGAL "unknown escape '\\q' in text. Known escapes: \\n \\t \\\" \\\\"`, `IDENT "x"`, `EOF ""`,
+				`ILLEGAL "unknown escape '\\q' in text. Known escapes: \\n \\t \\\" \\\\"`, `STRING "ab"`, `IDENT "x"`, `EOF ""`,
+			},
+		},
+		{
+			name:  "operators",
+			input: `= + - * / // % ^ == != < > <= >=`,
+			want: []string{
+				`ASSIGN "="`, `PLUS "+"`, `MINUS "-"`, `STAR "*"`, `SLASH "/"`, `DOUBLE_SLASH "//"`,
+				`PERCENT "%"`, `CARET "^"`, `EQUAL "=="`, `NOT_EQUAL "!="`, `LESS "<"`, `GREATER ">"`,
+				`LESS_EQUAL "<="`, `GREATER_EQUAL ">="`, `EOF ""`,
+			},
+		},
+		{
+			name:  "operators without spaces",
+			input: `a-1`,
+			want:  []string{`IDENT "a"`, `MINUS "-"`, `NUMBER "1"`, `EOF ""`},
+		},
+		{
+			name:  "interpolation comes in pieces",
+			input: `"a ${x} b ${y + 1} c"`,
+			want: []string{
+				`STRING_START "a "`, `IDENT "x"`, `STRING_MIDDLE " b "`,
+				`IDENT "y"`, `PLUS "+"`, `NUMBER "1"`, `STRING_END " c"`, `EOF ""`,
+			},
+		},
+		{
+			name:  "a string inside ${ }",
+			input: `"${"in" + "side"}!"`,
+			want: []string{
+				`STRING_START ""`, `STRING "in"`, `PLUS "+"`, `STRING "side"`, `STRING_END "!"`, `EOF ""`,
+			},
+		},
+		{
+			name:  "nested interpolation",
+			input: `"a${"b${x}"}"`,
+			want: []string{
+				`STRING_START "a"`, `STRING_START "b"`, `IDENT "x"`, `STRING_END ""`, `STRING_END ""`, `EOF ""`,
+			},
+		},
+		{
+			name:  "a lone $ is just text",
+			input: `"$5"`,
+			want:  []string{`STRING "$5"`, `EOF ""`},
+		},
+		{
+			name:  "an unclosed ${ is abandoned at the end of the line",
+			input: "f(\"${x\n)",
+			want: []string{
+				`IDENT "f"`, `LPAREN "("`, `STRING_START ""`, `IDENT "x"`, `NEWLINE "\n"`, `RPAREN ")"`, `EOF ""`,
 			},
 		},
 		{

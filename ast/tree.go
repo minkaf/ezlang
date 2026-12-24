@@ -29,6 +29,27 @@ func writeTree(b *strings.Builder, node Node, depth int) {
 	case *ExpressionStatement:
 		// Shown as just its expression: the extra level adds nothing to read.
 		writeTree(b, n.Expression, depth)
+	case *AssignStatement:
+		fmt.Fprintf(b, "%sSet %s, line %d\n", indent, n.Name.Name, line)
+		writeTree(b, n.Value, depth+1)
+	case *InfixExpression:
+		fmt.Fprintf(b, "%sOperator %s\n", indent, n.Operator)
+		writeTree(b, n.Left, depth+1)
+		writeTree(b, n.Right, depth+1)
+	case *PrefixExpression:
+		fmt.Fprintf(b, "%sOperator %s (in front)\n", indent, n.Operator)
+		writeTree(b, n.Right, depth+1)
+	case *InterpolatedString:
+		fmt.Fprintf(b, "%sString with ${ }\n", indent)
+		inner := strings.Repeat("  ", depth+1)
+		for i, text := range n.Texts {
+			if text != "" {
+				fmt.Fprintf(b, "%sText %q\n", inner, text)
+			}
+			if i < len(n.Values) {
+				writeTree(b, n.Values[i], depth+1)
+			}
+		}
 	case *CallExpression:
 		style := "with parens"
 		if !n.UsesParens {

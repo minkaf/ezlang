@@ -1,0 +1,5 @@
+error on line 1:
+    x = "${}"
+         ^^
+this ${ } is empty
+hint: put a value inside, like ${age}

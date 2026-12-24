@@ -15,10 +15,16 @@ import (
 	"ezlang/report"
 )
 
-// Precedence: higher binds tighter. Operators (+, *, ...) will slot in between.
+// Precedence: higher binds tighter (design.md §3). So in `1 + 2 * 3` the *
+// grabs the 2 first, and `-2 ^ 2` is -(2 ^ 2).
 const (
-	LOWEST = iota
-	CALL   // name(...)
+	LOWEST  = iota
+	COMPARE // == != < > <= >=
+	SUM     // + -
+	PRODUCT // * / // %
+	PREFIX  // -x
+	POWER   // ^
+	CALL    // name(...)
 )
 
 type Parser struct {
@@ -76,21 +82,87 @@ func (p *Parser) ParseProgram() *ast.Program {
 // --- Statements ---
 
 func (p *Parser) parseStatement() ast.Statement {
-	// `cmd_print "hi"`: a name followed by a value on the same line is a call
-	// without parens. Only allowed at the start of a statement (design.md §7).
-	if p.current.Type == lexer.IDENT && startsExpression(p.next.Type) {
-		call := p.parseCallWithoutParens()
-		if call == nil {
-			return nil
-		}
-		return &ast.ExpressionStatement{Range: call.Range, Expression: call}
+	if p.current.Type == lexer.IDENT && p.next.Type == lexer.ASSIGN {
+		return p.parseAssign()
 	}
 
-	expression := p.parseExpression(LOWEST)
+	expression := p.parseValueOrBareCall()
 	if expression == nil {
 		return nil
 	}
+	if !p.checkLineDoesSomething(expression) {
+		return nil
+	}
 	return &ast.ExpressionStatement{Range: expression.NodeRange(), Expression: expression}
+}
+
+func (p *Parser) parseAssign() ast.Statement {
+	name := &ast.Identifier{Range: tokenRange(p.current), Name: p.current.Literal}
+	p.advance() // the name
+	p.advance() // the =
+
+	value := p.parseValueOrBareCall()
+	if value == nil {
+		return nil
+	}
+	return &ast.AssignStatement{
+		Range: ast.Range{Start: name.Start, End: value.NodeRange().End},
+		Name:  name,
+		Value: value,
+	}
+}
+
+// parseValueOrBareCall parses a value, where a call without parens is also
+// allowed: at the start of a statement or right after = (design.md §7).
+// `cmd_print "hi"`: a name followed by a value on the same line is a call.
+func (p *Parser) parseValueOrBareCall() ast.Expression {
+	if p.current.Type == lexer.IDENT && startsExpression(p.next.Type) {
+		call := p.parseCallWithoutParens()
+		if call == nil {
+			// Not `return call`: a nil *CallExpression inside an ast.Expression
+			// isn't == nil in Go, and callers would think it worked.
+			return nil
+		}
+		return call
+	}
+	return p.parseExpression(LOWEST)
+}
+
+// checkLineDoesSomething rejects lines like `count + 1` that work out a
+// value and throw it away (design.md §3). A bare name is let through: the
+// interpreter gives a better message once it knows what the name is.
+func (p *Parser) checkLineDoesSomething(expression ast.Expression) bool {
+	switch e := expression.(type) {
+	case *ast.CallExpression, *ast.Identifier:
+		return true
+	case *ast.InfixExpression:
+		// `cmd_print -5` reads as "cmd_print minus 5" (design.md §7), so
+		// explain how to pass a negative number.
+		if name, isName := e.Left.(*ast.Identifier); isName && e.Operator == "-" {
+			negative := "-..."
+			if number, isNumber := e.Right.(*ast.NumberLiteral); isNumber {
+				negative = "-" + number.Text
+			}
+			p.fail(e.Range, "this line works out a value, but doesn't do anything with it",
+				fmt.Sprintf("if %s is a function, give it a negative number with parens: %s(%s)",
+					name.Name, name.Name, negative))
+			return false
+		}
+		// `cmd_print (1 + 2) * 3` is `cmd_print(1 + 2) * 3`: `name(` is
+		// always a call (design.md §7), so only the (1 + 2) went to cmd_print.
+		if call, isCall := e.Left.(*ast.CallExpression); isCall && call.UsesParens {
+			if name, isName := call.Function.(*ast.Identifier); isName {
+				p.fail(e.Range, "this line works out a value, but doesn't do anything with it",
+					fmt.Sprintf("%s( starts a call, so only what's inside those parens goes to %s. "+
+						"To give it the whole thing, add parens around everything: %s(...)",
+						name.Name, name.Name, name.Name))
+				return false
+			}
+		}
+	}
+	p.fail(expression.NodeRange(), "this line works out a value, but doesn't do anything with it",
+		"to show it, write cmd_print in front. To keep it, give it a name: result = ...")
+	return false
 }
 
 func (p *Parser) parseCallWithoutParens() *ast.CallExpression {
@@ -141,12 +213,46 @@ func (p *Parser) parseExpression(precedence int) ast.Expression {
 	left := p.parsePrefix()
 
 	for left != nil && precedence < precedenceOf(p.current.Type) {
-		switch p.current.Type {
-		case lexer.LPAREN:
+		if p.current.Type == lexer.LPAREN {
 			left = p.parseCallWithParens(left)
+		} else {
+			left = p.parseInfix(left)
 		}
 	}
 	return left
+}
+
+// parseInfix parses the operator and right side of `left + right`.
+func (p *Parser) parseInfix(left ast.Expression) ast.Expression {
+	operator := p.current
+	precedence := precedenceOf(operator.Type)
+	p.advance()
+	p.skipNewlines() // a line can continue after an operator
+
+	rightPrecedence := precedence
+	if operator.Type == lexer.CARET {
+		// ^ groups from the right: 2 ^ 3 ^ 2 is 2 ^ (3 ^ 2). Parsing the right
+		// side one level lower lets it take the next ^ too.
+		rightPrecedence = precedence - 1
+	}
+	right := p.parseExpression(rightPrecedence)
+	if right == nil {
+		return nil
+	}
+
+	if precedence == COMPARE && precedenceOf(p.current.Type) == COMPARE {
+		// `1 < x < 10` would compare true/false with 10. TODO(slice 3): once
+		// `and` exists, hint `1 < x and x < 10`.
+		p.fail(tokenRange(p.current), "can't compare twice in a row", "compare one pair of values at a time")
+		return nil
+	}
+
+	return &ast.InfixExpression{
+		Range:    ast.Range{Start: left.NodeRange().Start, End: right.NodeRange().End},
+		Left:     left,
+		Operator: operator.Literal,
+		Right:    right,
+	}
 }
 
 // parsePrefix parses something that can start an expression.
@@ -158,12 +264,92 @@ func (p *Parser) parsePrefix() ast.Expression {
 	case lexer.STRING:
 		p.advance()
 		return &ast.StringLiteral{Range: tokenRange(token), Value: token.Literal}
+	case lexer.STRING_START:
+		return p.parseInterpolatedString()
 	case lexer.IDENT:
 		p.advance()
 		return &ast.Identifier{Range: tokenRange(token), Name: token.Literal}
+	case lexer.MINUS:
+		p.advance()
+		right := p.parseExpression(PREFIX)
+		if right == nil {
+			return nil
+		}
+		return &ast.PrefixExpression{
+			Range:    ast.Range{Start: token.Start, End: right.NodeRange().End},
+			Operator: "-",
+			Right:    right,
+		}
+	case lexer.LPAREN:
+		return p.parseGroup()
 	}
 	p.failUnexpected("a value")
 	return nil
+}
+
+// parseGroup parses `(1 + 2)`. The parens only change the grouping, so no
+// node is made for them.
+func (p *Parser) parseGroup() ast.Expression {
+	openParen := p.current
+	p.advance()
+	inner := p.parseExpression(LOWEST)
+	if inner == nil {
+		return nil
+	}
+	switch p.current.Type {
+	case lexer.RPAREN:
+		p.advance()
+		return inner
+	case lexer.EOF:
+		p.fail(tokenRange(openParen), "this ( is never closed", "add a ) where the group ends")
+	default:
+		p.failUnexpected("')'")
+	}
+	return nil
+}
+
+// parseInterpolatedString parses "a ${x} b". The lexer has already split it
+// into pieces: STRING_START, the tokens of x, then STRING_MIDDLE (another
+// ${ follows) or STRING_END (the string is over).
+func (p *Parser) parseInterpolatedString() ast.Expression {
+	result := &ast.InterpolatedString{}
+	result.Start = p.current.Start
+
+	for {
+		piece := p.current // a STRING_START or STRING_MIDDLE, ending in ${
+		result.Texts = append(result.Texts, piece.Literal)
+		p.advance()
+
+		if p.current.Type == lexer.STRING_MIDDLE || p.current.Type == lexer.STRING_END {
+			p.fail(dollarBrace(piece), "this ${ } is empty", "put a value inside, like ${age}")
+			return nil
+		}
+		value := p.parseExpression(LOWEST)
+		if value == nil {
+			return nil
+		}
+		result.Values = append(result.Values, value)
+
+		switch p.current.Type {
+		case lexer.STRING_MIDDLE:
+			continue
+		case lexer.STRING_END:
+			result.Texts = append(result.Texts, p.current.Literal)
+			result.End = p.current.End
+			p.advance()
+			return result
+		}
+		p.fail(dollarBrace(piece), "this ${ is never closed", "add a } after the value inside it")
+		return nil
+	}
+}
+
+// dollarBrace is where the ${ sits: the last two characters of a string piece.
+func dollarBrace(piece lexer.Token) ast.Range {
+	start := piece.End
+	start.Column -= 2
+	start.Offset -= 2
+	return ast.Range{Start: start, End: piece.End}
 }
 
 func (p *Parser) parseNumber() ast.Expression {
@@ -232,15 +418,25 @@ func precedenceOf(t lexer.TokenType) int {
 	switch t {
 	case lexer.LPAREN:
 		return CALL
+	case lexer.CARET:
+		return POWER
+	case lexer.STAR, lexer.SLASH, lexer.DOUBLE_SLASH, lexer.PERCENT:
+		return PRODUCT
+	case lexer.PLUS, lexer.MINUS:
+		return SUM
+	case lexer.EQUAL, lexer.NOT_EQUAL, lexer.LESS, lexer.GREATER, lexer.LESS_EQUAL, lexer.GREATER_EQUAL:
+		return COMPARE
 	}
 	return LOWEST
 }
 
 // startsExpression says whether a token can be the start of a value. Used to
-// spot calls without parens.
+// spot calls without parens. MINUS is left out on purpose: `x - 5` is a
+// subtraction, not a call (design.md §7). LPAREN too: `name(` is always a
+// call with parens.
 func startsExpression(t lexer.TokenType) bool {
 	switch t {
-	case lexer.NUMBER, lexer.STRING, lexer.IDENT:
+	case lexer.NUMBER, lexer.STRING, lexer.STRING_START, lexer.IDENT:
 		return true
 	}
 	return false
@@ -312,6 +508,8 @@ func describe(token lexer.Token) string {
 		return "the end of the file"
 	case lexer.STRING:
 		return "the text " + strconv.Quote(token.Literal)
+	case lexer.STRING_START, lexer.STRING_MIDDLE, lexer.STRING_END:
+		return "a piece of text"
 	case lexer.NUMBER:
 		return "the number " + token.Literal
 	case lexer.IDENT:

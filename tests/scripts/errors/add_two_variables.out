@@ -1,0 +1,5 @@
+error on line 3:
+    cmd_print label + age
+              ^^^^^^^^^^^
++ needs two numbers or two strings, but got a string and a number
+hint: to join them as text, write "${label}${age}"

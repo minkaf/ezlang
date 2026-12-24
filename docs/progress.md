@@ -11,10 +11,10 @@ its tests.
 | #   | Slice                                                                 | Status |
 | --- | --------------------------------------------------------------------- | ------ |
 | 1   | numbers, strings, `cmd_print`, comments                               | done   |
-| 2   | variables, arithmetic, comparisons, `${}` interpolation, error format | next   |
-| 3   | `if` / `else if` / `else`, booleans, `null`                           |        |
+| 2   | variables, arithmetic, comparisons, `${}` interpolation, error format | done   |
+| 3   | `if` / `else if` / `else`, booleans, `null`                           | next   |
 | 4   | `repeat` (all forms), `stop` / `skip`                                 |        |
-| 5   | `define` / `output`, arrow form, calls with and without parens        |        |
+| 5   | `define` / `output`, arrow form, calls with and without parens, the unused-variable warning | |
 | 6   | named arguments, `aka`, `@alias`, `with`                              |        |
 | 7   | lists and dictionaries                                                |        |
 | 8   | `data_group` and `make ... with`                                      |        |
@@ -38,3 +38,10 @@ Each step should be something actually useful that week.
 6. editor support (highlighting, LSP)
 7. GUI (`window_`)
 8. everything else
+
+## Notes
+
+- The unused-variable warning (design.md §5) moved from slice 2 to slice 5:
+  it only makes sense once functions and their scopes exist.
+- Slice 3: the "can't compare twice in a row" hint should then suggest
+  `1 < x and x < 10` (there's a TODO in `parser/parser.go`).

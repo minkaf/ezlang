@@ -59,6 +59,13 @@ name = "Ana"
 
 No declaration keyword.
 
+Builtin names can't be used as variable names (`cmd_print = 5` is an error),
+so a builtin can't be lost by accident.
+
+A line must do something. A line that works out a value and throws it away
+(`count + 1`, `x - 5`) is an error with a hint: store it (`result = ...`) or
+show it (`cmd_print ...`).
+
 ### Strings
 
 ```
@@ -68,6 +75,9 @@ message = "age = ${age}"          -- any expression inside ${ }
 
 - Indexed from 0, counted in characters (so `"héllo"` has length 5).
 - Escapes: `\n`, `\t`, `\"`, `\\`, `\$`.
+- `${ }` holds any expression, even another string (`"${"a" + "b"}"`). Text is
+  inserted as is; other values as they'd be printed. A string can't continue
+  onto the next line, not even inside `${ }`.
 - Strings can't be changed in place.
 - Multi-line strings: later.
 
@@ -77,6 +87,16 @@ message = "age = ${age}"          -- any expression inside ${ }
 - Underneath, integers and decimals are kept separate, so big integers stay exact
   (important for algorithms).
 - Dividing by zero is an error.
+- `/` of two whole numbers stays whole when it divides exactly (`6 / 2` is `3`),
+  so whole-number maths stays exact. The user never sees the difference.
+- A whole number that gets too big (past 9223372036854775807) is an error, not
+  a silent switch to a less exact decimal. A decimal that gets too big, or a
+  result that isn't a real number (`(-8) ^ 0.5`), is an error too.
+- `//` rounds down and `%` takes the sign of the right side, so `-7 // 2` is
+  `-4` and `-1 % 3` is `2` (like Python). Reason: wrap-around maths for games
+  (`(position - 1) % width`) just works.
+- `^` groups from the right (`2 ^ 3 ^ 2` is `2 ^ 9`) and binds tighter than a
+  leading minus (`-2 ^ 2` is `-4`), as in maths. A negative power gives a decimal.
 
 ### Booleans and null
 
@@ -94,7 +114,13 @@ message = "age = ${age}"          -- any expression inside ${ }
 - Logic uses words because they read like pseudocode.
 - `//` is free for division because comments use `--`.
 - `+` joins two strings. `"age " + 5` is an error with the hint
-  `use "age ${5}"`. No silent conversions.
+  `write "age ${5}"`. No silent conversions.
+- Precedence, tightest first: calls, `^`, leading `-`, `* / // %`, `+ -`,
+  comparisons. Parens group as usual.
+- Comparisons can't be chained: `1 < x < 10` is an error that says to compare
+  one pair at a time.
+- A line can continue after a binary operator (`total = a +` then `b` on the
+  next line).
 
 ---
 
@@ -107,6 +133,8 @@ message = "age = ${age}"          -- any expression inside ${ }
 - **Equality:** `==` compares contents (`[1, 2] == [1, 2]` is `true`).
   Values of different types are simply not equal (`1 == "1"` is `false`).
   `<`, `>`, `<=`, `>=` between different types are an error.
+  `1 == 1.0` is `true` (one number type). `<` works on two numbers or two
+  strings (alphabetical order).
 - **Shared, not copied:** lists, dictionaries, stacks, queues and data groups are
   shared. After `b = a`, changing `b` changes `a`. Use `copy_of a` for an
   independent copy. Reason: `list_add numbers, 10` must work inside a function.
@@ -233,6 +261,9 @@ Rules:
    `cmd_print list_size numbers` is an error with a hint. Reason: no ambiguity
    about which arguments belong to which function.
 4. `name(` always means a call with parens.
+   `name -5` means `name` minus 5, not a call with -5 (otherwise `y = x - 5`
+   would break). To pass a negative number: `cmd_print(-5)`. The error for
+   `cmd_print -5` says so.
 5. **Calls with no arguments always need `()`:** `stack_new()`, `cmd_clear()`.
    Reason: a bare name is the function itself, so `where = is_adult` can pass a
    function without calling it.
@@ -612,7 +643,16 @@ Order: tier 1 first (most of the learning value), tier 3 last and optional.
 
 ## 16. Open questions
 
-None right now. Add new ones here.
+1. **How should `0.1 + 0.2` print?** As designed, it shows `0.30000000000000004`:
+   the exact stored value, and the same as Python and JavaScript. Honest, but
+   it confuses beginners. Option: show decimals rounded to 15 significant
+   digits (`0.3`), while `==` still compares the real value (so
+   `0.1 + 0.2 == 0.3` stays `false`, which then looks even stranger).
+2. **Should `cmd_print (1 + 2) * 3` print 9?** As designed, `name(` always starts a
+   call (§7 rule 4), with or without a space, so this line is
+   `cmd_print(1 + 2) * 3`, an error with a hint. Option: a space before `(`
+   makes it a call without parens, so the line prints 9. Cost: `f (x)` and
+   `f(x)` then mean different things when there is more after the `)`.
 
 Settled (kept for history): `round` starts at 0; a missing dictionary key
 gives `null`; the keyword is `data_group`; the unused-variable warning is on by default.

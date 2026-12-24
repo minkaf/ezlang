@@ -17,6 +17,24 @@ type Lexer struct {
 	// How many ( are open. Inside parens a newline doesn't end the statement,
 	// so a call can be spread over several lines.
 	parenDepth int
+	// How many { are open, so we can tell which } ends a ${ }.
+	braceDepth int
+
+	// One entry per ${ that is still open. They can nest: "${"${x}"}".
+	interpolations []interpolation
+
+	// A token to hand out on the next call, before reading anything new. When
+	// a string has a mistake, the error goes out first and the string itself
+	// next, so the parser still sees a whole string and the rest of the line
+	// parses normally (no confusing follow-up errors).
+	pending *Token
+}
+
+// interpolation remembers the depths at the moment a ${ opened. The } that
+// brings braceDepth back to this value is the one that closes it.
+type interpolation struct {
+	braceDepth int
+	parenDepth int
 }
 
 func New(source string) *Lexer {
@@ -26,6 +44,12 @@ func New(source string) *Lexer {
 // NextToken reads and returns the next token. After the end of the source it
 // keeps returning EOF.
 func (l *Lexer) NextToken() Token {
+	if l.pending != nil {
+		token := *l.pending
+		l.pending = nil
+		return token
+	}
+
 	l.skipSpaces()
 	start := l.position()
 
@@ -36,19 +60,21 @@ func (l *Lexer) NextToken() Token {
 	ch := l.current()
 	switch {
 	case ch == '\n':
+		l.abandonInterpolations()
 		l.advance()
 		return l.makeToken(NEWLINE, "\n", start)
 	case ch == '-' && l.peek() == '-':
 		return l.comment(start)
 	case ch == '"':
-		return l.string(start)
+		l.advance()
+		return l.stringPiece(start, STRING, STRING_START)
 	case isDigit(ch):
 		return l.number(start)
 	case isLetter(ch):
 		return l.identifier(start)
 	}
 
-	// Everything else is a single character.
+	// Everything else is one or two characters.
 	l.advance()
 	switch ch {
 	case ',':
@@ -63,6 +89,54 @@ func (l *Lexer) NextToken() Token {
 			l.parenDepth--
 		}
 		return l.makeToken(RPAREN, ")", start)
+	case '{':
+		l.braceDepth++
+		return l.makeToken(LBRACE, "{", start)
+	case '}':
+		if open := len(l.interpolations); open > 0 && l.interpolations[open-1].braceDepth == l.braceDepth {
+			// This } ends a ${ }: carry on reading the string.
+			l.parenDepth = l.interpolations[open-1].parenDepth
+			l.interpolations = l.interpolations[:open-1]
+			return l.stringPiece(start, STRING_END, STRING_MIDDLE)
+		}
+		if l.braceDepth > 0 {
+			l.braceDepth--
+		}
+		return l.makeToken(RBRACE, "}", start)
+	case '+':
+		return l.makeToken(PLUS, "+", start)
+	case '-':
+		return l.makeToken(MINUS, "-", start)
+	case '*':
+		return l.makeToken(STAR, "*", start)
+	case '%':
+		return l.makeToken(PERCENT, "%", start)
+	case '^':
+		return l.makeToken(CARET, "^", start)
+	case '/':
+		if l.match('/') {
+			return l.makeToken(DOUBLE_SLASH, "//", start)
+		}
+		return l.makeToken(SLASH, "/", start)
+	case '=':
+		if l.match('=') {
+			return l.makeToken(EQUAL, "==", start)
+		}
+		return l.makeToken(ASSIGN, "=", start)
+	case '!':
+		if l.match('=') {
+			return l.makeToken(NOT_EQUAL, "!=", start)
+		}
+	case '<':
+		if l.match('=') {
+			return l.makeToken(LESS_EQUAL, "<=", start)
+		}
+		return l.makeToken(LESS, "<", start)
+	case '>':
+		if l.match('=') {
+			return l.makeToken(GREATER_EQUAL, ">=", start)
+		}
+		return l.makeToken(GREATER, ">", start)
 	}
 	return l.makeToken(ILLEGAL, fmt.Sprintf("'%c' isn't something ezlang understands", ch), start)
 }
@@ -73,13 +147,26 @@ func (l *Lexer) skipSpaces() {
 		case ' ', '\t', '\r': // '\r' so Windows line endings (\r\n) just work
 			l.advance()
 		case '\n':
-			if l.parenDepth == 0 {
-				return // a real end of statement
+			// Inside parens a newline is just space, but never inside a ${ }:
+			// a string can't continue onto the next line.
+			if l.parenDepth == 0 || len(l.interpolations) > 0 {
+				return
 			}
 			l.advance()
 		default:
 			return
 		}
+	}
+}
+
+// abandonInterpolations is called at a newline. Any ${ still open there was
+// never closed (the parser reports it), so forget it and go back to the
+// depths from before the string.
+func (l *Lexer) abandonInterpolations() {
+	if len(l.interpolations) > 0 {
+		l.braceDepth = l.interpolations[0].braceDepth
+		l.parenDepth = l.interpolations[0].parenDepth
+		l.interpolations = nil
 	}
 }
 
@@ -91,60 +178,76 @@ func (l *Lexer) comment(start Position) Token {
 	return l.makeToken(COMMENT, string(l.source[start.Offset:l.pos]), start)
 }
 
-func (l *Lexer) string(start Position) Token {
-	l.advance() // the opening "
-
+// stringPiece reads text after an opening " or after the } that ends a ${ }.
+// It stops at the closing " (giving the `closed` type: STRING or STRING_END)
+// or at the next ${ (giving `interrupted`: STRING_START or STRING_MIDDLE).
+func (l *Lexer) stringPiece(start Position, closed, interrupted TokenType) Token {
 	var text []rune
-	// If we find a bad escape we remember it but keep reading to the closing
-	// quote, so the rest of the line is still split into tokens correctly.
+	// If we find a bad escape we remember it but keep reading, so the string
+	// still ends in the right place.
 	var badEscape *Token
+	var tokenType TokenType
 
-	for {
+	for tokenType == "" {
 		if l.atEnd() || l.current() == '\n' {
-			return l.makeToken(ILLEGAL, `this text is missing its closing "`, start)
+			message := `this text is missing its closing "`
+			if len(l.interpolations) > 0 && closed == STRING {
+				// "age ${age": the last " started a new text inside the ${ }.
+				message += " (is a } missing before it?)"
+			}
+			problem := l.makeToken(ILLEGAL, message, start)
+			rest := l.makeToken(closed, string(text), start)
+			l.pending = &rest
+			return problem
 		}
 
 		ch := l.current()
-		if ch == '"' {
+		switch {
+		case ch == '"':
 			l.advance()
-			break
-		}
-
-		if ch != '\\' {
+			tokenType = closed
+		case ch == '$' && l.peek() == '{':
+			l.advance()
+			l.advance()
+			l.interpolations = append(l.interpolations,
+				interpolation{braceDepth: l.braceDepth, parenDepth: l.parenDepth})
+			tokenType = interrupted
+		case ch == '\\':
+			escapeStart := l.position()
+			l.advance() // the backslash
+			if l.atEnd() || l.current() == '\n' {
+				continue // reported as a missing closing quote on the next loop
+			}
+			escaped := l.current()
+			l.advance()
+			switch escaped {
+			case 'n':
+				text = append(text, '\n')
+			case 't':
+				text = append(text, '\t')
+			case '"':
+				text = append(text, '"')
+			case '\\':
+				text = append(text, '\\')
+			default:
+				if badEscape == nil {
+					message := fmt.Sprintf(`unknown escape '\%c' in text. Known escapes: \n \t \" \\`, escaped)
+					token := l.makeToken(ILLEGAL, message, escapeStart)
+					badEscape = &token
+				}
+			}
+		default:
 			text = append(text, ch)
 			l.advance()
-			continue
-		}
-
-		escapeStart := l.position()
-		l.advance() // the backslash
-		if l.atEnd() || l.current() == '\n' {
-			continue // reported as a missing closing quote on the next loop
-		}
-		escaped := l.current()
-		l.advance()
-		switch escaped {
-		case 'n':
-			text = append(text, '\n')
-		case 't':
-			text = append(text, '\t')
-		case '"':
-			text = append(text, '"')
-		case '\\':
-			text = append(text, '\\')
-		default:
-			if badEscape == nil {
-				message := fmt.Sprintf(`unknown escape '\%c' in text. Known escapes: \n \t \" \\`, escaped)
-				token := l.makeToken(ILLEGAL, message, escapeStart)
-				badEscape = &token
-			}
 		}
 	}
 
+	token := l.makeToken(tokenType, string(text), start)
 	if badEscape != nil {
+		l.pending = &token
 		return *badEscape
 	}
-	return l.makeToken(STRING, string(text), start)
+	return token
 }
 
 // number reads 42 or 3.5. The parser turns the text into an actual number.
@@ -192,6 +295,16 @@ func (l *Lexer) peek() rune {
 		return 0
 	}
 	return l.source[l.pos+1]
+}
+
+// match moves past the current character if it's the expected one. Used for
+// two-character operators like == and <=.
+func (l *Lexer) match(expected rune) bool {
+	if l.atEnd() || l.current() != expected {
+		return false
+	}
+	l.advance()
+	return true
 }
 
 func (l *Lexer) advance() {

@@ -1,0 +1,4 @@
+-- your_turn: skip
+price = 3
+cmd_print "write \${price} to show ${price}"
+cmd_print "a lone \$ works too"

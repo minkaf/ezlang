@@ -1,0 +1,4 @@
+error on line 2:
+    cmd_print 5 % x
+                  ^
+can't divide by zero

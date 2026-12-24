@@ -1,0 +1,5 @@
+error on line 2:
+    cmd_print 1 < x < 10
+                    ^
+can't compare twice in a row
+hint: compare one pair of values at a time

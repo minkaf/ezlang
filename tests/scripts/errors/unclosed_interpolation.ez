@@ -1,0 +1,2 @@
+cmd_print "age ${age"
+cmd_print "next line still parses"

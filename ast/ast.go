@@ -76,6 +76,16 @@ type ExpressionStatement struct {
 func (s *ExpressionStatement) statementNode() {}
 func (s *ExpressionStatement) String() string { return s.Expression.String() }
 
+// AssignStatement is `name = value`.
+type AssignStatement struct {
+	Range
+	Name  *Identifier
+	Value Expression
+}
+
+func (s *AssignStatement) statementNode() {}
+func (s *AssignStatement) String() string { return s.Name.String() + " = " + s.Value.String() }
+
 // --- Expressions ---
 
 type Identifier struct {
@@ -122,4 +132,55 @@ func (e *CallExpression) String() string {
 		args = append(args, a.String())
 	}
 	return e.Function.String() + "(" + strings.Join(args, ", ") + ")"
+}
+
+// InterpolatedString is a string with ${ } in it. Texts and Values take turns,
+// starting and ending with a text (which may be ""), so there is always one
+// more text than values:
+//
+//	"a ${x} b ${y}"   Texts: "a ", " b ", ""   Values: x, y
+type InterpolatedString struct {
+	Range
+	Texts  []string
+	Values []Expression
+}
+
+func (e *InterpolatedString) expressionNode() {}
+func (e *InterpolatedString) String() string {
+	var b strings.Builder
+	b.WriteString(`"`)
+	for i, text := range e.Texts {
+		quoted := strconv.Quote(text)
+		b.WriteString(quoted[1 : len(quoted)-1]) // without the quotes
+		if i < len(e.Values) {
+			b.WriteString("${" + e.Values[i].String() + "}")
+		}
+	}
+	b.WriteString(`"`)
+	return b.String()
+}
+
+// PrefixExpression is an operator in front of a value: `-x`.
+type PrefixExpression struct {
+	Range
+	Operator string
+	Right    Expression
+}
+
+func (e *PrefixExpression) expressionNode() {}
+func (e *PrefixExpression) String() string  { return "(" + e.Operator + e.Right.String() + ")" }
+
+// InfixExpression is an operator between two values: `a + b`, `x < 10`.
+// String() adds parens, so `1 + 2 * 3` shows as `(1 + (2 * 3))` and tests
+// can check precedence.
+type InfixExpression struct {
+	Range
+	Left     Expression
+	Operator string
+	Right    Expression
+}
+
+func (e *InfixExpression) expressionNode() {}
+func (e *InfixExpression) String() string {
+	return "(" + e.Left.String() + " " + e.Operator + " " + e.Right.String() + ")"
 }

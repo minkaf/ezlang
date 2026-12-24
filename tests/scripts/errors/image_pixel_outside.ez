@@ -1,0 +1,2 @@
+canvas = image_new(4, 4)
+cmd_print image_get_pixel(canvas, x = 4, y = 0)

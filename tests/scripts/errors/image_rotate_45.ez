@@ -1,0 +1,2 @@
+canvas = image_new(4, 4)
+image_rotate canvas, 45

@@ -86,6 +86,7 @@ func (in *Interpreter) helpOverview() string {
 		{"program", "other programs, and this one's arguments"},
 		{"web", "web pages and APIs"},
 		{"json", "JSON text, to and from lists and dictionaries"},
+		{"image", "pictures: load, change, save, show"},
 	} {
 		fmt.Fprintf(&b, "  %-8s %s\n", family.prefix, family.about)
 	}

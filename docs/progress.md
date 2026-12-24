@@ -35,8 +35,8 @@ Each step should be something actually useful that week.
 3. ~~`ezlang fmt`~~ done
 4. ~~modules (`use`)~~ done
 5. ~~`web_` and `json_`~~ done (client, JSON, a small server)
-6. media: `image_` first (load, resize, crop, convert, read and set pixels),
-   then `audio_` and `video_`
+6. media: ~~`image_`~~ done (load, save, pixels, resize, crop, rotate, flip, shapes, show);
+   `audio_` and `video_` set aside for now (they would need ffmpeg)
 7. editor support: ~~Neovim/Vim highlighting~~ done (editors/nvim); tree-sitter, LSP
 8. GUI (`window_`)
 9. everything else
@@ -94,6 +94,9 @@ into design.md; overturn any of them by editing design.md and saying so.
   runs only on success; chosen by the user over leaving it to a `can_fail`
   function. `cmd_print (1 + 2) * 3` stays an error, now with the exact fix
   (`write cmd_print((1 + 2) * 3)`). design.md §7, §12.
+- image_: an image is shared like a list and its verbs change it in place
+  (`copy_of` keeps the original); positions from 0; `image_get_pixel` gives hex
+  text; `image_show` draws it in the terminal. design.md §10.
 - The web server handles one request at a time (requests wait their turn: no
   concurrency yet); a mistake in the handler answers 500 and the server keeps
   going. design.md §10.

@@ -1,0 +1,4 @@
+error on line 2:
+    image_rotate canvas, 45
+    ^^^^^^^^^^^^^^^^^^^^^^^
+image_rotate turns by 90, 180 or 270 degrees, but got 45

@@ -601,7 +601,7 @@ never seen.
 | `web_`     | the web: pages, APIs, a small server | yes (after v1) |
 | `json_`    | JSON text <-> lists and dictionaries | yes (after v1) |
 | `window_`  | graphics windows              | later        |
-| `image_`   | pictures                      | later        |
+| `image_`   | pictures                      | yes (after v1) |
 | `audio_`   | sound                         | later        |
 | `video_`   | video                         | later        |
 
@@ -710,6 +710,34 @@ text = json_write({"name": "Ana"}, pretty = true)
 - `json_write` writes numbers, text, true/false, null, lists, dictionaries and
   data (as an object of its fields); anything else (a function) is a mistake.
   `pretty = true` puts it on several lines.
+
+### image_
+
+```
+picture = attempt image_load("cat.jpg")
+size = image_size(picture)                 -- size.width, size.height
+image_resize picture, width = 200          -- the height follows, to keep its shape
+image_grayscale picture
+attempt image_save picture, "cat_small.png"
+image_show picture                         -- draw it in the terminal
+
+canvas = image_new(100, 60, color = "white")
+image_set_pixel canvas, x = 10, y = 5, color = "red"
+cmd_print image_get_pixel(canvas, x = 10, y = 5)   -- "#dc322f"
+```
+
+- An image is shared like a list. Like every family, its verbs change it in
+  place (`image_resize`, `image_crop`, `image_rotate`, `image_flip`,
+  `image_grayscale`, `image_fill`, `image_draw_rectangle`, `image_paste`); use
+  `copy_of(picture)` to keep the original.
+- Positions start at 0 at the top left, like lists and `cmd_move_cursor`.
+- Colors are written like `cmd_print`'s: names or hex. `image_get_pixel` gives
+  hex text (`"#ff8800"`, or `"#ff880080"` when not fully opaque).
+- `image_load` and `image_save` can fail. They understand PNG, JPEG and GIF
+  (the first frame), by the file's name; JPEG takes `quality` (1 to 100).
+- `image_show` draws the image in the terminal, two pixels per character,
+  shrunk to fit (`width` in characters, at most the terminal's width).
+- Only Go's standard library is used, so there's nothing extra to install.
 
 ### file_ and program_
 

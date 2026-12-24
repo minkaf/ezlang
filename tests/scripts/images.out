@@ -1,0 +1,27 @@
+<image 6 by 4>
+Size { width: 6, height: 4 }
+#ff8800
+#ffffff
+#ff8800
+#000000
+false
+true
+#00ff00
+#0000ff
+#00ff00
+#ff0000
+Size { width: 50, height: 25 }
+Size { width: 20, height: 10 }
+Size { width: 7, height: 7 }
+#808080
+Size { width: 4, height: 2 }
+Size { width: 2, height: 4 }
+#dc322f
+#dc322f
+#dc322f
+#646464
+true
+Size { width: 2, height: 2 }
+(an image of 2 by 2 pixels: image_show draws it only in a terminal with colors)
+no such file
+not a picture

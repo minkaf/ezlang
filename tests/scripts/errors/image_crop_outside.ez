@@ -1,0 +1,2 @@
+canvas = image_new(4, 4)
+image_crop canvas, x = 2, y = 2, width = 5, height = 1

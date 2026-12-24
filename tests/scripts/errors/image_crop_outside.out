@@ -1,0 +1,4 @@
+error on line 2:
+    image_crop canvas, x = 2, y = 2, width = 5, height = 1
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+image_crop: the rectangle goes past the edge of the image (it's 4 by 4)

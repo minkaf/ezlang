@@ -101,6 +101,8 @@ func show(value Value, quoted bool, open map[Value]bool) string {
 		return "<data group " + v.Name + ">"
 	case *Module:
 		return "<module " + v.Name + ">"
+	case *Image:
+		return fmt.Sprintf("<image %d by %d>", v.width(), v.height())
 	case *Data:
 		if open[v] {
 			return v.Group.Name + " { ... }"

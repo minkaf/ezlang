@@ -113,7 +113,8 @@ func New(out io.Writer) *Interpreter {
 	}
 	for _, family := range [][]*Builtin{
 		cmdBuiltins(), listBuiltins(), dictBuiltins(), stackBuiltins(), mathBuiltins(), stringBuiltins(),
-		fileBuiltins(), programBuiltins(), webBuiltins(), webServerBuiltins(), jsonBuiltins(), generalBuiltins(),
+		fileBuiltins(), programBuiltins(), webBuiltins(), webServerBuiltins(), jsonBuiltins(), imageBuiltins(),
+		generalBuiltins(),
 	} {
 		for _, b := range family {
 			in.Register(b)

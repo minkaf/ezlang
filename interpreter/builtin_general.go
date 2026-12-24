@@ -96,6 +96,10 @@ func copyInside(value Value, copied map[Value]Value) Value {
 			queue.Items = append(queue.Items, copyInside(item, copied))
 		}
 		return queue
+	case *Image:
+		pixels := *v.pixels
+		pixels.Pix = append([]uint8(nil), v.pixels.Pix...)
+		return &Image{pixels: &pixels}
 	case *Data:
 		if done, found := copied[v]; found {
 			return done

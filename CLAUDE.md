@@ -108,6 +108,7 @@ interpreter/
   builtin_web.go        web_: get, post, download, request
   web_server.go         web_serve and web_response: a small server, one request at a time
   builtin_json.go       json_: read (keeping key order) and write
+  builtin_image.go      image_: the Image value, load/save, pixels, resize, shapes, image_show
   help.go               help: builtins, families, keywords, your own functions
 tests/scripts/          .ez programs with expected output (the main test suite)
 tests/modules/          files that tests/scripts use as modules (not run on their own)

@@ -72,3 +72,18 @@ func TestNewLineWriter(t *testing.T) {
 		t.Errorf("got %q", out.String())
 	}
 }
+
+func TestImageShow(t *testing.T) {
+	// 4 pixels wide, 4 high: two lines of 4 half blocks, top pixel red,
+	// bottom pixel blue.
+	code := `picture = image_new(4, 4, color = "#ff0000")
+image_draw_rectangle picture, x = 0, y = 1, width = 4, height = 1, color = "#0000ff"
+image_draw_rectangle picture, x = 0, y = 3, width = 4, height = 1, color = "#0000ff"
+image_show picture`
+	got := runOnTerminal(t, code, true)
+	cell := `\e[38;2;255;0;0m\e[48;2;0;0;255m▀`
+	line := strings.Repeat(cell, 4) + `\e[0m` + "\n"
+	if got != line+line+`\e[0m` {
+		t.Errorf("got:\n%s", got)
+	}
+}

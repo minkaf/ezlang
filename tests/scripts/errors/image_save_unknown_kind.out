@@ -1,0 +1,4 @@
+error on line 2:
+    attempt image_save canvas, "picture.bmp"
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+image_save can save .png, .jpg and .gif files, but "picture.bmp" is none of these

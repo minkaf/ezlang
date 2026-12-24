@@ -12,6 +12,7 @@ Families of builtins (help cmd shows all the cmd_ ones):
   program  other programs, and this one's arguments
   web      web pages and APIs
   json     JSON text, to and from lists and dictionaries
+  image    pictures: load, change, save, show
 Other builtins: copy_of, number_from
 
 Keywords: and, attempt, can_fail, data_group, define, else, fail, find, handle, help, if, keep, make, max, min, not, or, output, repeat, round, skip, sort, stop, sum, then, transform, with

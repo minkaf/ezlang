@@ -1,6 +1,7 @@
 package interpreter
 
 import (
+	"bytes"
 	"cmp"
 	"fmt"
 	"math"
@@ -335,6 +336,10 @@ func equalInside(a, b Value, depth int) bool {
 		return x == b
 	case *Module:
 		return x == b
+	case *Image:
+		// The same size and the same pixels.
+		y, isImage := b.(*Image)
+		return isImage && x.pixels.Bounds() == y.pixels.Bounds() && bytes.Equal(x.pixels.Pix, y.pixels.Pix)
 	case *Stack:
 		y, isStack := b.(*Stack)
 		return isStack && equalInside(&List{Items: x.Items}, &List{Items: y.Items}, depth+1)

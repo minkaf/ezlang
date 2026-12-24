@@ -1,0 +1,74 @@
+canvas = image_new(6, 4, color = "white")
+cmd_print canvas
+cmd_print image_size(canvas)
+
+image_set_pixel canvas, x = 0, y = 0, color = "#ff8800"
+cmd_print image_get_pixel(canvas, x = 0, y = 0)
+cmd_print image_get_pixel(canvas, x = 5, y = 3)
+
+-- the verbs change the image itself; copy_of keeps an original
+original = copy_of(canvas)
+image_fill canvas, "black"
+cmd_print image_get_pixel(original, x = 0, y = 0)
+cmd_print image_get_pixel(canvas, x = 0, y = 0)
+cmd_print original == canvas
+cmd_print copy_of(original) == original
+
+-- shapes and pasting
+image_draw_rectangle canvas, x = 1, y = 1, width = 3, height = 2, color = "#00ff00"
+cmd_print image_get_pixel(canvas, x = 2, y = 2)
+image_draw_rectangle canvas, x = 0, y = 0, width = 6, height = 4, color = "#0000ff", filled = false
+cmd_print image_get_pixel(canvas, x = 5, y = 0)
+cmd_print image_get_pixel(canvas, x = 2, y = 1)
+stamp = image_new(2, 2, color = "#ff0000")
+image_paste canvas, stamp, x = 4, y = 2
+cmd_print image_get_pixel(canvas, x = 5, y = 3)
+
+-- resizing keeps the shape when only one side is given
+photo = image_new(200, 100)
+image_resize photo, width = 50
+cmd_print image_size(photo)
+image_resize photo, height = 10
+cmd_print image_size(photo)
+image_resize photo, width = 7, height = 7
+cmd_print image_size(photo)
+
+-- shrinking averages: half black, half white gives gray
+split = image_new(2, 1, color = "white")
+image_set_pixel split, x = 0, y = 0, color = "black"
+image_resize split, width = 1, height = 1
+cmd_print image_get_pixel(split, x = 0, y = 0)
+
+-- cropping, turning, mirroring
+image_crop canvas, x = 1, y = 1, width = 4, height = 2
+cmd_print image_size(canvas)
+image_rotate canvas, 90
+cmd_print image_size(canvas)
+corner = image_new(2, 2, color = "white")
+image_set_pixel corner, x = 0, y = 0, color = "red"
+image_rotate corner, 90
+cmd_print image_get_pixel(corner, x = 1, y = 0)
+image_flip corner, "vertical"
+cmd_print image_get_pixel(corner, x = 1, y = 1)
+image_flip corner
+cmd_print image_get_pixel(corner, x = 0, y = 1)
+image_grayscale corner
+cmd_print image_get_pixel(corner, x = 0, y = 1)
+
+-- saving and loading again
+attempt file_make_folder "tests/scratch"
+attempt image_save corner, "tests/scratch/corner.png"
+again = attempt image_load("tests/scratch/corner.png")
+cmd_print again == corner
+attempt image_save corner, "tests/scratch/corner.jpg", quality = 80
+cmd_print image_size(attempt image_load("tests/scratch/corner.jpg"))
+attempt file_delete "tests/scratch/corner.png"
+attempt file_delete "tests/scratch/corner.jpg"
+attempt file_delete "tests/scratch"
+
+-- not a terminal here, so image_show only says so
+image_show again
+
+-- failures
+cmd_print attempt image_load("nowhere.png") else "no such file"
+cmd_print attempt image_load("tests/scripts/images.ez") else "not a picture"

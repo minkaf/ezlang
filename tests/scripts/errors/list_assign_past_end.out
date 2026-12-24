@@ -1,0 +1,5 @@
+error on line 2:
+    numbers[3] = 4
+            ^
+position 3 is past the end: the list has 3 items (positions 0 to 2)
+hint: to add an item at the end, use list_add numbers, ...

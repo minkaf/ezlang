@@ -14,9 +14,10 @@ type Lexer struct {
 	line   int
 	column int
 
-	// What is open right now, innermost last: '(' for parens, '{' for braces
+	// What is open right now, innermost last: '(' for parens, '[' for lists,
+	// '{' for braces
 	// (blocks), '$' for a ${ inside a string. It decides two things:
-	//   - a newline is just space when the innermost thing is a '(' (so a
+	//   - a newline is just space when the innermost thing is a '(' or '[' (so a
 	//     call can be spread over several lines), but it ends a statement
 	//     inside a { } block, even a block inside parens;
 	//   - a } closes either a block or a ${, whichever is innermost.
@@ -79,6 +80,14 @@ func (l *Lexer) NextToken() Token {
 	case ')':
 		l.close('(')
 		return l.makeToken(RPAREN, ")", start)
+	case '[':
+		l.open = append(l.open, '[')
+		return l.makeToken(LBRACKET, "[", start)
+	case ']':
+		l.close('[')
+		return l.makeToken(RBRACKET, "]", start)
+	case ':':
+		return l.makeToken(COLON, ":", start)
 	case '{':
 		l.open = append(l.open, '{')
 		return l.makeToken(LBRACE, "{", start)
@@ -139,9 +148,9 @@ func (l *Lexer) skipSpaces() {
 		case ' ', '\t', '\r': // '\r' so Windows line endings (\r\n) just work
 			l.advance()
 		case '\n':
-			// Inside parens a newline is just space, but never inside a ${ }:
-			// a string can't continue onto the next line.
-			if l.innermost() != '(' || l.inInterpolation() {
+			// Inside ( ) and [ ] a newline is just space, but never inside a
+			// ${ }: a string can't continue onto the next line.
+			if (l.innermost() != '(' && l.innermost() != '[') || l.inInterpolation() {
 				return
 			}
 			l.advance()

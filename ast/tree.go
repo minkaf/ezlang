@@ -112,8 +112,24 @@ func writeTree(b *strings.Builder, node Node, depth int) {
 	case *NullLiteral:
 		fmt.Fprintf(b, "%sNull\n", indent)
 	case *AssignStatement:
-		fmt.Fprintf(b, "%sSet %s, line %d\n", indent, n.Name.Name, line)
+		fmt.Fprintf(b, "%sSet %s, line %d\n", indent, n.Target, line)
 		writeTree(b, n.Value, depth+1)
+	case *ListLiteral:
+		fmt.Fprintf(b, "%sList\n", indent)
+		for _, item := range n.Items {
+			writeTree(b, item, depth+1)
+		}
+	case *DictLiteral:
+		fmt.Fprintf(b, "%sDictionary\n", indent)
+		for i := range n.Keys {
+			fmt.Fprintf(b, "%s  Entry\n", indent)
+			writeTree(b, n.Keys[i], depth+2)
+			writeTree(b, n.Values[i], depth+2)
+		}
+	case *IndexExpression:
+		fmt.Fprintf(b, "%sPosition in\n", indent)
+		writeTree(b, n.Left, depth+1)
+		writeTree(b, n.Index, depth+1)
 	case *InfixExpression:
 		fmt.Fprintf(b, "%sOperator %s\n", indent, n.Operator)
 		writeTree(b, n.Left, depth+1)

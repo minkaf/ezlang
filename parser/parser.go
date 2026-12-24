@@ -130,11 +130,22 @@ func (p *Parser) parseStatement() ast.Statement {
 		return nil
 	}
 	if p.current.Type == lexer.IDENT && p.next.Type == lexer.ASSIGN {
-		return p.parseAssign()
+		name := &ast.Identifier{Range: tokenRange(p.current), Name: p.current.Literal}
+		p.advance()
+		return p.parseAssign(name)
 	}
 
 	expression := p.parseValueOrBareCall()
 	if expression == nil {
+		return nil
+	}
+	// `numbers[0] = 5`: the target is more than a name.
+	if p.current.Type == lexer.ASSIGN {
+		if _, isIndex := expression.(*ast.IndexExpression); isIndex {
+			return p.parseAssign(expression)
+		}
+		p.fail(expression.NodeRange(), "can't store a value here",
+			"the left side of = must be a name (age = 10) or a position (numbers[0] = 5)")
 		return nil
 	}
 	if !p.checkLineDoesSomething(expression) {
@@ -143,19 +154,17 @@ func (p *Parser) parseStatement() ast.Statement {
 	return &ast.ExpressionStatement{Range: expression.NodeRange(), Expression: expression}
 }
 
-func (p *Parser) parseAssign() ast.Statement {
-	name := &ast.Identifier{Range: tokenRange(p.current), Name: p.current.Literal}
-	p.advance() // the name
+// parseAssign parses the ` = value` part of an assignment. current is the =.
+func (p *Parser) parseAssign(target ast.Expression) ast.Statement {
 	p.advance() // the =
-
 	value := p.parseValueOrBareCall()
 	if value == nil {
 		return nil
 	}
 	return &ast.AssignStatement{
-		Range: ast.Range{Start: name.Start, End: value.NodeRange().End},
-		Name:  name,
-		Value: value,
+		Range:  ast.Range{Start: target.NodeRange().Start, End: value.NodeRange().End},
+		Target: target,
+		Value:  value,
 	}
 }
 
@@ -268,11 +277,27 @@ func isName(expression ast.Expression) bool {
 	return is
 }
 
+// nextIsBareListOrDict spots a list or dictionary given to a call without
+// parens (design.md §8):
+//
+//	cmd_print [1, 2]     a call: there's a space before the [
+//	numbers[0] = 5       a position: no space
+//	cmd_print {"a": 1}   a call: a line can't start with name { otherwise
+func (p *Parser) nextIsBareListOrDict() bool {
+	switch p.next.Type {
+	case lexer.LBRACKET:
+		return p.next.Start.Offset > p.current.End.Offset
+	case lexer.LBRACE:
+		return true
+	}
+	return false
+}
+
 // parseValueOrBareCall parses a value, where a call without parens is also
 // allowed: at the start of a statement or right after = (design.md §7).
 // `cmd_print "hi"`: a name followed by a value on the same line is a call.
 func (p *Parser) parseValueOrBareCall() ast.Expression {
-	if p.current.Type == lexer.IDENT && startsExpression(p.next.Type) {
+	if p.current.Type == lexer.IDENT && (startsExpression(p.next.Type) || p.nextIsBareListOrDict()) {
 		call := p.parseCallWithoutParens()
 		if call == nil {
 			// Not `return call`: a nil *CallExpression inside an ast.Expression
@@ -371,9 +396,12 @@ func (p *Parser) parseExpression(precedence int) ast.Expression {
 	left := p.parsePrefix()
 
 	for left != nil && precedence < precedenceOf(p.current.Type) {
-		if p.current.Type == lexer.LPAREN {
+		switch p.current.Type {
+		case lexer.LPAREN:
 			left = p.parseCallWithParens(left)
-		} else {
+		case lexer.LBRACKET:
+			left = p.parseIndex(left)
+		default:
 			left = p.parseInfix(left)
 		}
 	}
@@ -457,6 +485,10 @@ func (p *Parser) parsePrefix() ast.Expression {
 		}
 	case lexer.LPAREN:
 		return p.parseGroup()
+	case lexer.LBRACKET:
+		return p.parseList()
+	case lexer.LBRACE:
+		return p.parseDict()
 	}
 	p.failUnexpected("a value")
 	return nil
@@ -621,7 +653,7 @@ func (p *Parser) parseArgument(call *ast.CallExpression) (lexer.Position, ast.Ex
 
 func precedenceOf(t lexer.TokenType) int {
 	switch t {
-	case lexer.LPAREN:
+	case lexer.LPAREN, lexer.LBRACKET:
 		return CALL
 	case lexer.CARET:
 		return POWER

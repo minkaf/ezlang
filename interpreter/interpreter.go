@@ -33,8 +33,10 @@ type Interpreter struct {
 // New makes an interpreter that writes program output to out.
 func New(out io.Writer) *Interpreter {
 	in := &Interpreter{out: out, builtins: map[string]*Builtin{}, variables: NewEnvironment()}
-	for _, b := range cmdBuiltins() {
-		in.Register(b)
+	for _, family := range [][]*Builtin{cmdBuiltins(), listBuiltins(), dictBuiltins(), generalBuiltins()} {
+		for _, b := range family {
+			in.Register(b)
+		}
 	}
 	return in
 }
@@ -162,7 +164,10 @@ func (in *Interpreter) execute(statement ast.Statement) (flow, *report.Error) {
 		if err != nil {
 			return flowNormal, err
 		}
-		return flowNormal, in.setVariable(s.Name, value)
+		if target, isIndex := s.Target.(*ast.IndexExpression); isIndex {
+			return flowNormal, in.assignIndex(target, value)
+		}
+		return flowNormal, in.setVariable(s.Target.(*ast.Identifier), value)
 	}
 	panic(fmt.Sprintf("execute doesn't know the statement %T", statement))
 }
@@ -258,6 +263,12 @@ func (in *Interpreter) eval(expression ast.Expression) (Value, *report.Error) {
 		return in.evalInfix(e)
 	case *ast.CallExpression:
 		return in.call(e)
+	case *ast.ListLiteral:
+		return in.evalList(e)
+	case *ast.DictLiteral:
+		return in.evalDict(e)
+	case *ast.IndexExpression:
+		return in.evalIndex(e)
 	}
 	panic(fmt.Sprintf("eval doesn't know the expression %T", expression))
 }

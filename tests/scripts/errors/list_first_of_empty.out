@@ -1,0 +1,4 @@
+error on line 2:
+    cmd_print list_first(empty)
+              ^^^^^^^^^^^^^^^^^
+the list is empty, so it has no first item

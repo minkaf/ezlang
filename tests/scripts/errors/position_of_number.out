@@ -1,0 +1,4 @@
+error on line 2:
+    cmd_print x[0]
+              ^^^^
+[ ] takes a position from a list, text or dictionary, but this is a number

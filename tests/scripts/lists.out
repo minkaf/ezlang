@@ -1,0 +1,28 @@
+[5, 3, 8]
+5
+the last one: 8
+[5, 30, 8, 10]
+4
+true
+2
+null
+removed 30: [1, 5, 8, 10]
+first 1, last 10
+[1, 5, 8, 10]
+[10, 8, 5, 1]
+[8, 5]
+[5, 1]
+apple, fig, pear
+["apple", "pear"]
+[1, "two", [3, 4], true, null]
+4
+a is [1, 2, 3]
+a is still [1, 2, 3], c is [1, 2, 3, 4]
+true
+false
+[1, 2, 3]
+0: 10
+1: 20
+2: 30
+[[0, 0, 0], [0, 0, 5]]
+e

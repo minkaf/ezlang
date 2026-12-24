@@ -1,0 +1,34 @@
+ages = {"Ana": 20, "Bo": 17}
+cmd_print ages
+cmd_print ages["Ana"]
+cmd_print ages["Zed"]           -- a missing key gives null
+
+ages["Cy"] = 30
+ages["Ana"] = 21
+cmd_print ages
+cmd_print dict_has(ages, "Bo")
+cmd_print dict_keys(ages)
+cmd_print dict_values(ages)
+cmd_print dict_size(ages)
+dict_remove ages, "Bo"
+cmd_print ages
+
+-- keys and values
+repeat for each name, age in ages {
+    cmd_print "${name} is ${age}"
+}
+-- one name: the keys
+repeat for each name in ages { cmd_print name }
+
+-- numbers as keys: 1 and 1.0 are the same key
+squares = {1: 1, 2: 4}
+squares[1.0] = "one"
+cmd_print squares
+
+-- over several lines
+player = {
+    "name": "Ana",
+    "items": ["sword", "map"],
+}
+cmd_print player["items"][1]
+cmd_print {"a": 1, "b": 2} == {"b": 2, "a": 1}

@@ -1,0 +1,2 @@
+empty = []
+cmd_print list_first(empty)

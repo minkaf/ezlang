@@ -1,0 +1,5 @@
+error on line 2:
+    cmd_print numbers["a"]
+                      ^^^
+a position in a list must be a whole number, but got a string
+hint: for names instead of positions, use a dictionary: {"name": value}

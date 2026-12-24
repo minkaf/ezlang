@@ -154,30 +154,49 @@ func (in *Interpreter) repeatCount(s *ast.RepeatCount) (flow, *report.Error) {
 	})
 }
 
-// repeatEach is `repeat for each x in things`. For now it goes through the
-// letters of a string; lists and dictionaries come in slice 7.
+// repeatEach is `repeat for each x in things`: the items of a list, the keys
+// of a dictionary (or its keys and values, with two names), or the letters
+// of a string. It goes through the things as they were when the loop
+// started, so adding items inside the loop can't make it go on forever.
 func (in *Interpreter) repeatEach(s *ast.RepeatEach) (flow, *report.Error) {
 	collection, err := in.eval(s.Collection)
 	if err != nil {
 		return flowNormal, err
 	}
 
+	var items, values []Value // values is only for a dictionary with two names
 	switch c := collection.(type) {
+	case *List:
+		items = append([]Value(nil), c.Items...)
+	case *Dict:
+		items, values = c.Keys(), c.Values()
 	case String:
-		if s.Key != nil {
-			return flowNormal, errorAt(s.Key, "two names (like key, value) only work with dictionaries",
-				"for text, use one name: repeat for each letter in ...")
+		for _, letter := range c.Text { // letters, not bytes: "héllo" has 5
+			items = append(items, String{Text: string(letter)})
 		}
-		letters := []rune(c.Text) // letters, not bytes: "héllo" has 5
-		return in.runRounds(s.Body, func(round int64) (bool, *report.Error) {
-			if round >= int64(len(letters)) {
-				return false, nil
-			}
-			return true, in.setVariable(s.Item, String{Text: string(letters[round])})
-		})
+	default:
+		return flowNormal, errorAt(s.Collection,
+			"repeat for each needs a list, a dictionary or a string, but got "+aType(collection), "")
 	}
-	return flowNormal, errorAt(s.Collection,
-		"repeat for each needs a list, a dictionary or a string, but got "+aType(collection), "")
+
+	_, isDict := collection.(*Dict)
+	if s.Key != nil && !isDict {
+		return flowNormal, errorAt(s.Key, "two names (like key, value) only work with dictionaries",
+			fmt.Sprintf("use one name: repeat for each %s in ... (round gives the position)", s.Item.Name))
+	}
+
+	return in.runRounds(s.Body, func(round int64) (bool, *report.Error) {
+		if round >= int64(len(items)) {
+			return false, nil
+		}
+		if s.Key == nil {
+			return true, in.setVariable(s.Item, items[round])
+		}
+		if err := in.setVariable(s.Key, items[round]); err != nil {
+			return false, err
+		}
+		return true, in.setVariable(s.Item, values[round])
+	})
 }
 
 // evalNumber works out an expression that must give a number, like the

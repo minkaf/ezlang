@@ -67,6 +67,7 @@ ast/                    node types; every node has String() with explicit parens
 parser/                 Pratt parser; collects many errors, doesn't stop at the first
   loops.go              the repeat forms
   functions.go          define, parameters, output
+  data.go               list and dictionary literals, positions x[i]
 report/                 the one error type (parser + interpreter) and its formatting
 check/                  checks before running: unused variables (warning), functions defined twice
 interpreter/
@@ -80,6 +81,7 @@ interpreter/
   operators.go          - + * / // % ^ and comparisons: the maths and type rules
   loops.go              the repeat loops; runRounds handles round, stop and skip for all of them
   functions.go          calls (builtins and define), closures, the recursion limit
+  data.go               lists and dictionaries in code: [1, 2], {"a": 1}, x[i], x[i] = v
   suggest.go            "did you mean ...?" (closest name)
   builtin_<family>.go   one file per prefix family (cmd, list, dict, stack, ...)
   help.go

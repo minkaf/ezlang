@@ -1,0 +1,2 @@
+x = 5
+cmd_print x[0]

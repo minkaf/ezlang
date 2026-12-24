@@ -1,0 +1,5 @@
+error on line 2:
+    name[0] = "B"
+    ^^^^^^^
+text can't be changed in place
+hint: make a new text instead, for example with ${ } or string_replace

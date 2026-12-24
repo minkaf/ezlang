@@ -1,0 +1,4 @@
+error on line 2:
+    cmd_print numbers[3]
+                      ^
+position 3 is past the end: the list has 3 items (positions 0 to 2)

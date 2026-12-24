@@ -2,4 +2,4 @@ error on line 1:
     repeat for each k, v in "ab" { }
                     ^
 two names (like key, value) only work with dictionaries
-hint: for text, use one name: repeat for each letter in ...
+hint: use one name: repeat for each v in ... (round gives the position)

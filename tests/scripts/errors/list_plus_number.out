@@ -1,0 +1,5 @@
+error on line 2:
+    numbers = numbers + 3
+              ^^^^^^^^^^^
++ needs two numbers or two strings, but got a list and a number
+hint: to add an item to the list, use list_add numbers, 3 (or + two lists)

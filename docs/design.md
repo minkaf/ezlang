@@ -346,6 +346,22 @@ list_last(numbers)
 list_sort numbers            -- in place
 ```
 
+Also: `list_new(size, filled_with)`, `list_insert list, at, item`,
+`list_remove_item list, item`, `list_position_of(list, item)` (or `null`),
+`list_reverse`, `list_join(list, between)`, `list_slice(list, from, to)` (both
+included, like `repeat for`; a new list).
+
+- Positions are whole numbers from 0 to size - 1. A position outside that, or a
+  negative one, is an error (no `numbers[-1]`: use `list_last`). Text has
+  positions too: `"hello"[1]` is `"e"`; text can't be changed in place.
+- `numbers[3] = 4` on a 3-item list is an error that suggests `list_add`.
+- `name[` (no space) is always a position. `name [` with a space, at the start
+  of a line or right after `=`, is a call without parens that gets a list:
+  `cmd_print [1, 2]`. Same for `name {` with a dictionary.
+- `+` joins two lists into a new one.
+- `repeat for each` goes through the items as they were when the loop started.
+- `copy_of` copies all the way down: lists inside lists are copied too.
+
 ### Dictionary (hashmap)
 
 Named after a real dictionary: look up a word, get its meaning.
@@ -359,6 +375,13 @@ dict_keys(ages)
 
 Reading a missing key gives `null` (`ages["Zed"]` is `null`). Use `dict_has`
 to tell "missing" apart from a key whose value is `null`.
+
+Also: `dict_values`, `dict_remove dict, key` (gives the value or `null`), `dict_size`.
+
+- Keys are text, numbers or `true`/`false`. `1` and `1.0` are the same key.
+- A dictionary keeps the order its keys were added in, for printing and loops.
+- `repeat for each key in dict` goes through the keys; `repeat for each key,
+  value in dict` through both.
 
 ### Stack and queue
 

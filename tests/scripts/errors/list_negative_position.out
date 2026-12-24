@@ -1,0 +1,5 @@
+error on line 2:
+    cmd_print numbers[-1]
+                      ^^
+positions start at 0, so -1 isn't one
+hint: for the last item, use position size - 1 (or list_last for a list)

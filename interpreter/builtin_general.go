@@ -1,0 +1,54 @@
+package interpreter
+
+// Builtins that work on any kind of value, so they have no prefix family
+// (design.md §10).
+func generalBuiltins() []*Builtin {
+	return []*Builtin{
+		{
+			Name: "copy_of",
+			Doc: "Makes an independent copy. Lists and dictionaries are shared: after b = a, changing b changes a. " +
+				"After b = copy_of(a), they're separate, and so are any lists inside them.",
+			Params:  []Param{{Name: "value", Doc: "what to copy"}},
+			Example: "a = [1, 2]\nb = copy_of(a)\nlist_add b, 3\ncmd_print \"${a} ${b}\"",
+			Run: func(in *Interpreter, args []Value) (Value, error) {
+				return copyOf(args[0]), nil
+			},
+		},
+	}
+}
+
+// copyOf copies a value all the way down: lists inside lists are copied too.
+func copyOf(value Value) Value {
+	return copyInside(value, map[Value]Value{})
+}
+
+// copyInside does the work of copyOf. copied remembers what's already been
+// copied, so a list that contains itself gives a copy that contains itself
+// (instead of copying forever).
+func copyInside(value Value, copied map[Value]Value) Value {
+	switch v := value.(type) {
+	case *List:
+		if done, found := copied[v]; found {
+			return done
+		}
+		list := &List{}
+		copied[v] = list
+		for _, item := range v.Items {
+			list.Items = append(list.Items, copyInside(item, copied))
+		}
+		return list
+	case *Dict:
+		if done, found := copied[v]; found {
+			return done
+		}
+		dict := NewDict()
+		copied[v] = dict
+		for i, key := range v.keys {
+			dict.Set(key, copyInside(v.values[i], copied))
+		}
+		return dict
+	}
+	// Numbers, text, true/false, null and functions can't be changed, so
+	// sharing them is the same as copying.
+	return value
+}

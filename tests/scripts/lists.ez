@@ -1,0 +1,68 @@
+numbers = [5, 3, 8]
+cmd_print numbers
+cmd_print numbers[0]
+cmd_print "the last one: ${numbers[2]}"
+
+numbers[1] = 30
+list_add numbers, 10
+cmd_print numbers
+cmd_print list_size(numbers)
+cmd_print list_has(numbers, 8)
+cmd_print list_position_of(numbers, 8)
+cmd_print list_position_of(numbers, 99)
+
+list_insert numbers, at = 0, item = 1
+removed = list_remove(numbers, at = 2)
+cmd_print "removed ${removed}: ${numbers}"
+cmd_print "first ${list_first(numbers)}, last ${list_last(numbers)}"
+
+list_sort numbers
+cmd_print numbers
+list_reverse numbers
+cmd_print numbers
+cmd_print list_slice(numbers, from = 1, to = 2)
+cmd_print list_slice(numbers, from = 2)
+
+words = ["pear", "apple", "fig"]
+list_sort words
+cmd_print list_join(words, between = ", ")
+list_remove_item words, "fig"
+cmd_print words
+
+-- lists can hold anything, over several lines
+mixed = [
+    1,
+    "two",
+    [3, 4],
+    true,
+    null,
+]
+cmd_print mixed
+cmd_print mixed[2][1]
+
+-- shared, not copied
+a = [1, 2]
+b = a
+list_add b, 3
+cmd_print "a is ${a}"
+c = copy_of(a)
+list_add c, 4
+cmd_print "a is still ${a}, c is ${c}"
+
+-- equality looks inside
+cmd_print [1, 2] == [1, 2]
+cmd_print [1, 2] == [2, 1]
+cmd_print [1, 2] + [3]
+
+-- going through a list
+repeat for each n in [10, 20, 30] {
+    cmd_print "${round}: ${n}"
+}
+
+-- a grid
+grid = list_new(2, filled_with = list_new(3, filled_with = 0))
+grid[1][2] = 5
+cmd_print grid
+
+-- text has positions too
+cmd_print "hello"[1]

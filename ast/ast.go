@@ -76,15 +76,16 @@ type ExpressionStatement struct {
 func (s *ExpressionStatement) statementNode() {}
 func (s *ExpressionStatement) String() string { return s.Expression.String() }
 
-// AssignStatement is `name = value`.
+// AssignStatement is `target = value`. The target is a name (`age = 10`) or
+// a position in a list or dictionary (`numbers[0] = 5`, `ages["Cy"] = 30`).
 type AssignStatement struct {
 	Range
-	Name  *Identifier
-	Value Expression
+	Target Expression // an *Identifier or an *IndexExpression
+	Value  Expression
 }
 
 func (s *AssignStatement) statementNode() {}
-func (s *AssignStatement) String() string { return s.Name.String() + " = " + s.Value.String() }
+func (s *AssignStatement) String() string { return s.Target.String() + " = " + s.Value.String() }
 
 // --- Expressions ---
 
@@ -423,3 +424,46 @@ func (s *OutputStatement) String() string {
 	}
 	return "output " + s.Value.String()
 }
+
+// --- Lists and dictionaries (design.md §8) ---
+
+// ListLiteral is `[1, 2, 3]`.
+type ListLiteral struct {
+	Range
+	Items []Expression
+}
+
+func (e *ListLiteral) expressionNode() {}
+func (e *ListLiteral) String() string {
+	var items []string
+	for _, item := range e.Items {
+		items = append(items, item.String())
+	}
+	return "[" + strings.Join(items, ", ") + "]"
+}
+
+// DictLiteral is `{"Ana": 20, "Bo": 17}`. Keys[i] goes with Values[i].
+type DictLiteral struct {
+	Range
+	Keys   []Expression
+	Values []Expression
+}
+
+func (e *DictLiteral) expressionNode() {}
+func (e *DictLiteral) String() string {
+	var pairs []string
+	for i := range e.Keys {
+		pairs = append(pairs, e.Keys[i].String()+": "+e.Values[i].String())
+	}
+	return "{" + strings.Join(pairs, ", ") + "}"
+}
+
+// IndexExpression is `numbers[0]` or `ages["Ana"]`.
+type IndexExpression struct {
+	Range
+	Left  Expression
+	Index Expression
+}
+
+func (e *IndexExpression) expressionNode() {}
+func (e *IndexExpression) String() string  { return e.Left.String() + "[" + e.Index.String() + "]" }

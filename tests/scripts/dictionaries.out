@@ -1,0 +1,16 @@
+{"Ana": 20, "Bo": 17}
+20
+null
+{"Ana": 21, "Bo": 17, "Cy": 30}
+true
+["Ana", "Bo", "Cy"]
+[21, 17, 30]
+3
+{"Ana": 21, "Cy": 30}
+Ana is 21
+Cy is 30
+Ana
+Cy
+{1: "one", 2: 4}
+map
+true

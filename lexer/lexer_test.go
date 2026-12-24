@@ -169,6 +169,14 @@ func TestTokens(t *testing.T) {
 			want:  []string{`LBRACE "{"`, `STRING_START ""`, `IDENT "x"`, `STRING_END ""`, `RBRACE "}"`, `EOF ""`},
 		},
 		{
+			name:  "lists and dictionaries",
+			input: "[1,\n2] {\"a\": 1}",
+			want: []string{
+				`LBRACKET "["`, `NUMBER "1"`, `COMMA ","`, `NUMBER "2"`, `RBRACKET "]"`,
+				`LBRACE "{"`, `STRING "a"`, `COLON ":"`, `NUMBER "1"`, `RBRACE "}"`, `EOF ""`,
+			},
+		},
+		{
 			name:  "unknown character",
 			input: `~`,
 			want:  []string{`ILLEGAL "'~' isn't something ezlang understands"`, `EOF ""`},

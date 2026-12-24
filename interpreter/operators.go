@@ -70,6 +70,13 @@ func (in *Interpreter) evalInfix(e *ast.InfixExpression) (Value, *report.Error) 
 		if leftIsText && rightIsText {
 			return String{Text: leftText.Text + rightText.Text}, nil
 		}
+		// Two lists join into a new list; neither is changed.
+		leftList, leftIsList := left.(*List)
+		rightList, rightIsList := right.(*List)
+		if leftIsList && rightIsList {
+			joined := append(append([]Value(nil), leftList.Items...), rightList.Items...)
+			return &List{Items: joined}, nil
+		}
 	}
 
 	a, leftIsNumber := left.(Number)
@@ -104,8 +111,11 @@ func operatorTypeError(e *ast.InfixExpression, left, right Value) *report.Error 
 	hint := ""
 	_, leftIsText := left.(String)
 	_, rightIsText := right.(String)
-	_, leftIsFunction := left.(*Builtin)
+	_, leftIsList := left.(*List)
+	leftIsFunction := left.TypeName() == "function"
 	switch {
+	case e.Operator == "+" && leftIsList:
+		hint = fmt.Sprintf("to add an item to the list, use list_add %s, %s (or + two lists)", e.Left, e.Right)
 	case e.Operator == "+" && leftIsText:
 		// "age " + 5: put the 5 into the text instead.
 		if text, isLiteral := e.Left.(*ast.StringLiteral); isLiteral {
@@ -274,9 +284,42 @@ func (n Number) asFloat() float64 {
 	return float64(n.Int)
 }
 
-// equal is ==. Values of different types are simply not equal (design.md §4).
+// equal is ==. Values of different types are simply not equal, and lists and
+// dictionaries are equal when what's inside is equal (design.md §4).
 func equal(a, b Value) bool {
+	return equalInside(a, b, 0)
+}
+
+// equalInside is equal, counting how deep inside lists it is. A list that
+// contains itself would otherwise be compared forever.
+func equalInside(a, b Value, depth int) bool {
+	if depth > 1000 {
+		return false
+	}
 	switch x := a.(type) {
+	case *List:
+		y, isList := b.(*List)
+		if !isList || len(x.Items) != len(y.Items) {
+			return false
+		}
+		for i := range x.Items {
+			if !equalInside(x.Items[i], y.Items[i], depth+1) {
+				return false
+			}
+		}
+		return true
+	case *Dict:
+		y, isDict := b.(*Dict)
+		if !isDict || x.Size() != y.Size() {
+			return false
+		}
+		for i, key := range x.keys {
+			other, found := y.Get(key)
+			if !found || !equalInside(x.values[i], other, depth+1) {
+				return false
+			}
+		}
+		return true // the order of the keys doesn't matter
 	case Number:
 		y, isNumber := b.(Number)
 		if !isNumber {

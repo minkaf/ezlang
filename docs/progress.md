@@ -63,6 +63,13 @@ into design.md; overturn any of them by editing design.md and saying so.
   loop counters and parameters are exempt; `--no-warnings` hides it. design.md §5.
 - Every `aka` name of a parameter is also a variable inside the body; after
   `with`, all values must be named. design.md §7.
+- `name [` with a space (at the start of a line or after `=`) is a call that
+  gets a list (`cmd_print [1, 2]`), `name[` is a position. This makes `[`
+  space-sensitive while `(` isn't: without it, a list could never be given to
+  a call without parens. design.md §8.
+- No negative positions; dictionaries keep insertion order; keys are text,
+  numbers or true/false; `copy_of` is deep; `+` joins lists; `list_slice` includes
+  both ends; for each goes through a snapshot. design.md §8.
 
 ## Notes
 

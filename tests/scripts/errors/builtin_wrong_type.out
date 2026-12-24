@@ -1,0 +1,4 @@
+error on line 1:
+    list_add 5, 1
+    ^^^^^^^^^^^^^
+list_add needs a list for list, but got a number

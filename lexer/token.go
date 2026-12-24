@@ -22,11 +22,14 @@ const (
 	STRING_MIDDLE TokenType = "STRING_MIDDLE" // from a } up to the next ${
 	STRING_END    TokenType = "STRING_END"    // from the last } up to the closing "
 
-	COMMA  TokenType = "COMMA"
-	LPAREN TokenType = "LPAREN"
-	RPAREN TokenType = "RPAREN"
-	LBRACE TokenType = "LBRACE"
-	RBRACE TokenType = "RBRACE"
+	COMMA    TokenType = "COMMA"
+	LPAREN   TokenType = "LPAREN"
+	RPAREN   TokenType = "RPAREN"
+	LBRACE   TokenType = "LBRACE"
+	RBRACE   TokenType = "RBRACE"
+	LBRACKET TokenType = "LBRACKET" // [ (lists, and positions: numbers[0])
+	RBRACKET TokenType = "RBRACKET"
+	COLON    TokenType = "COLON" // : (in dictionaries: {"Ana": 20})
 
 	ASSIGN        TokenType = "ASSIGN"        // =
 	PLUS          TokenType = "PLUS"          // +

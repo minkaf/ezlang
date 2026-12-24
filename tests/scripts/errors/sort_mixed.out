@@ -1,0 +1,4 @@
+error on line 1:
+    list_sort [1, "a"]
+    ^^^^^^^^^^^^^^^^^^
+list_sort can't sort a list that mixes a number and a string

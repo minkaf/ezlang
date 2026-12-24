@@ -72,10 +72,14 @@ func (c *checker) statement(statement ast.Statement) {
 	case *ast.ExpressionStatement:
 		c.expression(s.Expression)
 	case *ast.AssignStatement:
-		name := s.Name.Name
-		if _, seen := c.firstSet[name]; !seen {
-			c.firstSet[name] = s.Name
-			c.setOrder = append(c.setOrder, name)
+		if target, isName := s.Target.(*ast.Identifier); isName {
+			if _, seen := c.firstSet[target.Name]; !seen {
+				c.firstSet[target.Name] = target
+				c.setOrder = append(c.setOrder, target.Name)
+			}
+		} else {
+			// `numbers[0] = 5` uses numbers (it changes what's inside it).
+			c.expression(s.Target)
 		}
 		c.expression(s.Value)
 	case *ast.Block:
@@ -139,6 +143,18 @@ func (c *checker) expression(expression ast.Expression) {
 		for _, value := range e.Values {
 			c.expression(value)
 		}
+	case *ast.ListLiteral:
+		for _, item := range e.Items {
+			c.expression(item)
+		}
+	case *ast.DictLiteral:
+		for i := range e.Keys {
+			c.expression(e.Keys[i])
+			c.expression(e.Values[i])
+		}
+	case *ast.IndexExpression:
+		c.expression(e.Left)
+		c.expression(e.Index)
 	case *ast.PrefixExpression:
 		c.expression(e.Right)
 	case *ast.InfixExpression:

@@ -1,6 +1,10 @@
 package interpreter
 
-import "ezlang/ast"
+import (
+	"fmt"
+
+	"ezlang/ast"
+)
 
 // Builtin is a function written in Go. This struct is also the public way to
 // add functions from outside (embedding, future Go packages), so every field
@@ -50,4 +54,40 @@ func (in *Interpreter) Register(b *Builtin) {
 	for _, alias := range b.Aliases {
 		in.builtins[alias] = b
 	}
+}
+
+// The helpers below check what kind of value a builtin was given, so every
+// builtin explains a wrong value the same way:
+// "list_add needs a list for list, but got a number".
+
+func wrongType(builtin, param, want string, got Value) error {
+	return fmt.Errorf("%s needs %s for %s, but got %s", builtin, want, param, aType(got))
+}
+
+func asList(builtin, param string, value Value) (*List, error) {
+	if list, isList := value.(*List); isList {
+		return list, nil
+	}
+	return nil, wrongType(builtin, param, "a list", value)
+}
+
+func asDict(builtin, param string, value Value) (*Dict, error) {
+	if dict, isDict := value.(*Dict); isDict {
+		return dict, nil
+	}
+	return nil, wrongType(builtin, param, "a dictionary", value)
+}
+
+func asText(builtin, param string, value Value) (string, error) {
+	if text, isText := value.(String); isText {
+		return text.Text, nil
+	}
+	return "", wrongType(builtin, param, "text", value)
+}
+
+func asWhole(builtin, param string, value Value) (int64, error) {
+	if whole, isWhole := wholeNumber(value); isWhole {
+		return whole, nil
+	}
+	return 0, fmt.Errorf("%s needs a whole number for %s, but got %s", builtin, param, describeValue(value))
 }

@@ -52,9 +52,25 @@ func (Boolean) TypeName() string   { return "boolean" }
 func (Null) TypeName() string      { return "null" }
 func (*Builtin) TypeName() string  { return "function" }
 func (*Function) TypeName() string { return "function" }
+func (*List) TypeName() string     { return "list" }
+func (*Dict) TypeName() string     { return "dictionary" }
 
-// Show turns a value into the text cmd_print shows (design.md §4).
+// Show turns a value into the text cmd_print shows (design.md §4). Strings
+// inside lists and dictionaries get quotes: [1, "two"].
 func Show(value Value) string {
+	return show(value, false, nil)
+}
+
+// ShowQuoted is Show, but with quotes around strings, so "5" and 5 look
+// different. Used where a value is shown as code, like in --trace.
+func ShowQuoted(value Value) string {
+	return show(value, true, nil)
+}
+
+// show does the work of Show. open holds the lists and dictionaries being
+// shown right now: a list that contains itself is shown as [...] instead of
+// going round forever.
+func show(value Value, quoted bool, open map[Value]bool) string {
 	switch v := value.(type) {
 	case Number:
 		if v.IsDecimal {
@@ -62,6 +78,9 @@ func Show(value Value) string {
 		}
 		return strconv.FormatInt(v.Int, 10)
 	case String:
+		if quoted {
+			return strconv.Quote(v.Text)
+		}
 		return v.Text
 	case Boolean:
 		return strconv.FormatBool(v.Value)
@@ -71,18 +90,36 @@ func Show(value Value) string {
 		return "<function " + v.Name + ">"
 	case *Function:
 		return "<function " + v.Name + ">"
+	case *List:
+		if open[v] {
+			return "[...]"
+		}
+		if open == nil {
+			open = map[Value]bool{}
+		}
+		open[v] = true
+		defer delete(open, v)
+		var items []string
+		for _, item := range v.Items {
+			items = append(items, show(item, true, open))
+		}
+		return "[" + strings.Join(items, ", ") + "]"
+	case *Dict:
+		if open[v] {
+			return "{...}"
+		}
+		if open == nil {
+			open = map[Value]bool{}
+		}
+		open[v] = true
+		defer delete(open, v)
+		var entries []string
+		for i, key := range v.keys {
+			entries = append(entries, show(key, true, open)+": "+show(v.values[i], true, open))
+		}
+		return "{" + strings.Join(entries, ", ") + "}"
 	}
 	panic(fmt.Sprintf("Show doesn't know the value type %T", value))
-}
-
-// ShowQuoted is Show, but with quotes around strings, so "5" and 5 look
-// different. Used where a value is shown as code: --trace, and later strings
-// inside lists.
-func ShowQuoted(value Value) string {
-	if s, isString := value.(String); isString {
-		return strconv.Quote(s.Text)
-	}
-	return Show(value)
 }
 
 // aType names a value's type with "a" or "an" in front, for error messages:
@@ -113,3 +150,91 @@ func showDecimal(f float64) string {
 	// 'f' with -1 gives the shortest form: 3.5, and 3 (not 3.0).
 	return strconv.FormatFloat(rounded, 'f', -1, 64)
 }
+
+// List is a list of values. It's shared, not copied: after `b = a`, both
+// names are the same list, so `list_add b, 1` changes a too (design.md §4).
+// That's why it's used as a pointer, *List.
+type List struct {
+	Items []Value
+}
+
+// Dict is a dictionary: keys with values. It keeps the order the keys were
+// added in, so printing it and going through it always give the same order.
+// Shared like List.
+type Dict struct {
+	keys   []Value
+	values []Value
+	index  map[dictKey]int // where each key is in keys/values
+}
+
+// dictKey is a key made comparable for a Go map: "s:Ana", "n:1", "b:true".
+// 1 and 1.0 give the same key, because they're the same number.
+type dictKey string
+
+func NewDict() *Dict {
+	return &Dict{index: map[dictKey]int{}}
+}
+
+// keyOf gives the map key for a value, or false if the value can't be a key.
+// Keys are text, numbers or true/false; a list can't be a key (it can change).
+func keyOf(value Value) (dictKey, bool) {
+	switch v := value.(type) {
+	case String:
+		return dictKey("s:" + v.Text), true
+	case Boolean:
+		return dictKey("b:" + strconv.FormatBool(v.Value)), true
+	case Number:
+		if whole, isWhole := wholeNumber(v); isWhole {
+			return dictKey("n:" + strconv.FormatInt(whole, 10)), true
+		}
+		return dictKey("n:" + strconv.FormatFloat(v.Float, 'g', -1, 64)), true
+	}
+	return "", false
+}
+
+// Get returns the value for a key (the key must be one keyOf accepts).
+func (d *Dict) Get(key Value) (Value, bool) {
+	k, _ := keyOf(key)
+	if i, found := d.index[k]; found {
+		return d.values[i], true
+	}
+	return nil, false
+}
+
+// Set adds a key, or changes the value of a key that's already there.
+func (d *Dict) Set(key, value Value) {
+	k, _ := keyOf(key)
+	if i, found := d.index[k]; found {
+		d.values[i] = value
+		return
+	}
+	d.index[k] = len(d.keys)
+	d.keys = append(d.keys, key)
+	d.values = append(d.values, value)
+}
+
+// Remove takes a key out, and returns its value (false if it wasn't there).
+func (d *Dict) Remove(key Value) (Value, bool) {
+	k, _ := keyOf(key)
+	i, found := d.index[k]
+	if !found {
+		return nil, false
+	}
+	value := d.values[i]
+	d.keys = append(d.keys[:i], d.keys[i+1:]...)
+	d.values = append(d.values[:i], d.values[i+1:]...)
+	// Everything after the removed key moved one place forward.
+	delete(d.index, k)
+	for j := i; j < len(d.keys); j++ {
+		kj, _ := keyOf(d.keys[j])
+		d.index[kj] = j
+	}
+	return value, true
+}
+
+func (d *Dict) Size() int { return len(d.keys) }
+
+// Keys and Values return copies, so changing the dictionary while going
+// through them is safe.
+func (d *Dict) Keys() []Value   { return append([]Value(nil), d.keys...) }
+func (d *Dict) Values() []Value { return append([]Value(nil), d.values...) }

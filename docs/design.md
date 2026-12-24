@@ -595,6 +595,8 @@ never seen.
 | `string_` | text               | yes (basics) |
 | `file_`    | files and folders on disk     | yes (after v1) |
 | `program_` | other programs, this program's arguments | yes (after v1) |
+| `web_`     | the web: pages, APIs, a small server | yes (after v1) |
+| `json_`    | JSON text <-> lists and dictionaries | yes (after v1) |
 | `window_`  | graphics windows              | later        |
 | `image_`   | pictures                      | later        |
 | `audio_`   | sound                         | later        |
@@ -666,6 +668,34 @@ programs is the `program_` family (`program_run "git status"`).
 - `string_from_number(number, decimals)` gives text with exactly that many
   decimals (`2.5` gives `"2.50"`), for money and tables. Without decimals, the
   number as `cmd_print` shows it.
+
+### web_ and json_
+
+```
+page = attempt web_get("https://example.com") else ""
+reply = attempt web_post("https://api.example.com/scores", {"name": "Ana", "score": 12})
+attempt web_download "https://example.com/cat.png", "cat.png"
+answer = attempt web_request("https://example.com/maybe", method = "GET")
+if answer.status == 404 { ... }                 -- answer.body, answer.headers too
+
+data = attempt json_read(page)                    -- dictionaries and lists
+text = json_write({"name": "Ana"}, pretty = true)
+```
+
+- `web_get`, `web_post` and `web_download` fail when there's no answer (no
+  network, a wrong address) and when the answer is an error (404, 500, ...), so
+  they need `attempt`. The failure says which, like `example.com answered 404
+  Not Found`.
+- `web_request` only fails when there's no answer: it gives back a Response
+  (`status`, `body`, `headers`), for code that wants to look at the status.
+- `web_post` sends a dictionary or list as JSON, and text as it is.
+- `headers` (a dictionary) can be given to all of them. Requests give up after
+  30 seconds. They say they're from `ezlang/0.1.0` (the version).
+- `json_read` keeps the order of the keys as in the text, and whole numbers
+  stay whole. Text that isn't JSON is a failure (it often comes from outside).
+- `json_write` writes numbers, text, true/false, null, lists, dictionaries and
+  data (as an object of its fields); anything else (a function) is a mistake.
+  `pretty = true` puts it on several lines.
 
 ### file_ and program_
 

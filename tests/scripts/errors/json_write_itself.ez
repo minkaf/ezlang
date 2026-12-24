@@ -1,0 +1,3 @@
+x = [1]
+list_add x, x
+cmd_print json_write(x)

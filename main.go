@@ -141,6 +141,7 @@ func runSource(source string, out, errOut io.Writer, options runOptions) (exitCo
 	in.ErrOut = errOut
 	in.Args = options.args
 	in.MainFile = options.path
+	in.UserAgent = "ezlang/" + version
 	if options.readModule != nil {
 		in.ReadModule = options.readModule
 	}

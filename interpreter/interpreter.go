@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"math/rand/v2"
+	"net/http"
 	"sort"
 	"strings"
 	"time"
@@ -77,6 +78,12 @@ type Interpreter struct {
 	cursorHidden bool       // so RestoreTerminal can show it again
 	sizeGroup    *DataGroup // the data group of what cmd_size gives
 
+	// For web_: how requests introduce themselves, the HTTP client (made on
+	// first use), and the data group of web_request's answer.
+	UserAgent     string
+	webClient     *http.Client
+	responseGroup *DataGroup
+
 	// Trace, when set, gets a line for each statement before it runs, and one
 	// for each variable that changes (--trace).
 	Trace io.Writer
@@ -85,20 +92,22 @@ type Interpreter struct {
 // New makes an interpreter that writes program output to out.
 func New(out io.Writer) *Interpreter {
 	in := &Interpreter{
-		out:          out,
-		builtins:     map[string]*Builtin{},
-		variables:    NewEnvironment(),
-		random:       rand.New(rand.NewPCG(uint64(time.Now().UnixNano()), 0)),
-		problemGroup: builtinGroup("Problem", "message", "line", "function"),
-		sizeGroup:    builtinGroup("Size", "width", "height"),
-		ReadModule:   readModuleFile,
-		Sources:      map[string]string{},
-		modules:      map[string]*Module{},
-		loading:      map[string]bool{},
+		out:           out,
+		builtins:      map[string]*Builtin{},
+		variables:     NewEnvironment(),
+		random:        rand.New(rand.NewPCG(uint64(time.Now().UnixNano()), 0)),
+		problemGroup:  builtinGroup("Problem", "message", "line", "function"),
+		sizeGroup:     builtinGroup("Size", "width", "height"),
+		responseGroup: builtinGroup("Response", "status", "body", "headers"),
+		UserAgent:     "ezlang",
+		ReadModule:    readModuleFile,
+		Sources:       map[string]string{},
+		modules:       map[string]*Module{},
+		loading:       map[string]bool{},
 	}
 	for _, family := range [][]*Builtin{
 		cmdBuiltins(), listBuiltins(), dictBuiltins(), stackBuiltins(), mathBuiltins(), stringBuiltins(),
-		fileBuiltins(), programBuiltins(), generalBuiltins(),
+		fileBuiltins(), programBuiltins(), webBuiltins(), jsonBuiltins(), generalBuiltins(),
 	} {
 		for _, b := range family {
 			in.Register(b)

@@ -34,7 +34,7 @@ Each step should be something actually useful that week.
 2. ~~`file_` and `program_`~~ done
 3. ~~`ezlang fmt`~~ done
 4. ~~modules (`use`)~~ done
-5. `web_`
+5. `web_`: ~~client and `json_`~~ done; the server next
 6. media: `image_` first (load, resize, crop, convert, read and set pixels),
    then `audio_` and `video_`
 7. editor support: ~~Neovim/Vim highlighting~~ done (editors/nvim); tree-sitter, LSP
@@ -87,6 +87,9 @@ into design.md; overturn any of them by editing design.md and saying so.
   (not a failure); `cmd_size()` gives `Size { width, height }`. design.md §10.
 - `help` is contextual and also explains keywords and your own functions; the
   REPL shows the value of a value-only line and hides warnings. design.md §10, §13.
+- web_: `web_get`/`web_post`/`web_download` fail on error answers; `web_request`
+  doesn't (it gives the status); dictionaries are sent as JSON; 30 s timeout.
+  `json_read` keeps key order; bad JSON is a failure. design.md §10.
 - Keys: `cmd_read_key()` (null if none, doesn't wait) and `cmd_wait_key()`; keys
   are text names (`"up"`, `"space"`, `"a"`); after the first, `cmd_ask` can't be
   used at a terminal (ask first, then play). design.md §10.

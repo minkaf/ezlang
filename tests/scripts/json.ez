@@ -1,0 +1,31 @@
+text = "{\"name\": \"Ana\", \"age\": 20, \"scores\": [3, 1.5, -2], \"ok\": true, \"none\": null, \"big\": 12345678901234567890}"
+data = attempt json_read(text)
+cmd_print data
+cmd_print dict_keys(data)                 -- the keys keep their order
+cmd_print data["scores"][1] + 1
+cmd_print data["big"]                     -- too big to be whole: a decimal
+
+-- and back
+cmd_print json_write(data)
+cmd_print json_write([1, "two", {"three": 3}, null], pretty = true)
+cmd_print json_write({})
+cmd_print json_write({1: "number keys become text"})
+
+-- data groups are written as objects
+data_group Player {
+    name
+    health = 100
+}
+cmd_print json_write(make Player with name = "Bo")
+
+-- reading what was written gives the same back
+original = {"a": [1, 2, {"b": "c\nd"}], "e": "quote \" and \\"}
+same = (attempt json_read(json_write(original))) == original
+cmd_print same
+
+-- text that isn't JSON is a failure
+cmd_print attempt json_read("{\"a\": 1") else "not JSON (cut short)"
+cmd_print attempt json_read("[1, 2] 3") else "not JSON (more after it)"
+attempt json_read("{'single': 'quotes'}") handle problem {
+    cmd_print problem.message
+}

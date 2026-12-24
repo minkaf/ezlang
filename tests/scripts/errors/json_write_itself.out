@@ -1,0 +1,4 @@
+error on line 3:
+    cmd_print json_write(x)
+              ^^^^^^^^^^^^^
+json_write: the value contains itself, so it can't be written as JSON

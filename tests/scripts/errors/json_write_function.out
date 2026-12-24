@@ -1,0 +1,4 @@
+error on line 1:
+    cmd_print json_write([cmd_print])
+              ^^^^^^^^^^^^^^^^^^^^^^^
+json_write: a function can't be written as JSON (only numbers, text, true/false, null, lists, dictionaries and data)

@@ -2,7 +2,9 @@ package interpreter
 
 import (
 	"bytes"
+	"errors"
 	"math"
+	"net/http"
 	"strings"
 	"testing"
 
@@ -29,6 +31,7 @@ func TestBuiltinExamplesRun(t *testing.T) {
 			}
 			in := New(&bytes.Buffer{})
 			in.Input = strings.NewReader("42\n") // for the examples of cmd_ask
+			in.webClient = noNetwork             // the web_ examples must not go to the real internet
 			if err := in.Run(program); err != nil {
 				t.Fatalf("example fails: %s", err.Message)
 			}
@@ -75,3 +78,12 @@ func TestBuiltinsAreDocumented(t *testing.T) {
 		}
 	}
 }
+
+// noNetwork is a web client that never reaches anything, for tests.
+var noNetwork = &http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
+	return nil, errors.New("no network in tests")
+})}
+
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }

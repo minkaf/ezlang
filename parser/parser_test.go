@@ -114,6 +114,13 @@ func TestParse(t *testing.T) {
 		{"function literal with two parameters", `f = (a, b) -> a + b`, `f = ((a, b) -> (a + b))`},
 		{"function literal without parameters", `f = () -> 5`, `f = (() -> 5)`},
 		{"function literal as an argument", `adults = list_keep people, where = (p) -> p.age >= 18`, `adults = list_keep(people, where = ((p) -> (p.age >= 18)))`},
+
+		{"can_fail", "define read(t) can_fail {\n  fail \"no\"\n}", `define read(t) can_fail { fail "no" }`},
+		{"attempt else", `x = attempt read(t) else 0`, `x = (attempt read(t) else 0)`},
+		{"attempt handle", "x = attempt read(t) handle problem {\n  cmd_print problem.message\n}", `x = (attempt read(t) handle problem { cmd_print(problem.message) })`},
+		{"plain attempt at the top level", `x = attempt read(t)`, `x = (attempt read(t))`},
+		{"plain attempt in a can_fail function", "define f() can_fail {\n  output attempt read(1)\n}", `define f() can_fail { output (attempt read(1)) }`},
+		{"attempt binds tightly", `x = attempt read(t) + 1`, `x = ((attempt read(t)) + 1)`},
 	}
 
 	for _, test := range tests {
@@ -192,6 +199,12 @@ func TestParseErrors(t *testing.T) {
 		{"sort on its own line", `sort numbers`, "this line works out a value, but doesn't do anything with it"},
 		{"group of several", `x = (1, 2)`, "( ) groups one value, but here are several"},
 		{"function literal with a non-name", `f = (1) -> 2`, "the parameters of a (...) -> function must be names"},
+		{"fail at the top level", `fail "no"`, "fail only works inside a define that can_fail"},
+		{"fail in a function that can't fail", "define f() {\n  fail \"no\"\n}", "fail only works in a function that can_fail, and f can't"},
+		{"plain attempt in a function that can't fail", "define f() {\n  x = attempt read(1)\n}", "this attempt passes a failure on, so f must be can_fail too"},
+		{"plain attempt in a function literal", `g = (x) -> attempt read(x)`, "but a (...) -> function can't fail"},
+		{"attempt without a call", `x = attempt 5`, "attempt needs a call to a function that can fail"},
+		{"attempt with a bare call", `x = attempt read t`, "attempt needs a call to a function that can fail"},
 	}
 
 	for _, test := range tests {

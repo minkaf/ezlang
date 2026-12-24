@@ -31,6 +31,12 @@ func (p *Parser) parseDefine() ast.Statement {
 
 	statement := &ast.DefineStatement{Name: name, Parameters: parameters}
 	statement.Start = start
+	if p.current.Type == lexer.IDENT && p.current.Literal == "can_fail" {
+		statement.CanFail = true
+		p.advance()
+	}
+	p.functions = append(p.functions, function{name: name.Name, canFail: statement.CanFail})
+	defer func() { p.functions = p.functions[:len(p.functions)-1] }()
 
 	switch p.current.Type {
 	case lexer.ARROW:

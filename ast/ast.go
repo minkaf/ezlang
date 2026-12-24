@@ -127,6 +127,7 @@ type CallExpression struct {
 	Named      []*NamedArgument
 	UsesParens bool // false for `cmd_print "hi"`; kept for the future formatter
 	UsesWith   bool // `add with a = 1`; kept for the future formatter
+	Attempted  bool // it's right after `attempt`, so it may call a function that can fail
 }
 
 // NamedArgument is `b = 2` in a call.
@@ -384,6 +385,7 @@ type DefineStatement struct {
 	Range
 	Name       *Identifier
 	Aliases    []*Identifier // from `@alias` lines above the define
+	CanFail    bool          // `define read_age(text) can_fail { ... }`
 	Parameters []*Parameter
 	Body       *Block
 	Arrow      Expression
@@ -404,6 +406,9 @@ func (s *DefineStatement) String() string {
 		text = "@alias " + strings.Join(names, ", ") + "; "
 	}
 	text += "define " + s.Name.Name + "(" + strings.Join(params, ", ") + ")"
+	if s.CanFail {
+		text += " can_fail"
+	}
 	if s.Arrow != nil {
 		return text + " -> " + s.Arrow.String()
 	}
@@ -583,4 +588,41 @@ func (e *FunctionLiteral) String() string {
 		params = append(params, p.String())
 	}
 	return "((" + strings.Join(params, ", ") + ") -> " + e.Define.Arrow.String() + ")"
+}
+
+// --- Failures (design.md §12) ---
+
+// FailStatement is `fail "message"`: the function stops, and the failure
+// goes to whoever attempted it.
+type FailStatement struct {
+	Range
+	Message Expression
+}
+
+func (s *FailStatement) statementNode() {}
+func (s *FailStatement) String() string { return "fail " + s.Message.String() }
+
+// AttemptExpression is one of
+//
+//	attempt read_age(answer)                         passes a failure on
+//	attempt read_age(answer) else 0                  Else is the value on failure
+//	attempt read_age(answer) handle problem { ... }  Handler runs on failure
+type AttemptExpression struct {
+	Range
+	Call        *CallExpression
+	Else        Expression
+	ProblemName *Identifier
+	Handler     *Block
+}
+
+func (e *AttemptExpression) expressionNode() {}
+func (e *AttemptExpression) String() string {
+	text := "(attempt " + e.Call.String()
+	switch {
+	case e.Else != nil:
+		text += " else " + e.Else.String()
+	case e.Handler != nil:
+		text += " handle " + e.ProblemName.Name + " " + e.Handler.String()
+	}
+	return text + ")"
 }

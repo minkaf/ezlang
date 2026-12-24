@@ -1,0 +1,2 @@
+define f() can_fail { fail "x" }
+cmd_print 1 + attempt f() handle p { }

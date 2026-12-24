@@ -1,0 +1,2 @@
+x = attempt number_from("abc")
+cmd_print x

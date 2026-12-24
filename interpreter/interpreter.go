@@ -31,6 +31,11 @@ type Interpreter struct {
 	// callValue) can say where it was called from.
 	builtinCall *ast.CallExpression
 
+	// The function running now (for the `problem.function` of a failure),
+	// and the data group of `problem` values.
+	currentFunction string
+	problemGroup    *DataGroup
+
 	// For math_random. Each interpreter has its own, so there's no global state.
 	random *rand.Rand
 
@@ -42,10 +47,11 @@ type Interpreter struct {
 // New makes an interpreter that writes program output to out.
 func New(out io.Writer) *Interpreter {
 	in := &Interpreter{
-		out:       out,
-		builtins:  map[string]*Builtin{},
-		variables: NewEnvironment(),
-		random:    rand.New(rand.NewPCG(uint64(time.Now().UnixNano()), 0)),
+		out:          out,
+		builtins:     map[string]*Builtin{},
+		variables:    NewEnvironment(),
+		random:       rand.New(rand.NewPCG(uint64(time.Now().UnixNano()), 0)),
+		problemGroup: newProblemGroup(),
 	}
 	for _, family := range [][]*Builtin{
 		cmdBuiltins(), listBuiltins(), dictBuiltins(), stackBuiltins(), mathBuiltins(), stringBuiltins(), generalBuiltins(),
@@ -60,6 +66,9 @@ func New(out io.Writer) *Interpreter {
 // Run runs a whole program, stopping at the first runtime error.
 func (in *Interpreter) Run(program *ast.Program) *report.Error {
 	_, err := in.executeBody(program.Statements)
+	if err != nil && err.Failure {
+		return unhandled(err) // nothing attempted it
+	}
 	return err
 }
 
@@ -162,6 +171,9 @@ func (in *Interpreter) execute(statement ast.Statement) (flow, *report.Error) {
 		return flowSkip, nil
 
 	case *ast.ExpressionStatement:
+		if attempt, isAttempt := s.Expression.(*ast.AttemptExpression); isAttempt && attempt.Handler != nil {
+			return in.executeAttemptHandle(attempt, nil)
+		}
 		value, err := in.eval(s.Expression)
 		if err != nil {
 			return flowNormal, err
@@ -184,19 +196,31 @@ func (in *Interpreter) execute(statement ast.Statement) (flow, *report.Error) {
 		return flowNormal, nil
 
 	case *ast.AssignStatement:
+		store := func(value Value) *report.Error { return in.assign(s.Target, value) }
+		if attempt, isAttempt := s.Value.(*ast.AttemptExpression); isAttempt && attempt.Handler != nil {
+			return in.executeAttemptHandle(attempt, store)
+		}
 		value, err := in.eval(s.Value)
 		if err != nil {
 			return flowNormal, err
 		}
-		switch target := s.Target.(type) {
-		case *ast.IndexExpression:
-			return flowNormal, in.assignIndex(target, value)
-		case *ast.FieldExpression:
-			return flowNormal, in.assignField(target, value)
-		}
-		return flowNormal, in.setVariable(s.Target.(*ast.Identifier), value)
+		return flowNormal, store(value)
+
+	case *ast.FailStatement:
+		return flowNormal, in.executeFail(s)
 	}
 	panic(fmt.Sprintf("execute doesn't know the statement %T", statement))
+}
+
+// assign is `target = value`, for a name, a position or data.
+func (in *Interpreter) assign(target ast.Expression, value Value) *report.Error {
+	switch t := target.(type) {
+	case *ast.IndexExpression:
+		return in.assignIndex(t, value)
+	case *ast.FieldExpression:
+		return in.assignField(t, value)
+	}
+	return in.setVariable(target.(*ast.Identifier), value)
 }
 
 // setVariable stores a value in a variable, for `x = ...` and for loop
@@ -302,6 +326,8 @@ func (in *Interpreter) eval(expression ast.Expression) (Value, *report.Error) {
 		return in.evalMake(e)
 	case *ast.EachExpression:
 		return in.evalEach(e)
+	case *ast.AttemptExpression:
+		return in.evalAttempt(e)
 	case *ast.FunctionLiteral:
 		return in.evalFunctionLiteral(e)
 	case *ast.FieldExpression:

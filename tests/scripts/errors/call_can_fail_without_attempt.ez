@@ -1,0 +1,4 @@
+define read_age(text) can_fail {
+    fail "no"
+}
+age = read_age("5")

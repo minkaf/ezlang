@@ -1,0 +1,49 @@
+define read_age(text) can_fail {
+    if not string_is_number(text) {
+        fail "'${text}' is not a number"
+    }
+    output attempt number_from(text)
+}
+
+-- 1. handle it with a block: on failure nothing is stored, the block runs instead
+age = attempt read_age("abc") handle problem {
+    cmd_print "Oops: ${problem.message}"
+    cmd_print "it failed in ${problem.function}, on line ${problem.line}"
+    age = 0
+}
+cmd_print "age: ${age}"
+
+age = attempt read_age("41") handle problem {
+    cmd_print "never shown"
+}
+cmd_print "age: ${age + 1}"
+
+-- 2. short form: a value to use when it fails
+cmd_print attempt read_age("x") else -1
+cmd_print attempt read_age("7") else -1
+
+-- 3. plain attempt in a function that can_fail passes the failure on
+define double_age(text) can_fail {
+    output attempt read_age(text) * 2
+}
+cmd_print attempt double_age("20") else 0
+cmd_print attempt double_age("twenty") else 0
+
+-- builtins can fail too
+cmd_print attempt number_from("3.5") else 0
+cmd_print attempt number_from("three") else 0
+
+-- a handle block in a loop can skip
+repeat for each text in ["1", "two", "3"] {
+    n = attempt number_from(text) handle problem {
+        cmd_print "skipping ${text}"
+        skip
+    }
+    cmd_print n * 10
+}
+
+-- on its own line
+attempt read_age("bad") handle problem { cmd_print "handled on its own line" }
+
+-- mistakes are not failures: they are never caught
+cmd_print "the end"

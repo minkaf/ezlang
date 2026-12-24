@@ -48,6 +48,8 @@ type Parser struct {
 	loopDepth int
 	// How many defines we're inside, so `output` outside a function is caught.
 	functionDepth int
+	// The functions we're inside, innermost last (see failures.go).
+	functions []function
 }
 
 // Parse is the usual way in: source text to a tree, plus any syntax errors.
@@ -125,6 +127,8 @@ func (p *Parser) parseStatement() ast.Statement {
 		return p.parseAttributes()
 	case lexer.DATA_GROUP:
 		return p.parseDataGroup()
+	case lexer.FAIL:
+		return p.parseFail()
 	case lexer.OUTPUT:
 		return p.parseOutput()
 	case lexer.ELSE:
@@ -324,7 +328,7 @@ func (p *Parser) parseValueOrBareCall() ast.Expression {
 // interpreter gives a better message once it knows what the name is.
 func (p *Parser) checkLineDoesSomething(expression ast.Expression) bool {
 	switch e := expression.(type) {
-	case *ast.CallExpression, *ast.Identifier:
+	case *ast.CallExpression, *ast.Identifier, *ast.AttemptExpression:
 		return true
 	case *ast.EachExpression:
 		// `sort numbers` on its own: maybe list_sort (in place) was meant.
@@ -514,6 +518,8 @@ func (p *Parser) parsePrefix() ast.Expression {
 		return p.parseDict()
 	case lexer.MAKE:
 		return p.parseMake()
+	case lexer.ATTEMPT:
+		return p.parseAttempt()
 	}
 	p.failUnexpected("a value")
 	return nil
@@ -728,8 +734,9 @@ func precedenceOf(t lexer.TokenType) int {
 func startsExpression(t lexer.TokenType) bool {
 	switch t {
 	case lexer.NUMBER, lexer.STRING, lexer.STRING_START, lexer.IDENT, lexer.TRUE, lexer.FALSE, lexer.NULL, lexer.NOT,
-		lexer.WITH, // `add with a = 1`
-		lexer.MAKE: // `list_add team, make Player`
+		lexer.WITH,    // `add with a = 1`
+		lexer.MAKE,    // `list_add team, make Player`
+		lexer.ATTEMPT: // `cmd_print attempt f() else 0`
 		return true
 	}
 	return false

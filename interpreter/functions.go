@@ -43,6 +43,9 @@ func (in *Interpreter) call(call *ast.CallExpression) (Value, *report.Error) {
 		return nil, errorAt(call.Function,
 			fmt.Sprintf("%s is %s, not a function, so it can't be called", call.Function, aType(value)), "")
 	}
+	if canFail(value) && !call.Attempted {
+		return nil, needsAttempt(call, value)
+	}
 
 	var positional []Value
 	for _, argument := range call.Arguments {
@@ -80,13 +83,7 @@ func (in *Interpreter) call(call *ast.CallExpression) (Value, *report.Error) {
 	result, failure := builtin.Run(in, matched)
 	in.builtinCall = savedCall
 	if failure != nil {
-		// An error inside a function the builtin called (like the `where` of
-		// list_keep) already says where it happened.
-		var inside *report.Error
-		if errors.As(failure, &inside) {
-			return nil, inside
-		}
-		return nil, errorAt(call, failure.Error(), "")
+		return nil, builtinFailure(call, builtin, failure)
 	}
 	if result == nil {
 		return Null{}, nil
@@ -105,11 +102,11 @@ func (in *Interpreter) callFunction(function *Function, matched []Value, call *a
 	// The call's own variables live in a new environment, inside the one the
 	// function was defined in (not the one it's called from).
 	env := NewInnerEnvironment(function.Env)
-	savedVariables, savedLoopDepth := in.variables, in.loopDepth
-	in.variables, in.loopDepth = env, 0
+	savedVariables, savedLoopDepth, savedFunction := in.variables, in.loopDepth, in.currentFunction
+	in.variables, in.loopDepth, in.currentFunction = env, 0, function.Name
 	in.callDepth++
 	defer func() {
-		in.variables, in.loopDepth = savedVariables, savedLoopDepth
+		in.variables, in.loopDepth, in.currentFunction = savedVariables, savedLoopDepth, savedFunction
 		in.callDepth--
 	}()
 
@@ -227,6 +224,11 @@ func paramsOf(parameters []*ast.Parameter) []Param {
 // the function given as `where`. Errors come back as *report.Error (inside
 // the error interface), so they keep their position in the code.
 func (in *Interpreter) callValue(function Value, args []Value) (Value, error) {
+	if canFail(function) {
+		// Nothing here could attempt it (design.md §12 rule 1).
+		return nil, fmt.Errorf("%s can fail, so it can't be called from here; give a function that handles it, like (x) -> attempt %s(x) else value",
+			functionName(function), functionName(function))
+	}
 	matched, problem := matchArguments(functionName(function), parametersOf(function), args, nil, "parameter")
 	if problem != nil {
 		return nil, errors.New(problem.message)

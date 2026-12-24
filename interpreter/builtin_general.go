@@ -1,9 +1,38 @@
 package interpreter
 
+import (
+	"math"
+	"strconv"
+	"strings"
+)
+
 // Builtins that work on any kind of value, so they have no prefix family
 // (design.md §10).
 func generalBuiltins() []*Builtin {
 	return []*Builtin{
+		{
+			Name:    "number_from",
+			CanFail: true,
+			Doc: "Reads a number from text: number_from(\"42\") is 42. It can fail (the text might not be a number), " +
+				"so it needs attempt.",
+			Params:  []Param{{Name: "text", Doc: "text with a number in it, like \"42\" or \"3.5\""}},
+			Example: "age = attempt number_from(\"42\") else 0\ncmd_print age + 1",
+			Run: func(in *Interpreter, args []Value) (Value, error) {
+				text, err := asText("number_from", "text", args[0])
+				if err != nil {
+					return nil, err
+				}
+				trimmed := strings.TrimSpace(text)
+				if whole, err := strconv.ParseInt(trimmed, 10, 64); err == nil {
+					return Number{Int: whole}, nil
+				}
+				decimal, err := strconv.ParseFloat(trimmed, 64)
+				if err != nil || math.IsInf(decimal, 0) || math.IsNaN(decimal) {
+					return nil, failed("%s isn't a number", strconv.Quote(text))
+				}
+				return Number{IsDecimal: true, Float: decimal}, nil
+			},
+		},
 		{
 			Name: "copy_of",
 			Doc: "Makes an independent copy. Lists and dictionaries are shared: after b = a, changing b changes a. " +

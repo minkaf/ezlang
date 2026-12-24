@@ -1,0 +1,5 @@
+error on line 1:
+    x = attempt number_from("abc")
+                ^^^^^^^^^^^^^^^^^^
+number_from failed: "abc" isn't a number
+hint: to carry on when it fails, write attempt ... else value, or attempt ... handle problem { ... }

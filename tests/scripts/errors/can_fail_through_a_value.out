@@ -1,0 +1,5 @@
+error on line 3:
+    cmd_print g()
+              ^^^
+f can fail, so it needs attempt
+hint: write: attempt f(...) else value, or attempt f(...) handle problem { ... }

@@ -1,0 +1,15 @@
+Oops: 'abc' is not a number
+it failed in read_age, on line 3
+age: 0
+age: 42
+-1
+7
+40
+0
+3.5
+0
+10
+skipping two
+30
+handled on its own line
+the end

@@ -1,0 +1,5 @@
+error on line 1:
+    x = number_from("5")
+        ^^^^^^^^^^^^^^^^
+number_from can fail, so it needs attempt
+hint: write: attempt number_from(...) else value, or attempt number_from(...) handle problem { ... }

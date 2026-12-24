@@ -1,0 +1,4 @@
+error on line 2:
+    cmd_print list_transform([1], into = f)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+f can fail, so it can't be called from here; give a function that handles it, like (x) -> attempt f(x) else value

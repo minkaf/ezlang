@@ -1,0 +1,4 @@
+define f() can_fail {
+    fail 5
+}
+cmd_print attempt f() else 0

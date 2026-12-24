@@ -101,6 +101,10 @@ func (p *Parser) parseFunctionLiteral(open lexer.Token, names []ast.Expression) 
 		define.Parameters = append(define.Parameters, &ast.Parameter{Name: name})
 	}
 
+	// A (p) -> function can't be can_fail, so a plain attempt in it is caught.
+	p.functions = append(p.functions, function{isLiteral: true})
+	defer func() { p.functions = p.functions[:len(p.functions)-1] }()
+
 	p.advance() // the ->
 	if define.Arrow = p.parseExpression(LOWEST); define.Arrow == nil {
 		return nil

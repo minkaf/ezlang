@@ -1,0 +1,2 @@
+define f(x) can_fail { fail "x" }
+cmd_print list_transform([1], into = f)

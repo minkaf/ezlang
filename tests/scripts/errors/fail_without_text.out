@@ -1,0 +1,6 @@
+error on line 2:
+        fail 5
+             ^
+fail needs text that says what went wrong, but got a number
+hint: for example: fail "the file is missing"
+this happened inside f, called on line 4

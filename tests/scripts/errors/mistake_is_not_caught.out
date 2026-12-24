@@ -1,0 +1,6 @@
+error on line 2:
+        output x + "a"
+               ^^^^^^^
++ needs two numbers or two strings, but got a number and a string
+hint: to put it into the text, write "${x}a"
+this happened inside f, called on line 4

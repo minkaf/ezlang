@@ -1,0 +1,3 @@
+define f() can_fail { fail "x" }
+g = f
+cmd_print g()

@@ -654,6 +654,22 @@ Checking: calls by name are checked at parse time. Calls through a function
 value (e.g. passed as an argument) are checked when the call happens. Either
 way, rule 1 holds on every call, not only when something fails.
 
+Details:
+
+- `attempt` goes right before a call with parens: `attempt read_age(x)`. It binds
+  tightly: `attempt f() + 1` is `(attempt f()) + 1`.
+- With `handle`, nothing is stored when the call fails: `age = attempt f()
+  handle problem { age = 0 }` leaves `age` as the block set it. So the handle
+  form is a whole line, or right after `=`; inside other code, use `else`.
+- A handle block runs like any block: `skip` and `stop` in it work in loops.
+- `problem` is a Problem: `problem.message`, `problem.line` (where it failed),
+  `problem.function` (which function failed).
+- `fail` needs text. A failure nothing handles stops the program with
+  "read_age failed: ..." and a hint showing both ways to handle it.
+- A `(p) -> ...` function can't be `can_fail`, so a plain `attempt` isn't allowed
+  in it. A builtin like `list_transform` can't call a function that can fail.
+- The first builtin that can fail is `number_from(text)`.
+
 ---
 
 ## 13. Platform

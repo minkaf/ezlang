@@ -13,15 +13,36 @@ package check
 
 import (
 	"fmt"
+	"slices"
 
 	"ezlang/ast"
 	"ezlang/report"
 )
 
 // Program checks a whole program. Warnings don't stop it from running; errors do.
-func Program(program *ast.Program) (errors, warnings []*report.Error) {
-	c := &checker{read: map[string]bool{}, firstSet: map[string]*ast.Identifier{}}
+// canFailBuiltins are the builtins that can fail (they need attempt too).
+func Program(program *ast.Program, canFailBuiltins []string) (errors, warnings []*report.Error) {
+	c := &checker{read: map[string]bool{}, firstSet: map[string]*ast.Identifier{}, canFail: map[string]bool{}}
+	for _, name := range canFailBuiltins {
+		c.canFail[name] = true
+	}
 	c.statements(program.Statements)
+
+	// A call by name to a function that can fail needs attempt (design.md §12
+	// rule 1). It's checked here, after the whole program is seen, because
+	// the define may come after the call.
+	for _, call := range c.calls {
+		name := call.Function.(*ast.Identifier).Name
+		if c.canFail[name] {
+			c.errors = append(c.errors, &report.Error{
+				Message: fmt.Sprintf("%s can fail, so it needs attempt", name),
+				Hint:    fmt.Sprintf("write: attempt %s(...) else value, or attempt %s(...) handle problem { ... }", name, name),
+				Start:   call.Start,
+				End:     call.End,
+			})
+		}
+	}
+	slices.SortStableFunc(c.errors, func(a, b *report.Error) int { return a.Start.Offset - b.Start.Offset })
 
 	for _, name := range c.setOrder {
 		if !c.read[name] {
@@ -43,6 +64,9 @@ type checker struct {
 	firstSet map[string]*ast.Identifier // where each variable is first set
 	setOrder []string                   // names in the order they're first set, so warnings come out in order
 	errors   []*report.Error
+
+	canFail map[string]bool       // functions (and builtins) that can fail, by name
+	calls   []*ast.CallExpression // calls by name without attempt, checked at the end
 }
 
 // statements checks a list of statements: the program, or the inside of a block.
@@ -74,7 +98,7 @@ func (c *checker) statements(statements []ast.Statement) {
 func (c *checker) statement(statement ast.Statement) {
 	switch s := statement.(type) {
 	case *ast.ExpressionStatement:
-		c.expression(s.Expression)
+		c.valueOfStatement(s.Expression)
 	case *ast.AssignStatement:
 		if target, isName := s.Target.(*ast.Identifier); isName {
 			if _, seen := c.firstSet[target.Name]; !seen {
@@ -85,7 +109,7 @@ func (c *checker) statement(statement ast.Statement) {
 			// `numbers[0] = 5` uses numbers (it changes what's inside it).
 			c.expression(s.Target)
 		}
-		c.expression(s.Value)
+		c.valueOfStatement(s.Value)
 	case *ast.Block:
 		c.statements(s.Statements)
 	case *ast.IfStatement:
@@ -116,6 +140,11 @@ func (c *checker) statement(statement ast.Statement) {
 		c.statements(s.Body.Statements)
 	case *ast.DefineStatement:
 		// Parameters aren't checked either: an unused one is often on purpose.
+		if s.CanFail {
+			for _, name := range append([]*ast.Identifier{s.Name}, s.Aliases...) {
+				c.canFail[name.Name] = true
+			}
+		}
 		for _, p := range s.Parameters {
 			if p.Default != nil {
 				c.expression(p.Default)
@@ -136,6 +165,8 @@ func (c *checker) statement(statement ast.Statement) {
 		if s.Value != nil {
 			c.expression(s.Value)
 		}
+	case *ast.FailStatement:
+		c.expression(s.Message)
 	case *ast.StopStatement, *ast.SkipStatement:
 		// nothing inside
 	default:
@@ -172,6 +203,18 @@ func (c *checker) expression(expression ast.Expression) {
 		}
 	case *ast.FieldExpression:
 		c.expression(e.Left)
+	case *ast.AttemptExpression:
+		if e.Handler != nil {
+			// Inside an expression there's no "instead" for the block to stand
+			// for (design.md §12), so the handle form is a whole statement.
+			c.errors = append(c.errors, &report.Error{
+				Message: "attempt ... handle must be on its own line, or right after =",
+				Hint:    "inside other code, use attempt ... else value",
+				Start:   e.Start,
+				End:     e.End,
+			})
+		}
+		c.attempt(e)
 	case *ast.EachExpression:
 		// The item's name is like a loop counter: not checked.
 		c.expression(e.Collection)
@@ -186,6 +229,9 @@ func (c *checker) expression(expression ast.Expression) {
 		c.expression(e.Left)
 		c.expression(e.Right)
 	case *ast.CallExpression:
+		if _, byName := e.Function.(*ast.Identifier); byName && !e.Attempted {
+			c.calls = append(c.calls, e)
+		}
 		c.expression(e.Function)
 		for _, argument := range e.Arguments {
 			c.expression(argument)
@@ -195,5 +241,26 @@ func (c *checker) expression(expression ast.Expression) {
 		}
 	default:
 		panic(fmt.Sprintf("check doesn't know the expression %T", expression))
+	}
+}
+
+// valueOfStatement checks the expression of a whole line, or the value
+// after `=`: the two places where attempt ... handle may go.
+func (c *checker) valueOfStatement(expression ast.Expression) {
+	if attempt, isAttempt := expression.(*ast.AttemptExpression); isAttempt {
+		c.attempt(attempt)
+		return
+	}
+	c.expression(expression)
+}
+
+func (c *checker) attempt(e *ast.AttemptExpression) {
+	c.expression(e.Call)
+	if e.Else != nil {
+		c.expression(e.Else)
+	}
+	if e.Handler != nil {
+		// The problem's name is like a loop counter: not checked.
+		c.statements(e.Handler.Statements)
 	}
 }

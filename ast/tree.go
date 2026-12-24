@@ -148,6 +148,20 @@ func writeTree(b *strings.Builder, node Node, depth int) {
 		}
 		fmt.Fprintf(b, "%s  Gives\n", indent)
 		writeTree(b, n.Define.Arrow, depth+2)
+	case *FailStatement:
+		fmt.Fprintf(b, "%sFail, line %d\n", indent, line)
+		writeTree(b, n.Message, depth+1)
+	case *AttemptExpression:
+		fmt.Fprintf(b, "%sAttempt\n", indent)
+		writeTree(b, n.Call, depth+1)
+		if n.Else != nil {
+			fmt.Fprintf(b, "%s  Else\n", indent)
+			writeTree(b, n.Else, depth+2)
+		}
+		if n.Handler != nil {
+			fmt.Fprintf(b, "%s  Handle %s\n", indent, n.ProblemName.Name)
+			writeTree(b, n.Handler, depth+2)
+		}
 	case *ListLiteral:
 		fmt.Fprintf(b, "%sList\n", indent)
 		for _, item := range n.Items {

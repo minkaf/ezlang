@@ -95,7 +95,12 @@ func runSource(source string, out, errOut, traceOut io.Writer, showWarnings bool
 		return 1
 	}
 
-	problems, warnings := check.Program(program)
+	in := interpreter.New(out)
+	if traceOut != nil {
+		in.Trace = traceOut
+	}
+
+	problems, warnings := check.Program(program, in.CanFailBuiltins())
 	if showWarnings && len(warnings) > 0 {
 		printErrors(source, warnings, errOut)
 		fmt.Fprintln(errOut)
@@ -105,10 +110,6 @@ func runSource(source string, out, errOut, traceOut io.Writer, showWarnings bool
 		return 1
 	}
 
-	in := interpreter.New(out)
-	if traceOut != nil {
-		in.Trace = traceOut
-	}
 	if err := in.Run(program); err != nil {
 		printErrors(source, []*report.Error{err}, errOut)
 		return 1

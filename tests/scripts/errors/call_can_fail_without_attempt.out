@@ -1,0 +1,11 @@
+warning on line 4:
+    age = read_age("5")
+    ^^^
+'age' is set here, but never used
+hint: if it's a typo, fix the name; if it isn't needed, remove it
+
+error on line 4:
+    age = read_age("5")
+          ^^^^^^^^^^^^^
+read_age can fail, so it needs attempt
+hint: write: attempt read_age(...) else value, or attempt read_age(...) handle problem { ... }

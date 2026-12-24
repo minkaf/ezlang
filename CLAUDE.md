@@ -69,8 +69,10 @@ parser/                 Pratt parser; collects many errors, doesn't stop at the 
   functions.go          define, parameters, output
   data.go               list and dictionary literals, positions x[i]
   pseudocode.go         the pseudocode expressions and (p) -> functions
+  failures.go           fail and attempt, and where they're allowed
 report/                 the one error type (parser + interpreter) and its formatting
-check/                  checks before running: unused variables (warning), functions defined twice
+check/                  checks before running: unused variables (warning), functions defined
+                        twice, calls that need attempt, where attempt ... handle may go
 interpreter/
   interpreter.go        eval(node, env) for each node kind
   values.go             all runtime value types
@@ -84,6 +86,7 @@ interpreter/
   functions.go          calls (builtins and define), closures, the recursion limit
   data.go               lists and dictionaries in code: [1, 2], {"a": 1}, x[i], x[i] = v
   pseudocode.go         keep, transform, find, sort, max of, min of, sum of; (p) -> functions
+  failures.go           can_fail, fail, attempt (else / handle), problem values
   suggest.go            "did you mean ...?" (closest name)
   builtin_<family>.go   one file per prefix family (cmd, list, dict, stack, ...)
   builtin_general.go    builtins without a family (copy_of)

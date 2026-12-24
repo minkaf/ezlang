@@ -15,6 +15,9 @@ type Builtin struct {
 	Params  []Param
 	Doc     string // what it's for, in one or two plain sentences
 	Example string // ezlang code that runs; it's run as a test
+	// CanFail says the builtin can fail (design.md §12): calls to it need
+	// attempt. Run reports a failure by returning failed("...").
+	CanFail bool
 
 	// Run does the work. args has exactly one value per Param, in order, with
 	// defaults already filled in. Return an error with a clear message (the
@@ -97,4 +100,30 @@ func asNumber(builtin, param string, value Value) (Number, error) {
 		return number, nil
 	}
 	return Number{}, wrongType(builtin, param, "a number", value)
+}
+
+// failure is the error a builtin returns when it fails (the world didn't
+// cooperate), as opposed to a mistake in how it was called. Only builtins
+// with CanFail may return one.
+type failure struct {
+	message string
+}
+
+func (f *failure) Error() string { return f.message }
+
+// failed makes a failure for a builtin to return: return nil, failed("...").
+func failed(format string, args ...any) error {
+	return &failure{message: fmt.Sprintf(format, args...)}
+}
+
+// CanFailBuiltins lists the builtins (by every name) that can fail, so
+// calls to them can be checked for attempt before the program runs.
+func (in *Interpreter) CanFailBuiltins() []string {
+	var names []string
+	for name, b := range in.builtins {
+		if b.CanFail {
+			names = append(names, name)
+		}
+	}
+	return names
 }

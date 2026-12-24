@@ -1,0 +1,5 @@
+define read_age(text) can_fail {
+    fail "not a number: ${text}"
+}
+age = attempt read_age("abc")
+cmd_print age

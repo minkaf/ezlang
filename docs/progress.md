@@ -20,8 +20,8 @@ its tests.
 | 8   | `data_group` and `make ... with`                                                            | done   |
 | 9   | stacks and queues                                                                           | done   |
 | 10  | `keep` / `transform` / `sort` / `find` / `max of` / `min of` / `sum of`                     | done   |
-| 11  | error handling: `can_fail`, `fail`, `attempt`, `handle`, `attempt ... else`                 | next   |
-| 12  | the full `cmd_` ANSI family, `cmd_ask`                                                      |        |
+| 11  | error handling: `can_fail`, `fail`, `attempt`, `handle`, `attempt ... else`                 | done   |
+| 12  | the full `cmd_` ANSI family, `cmd_ask`                                                      | next   |
 | 13  | `help` and the REPL                                                                         |        |
 
 Small tasks for the user: `docs/your_turn.md`.
@@ -77,6 +77,9 @@ into design.md; overturn any of them by editing design.md and saying so.
 - Pseudocode expressions: `max of`/`min of` an empty list is an error; the
   short forms bind tightly (`sum of xs + 1`); `sort` + a value is always the
   pseudocode sort; they also work on text and dictionaries. design.md §9.
+- Failures: `attempt` needs a call with parens; with `handle`, nothing is stored
+  on failure (so handle is a whole line or after `=`); `problem` has message,
+  line, function; `number_from` is the first builtin that can fail. design.md §12.
 
 ## Notes
 

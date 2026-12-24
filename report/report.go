@@ -18,6 +18,11 @@ type Error struct {
 	// Extra lines shown after the hint, like which function call the error
 	// happened in.
 	Notes []string
+	// Failure marks a failure (design.md §12): the world didn't cooperate,
+	// and `attempt` may handle it. Every other error is a mistake, which always
+	// stops the program. FailedIn is the function that failed.
+	Failure  bool
+	FailedIn string
 	// Warning marks something worth fixing that doesn't stop the program
 	// (like a variable that is never used).
 	Warning bool

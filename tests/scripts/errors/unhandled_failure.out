@@ -1,0 +1,6 @@
+error on line 2:
+        fail "not a number: ${text}"
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+read_age failed: not a number: abc
+hint: to carry on when it fails, write attempt ... else value, or attempt ... handle problem { ... }
+this happened inside read_age, called on line 4

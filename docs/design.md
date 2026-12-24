@@ -900,7 +900,8 @@ The GUI library choice must respect "no cgo" where possible.
   parser). Then a quick Vim syntax file, then tree-sitter once the syntax is
   stable. The LSP stays quiet: it only reports what `ezlang run` would report;
   hover shows `help` text; completion and signature help come from builtin metadata.
-  The formatter is done: see §2 (`ezlang fmt`).
+  The formatter is done: see §2 (`ezlang fmt`). A Neovim/Vim syntax file is in
+  `editors/nvim`; tree-sitter and the LSP are still to come.
 
 ### Learning low-level things: three tiers
 

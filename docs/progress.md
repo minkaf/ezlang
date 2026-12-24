@@ -37,7 +37,7 @@ Each step should be something actually useful that week.
 5. `web_`
 6. media: `image_` first (load, resize, crop, convert, read and set pixels),
    then `audio_` and `video_`
-7. editor support (highlighting, LSP)
+7. editor support: ~~Neovim/Vim highlighting~~ done (editors/nvim); tree-sitter, LSP
 8. GUI (`window_`)
 9. everything else
 

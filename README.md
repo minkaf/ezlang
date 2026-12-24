@@ -82,6 +82,24 @@ help list            a family of builtins (list_add, list_size, ...)
 help repeat          a keyword
 ```
 
+## Editor support
+
+Neovim: [editors/nvim](editors/nvim) has syntax highlighting, `--` comments,
+the 4-space style, and `:EzlangFmt` (runs `ezlang fmt` on the file). Add the
+folder to Neovim, for example with lazy.nvim:
+
+```lua
+{ dir = "/path/to/ezlang/editors/nvim" }
+```
+
+or without a plugin manager, in `init.lua`:
+
+```lua
+vim.opt.runtimepath:append("/path/to/ezlang/editors/nvim")
+```
+
+It also works in Vim (only `:EzlangFmt` and the settings need Neovim).
+
 ## Learn more
 
 - [examples/](examples/): small complete programs (fizzbuzz, a guessing game,

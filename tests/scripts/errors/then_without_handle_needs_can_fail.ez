@@ -1,0 +1,4 @@
+define f() can_fail -> 1
+define g() {
+    attempt f() then { cmd_print "ok" }
+}

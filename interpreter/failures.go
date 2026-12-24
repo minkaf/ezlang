@@ -72,7 +72,7 @@ func builtinFailure(call *ast.CallExpression, builtin *Builtin, err error) *repo
 // evalAttempt is `attempt f()` and `attempt f() else value`. (The handle
 // form is a whole statement: see executeAttemptHandle.)
 func (in *Interpreter) evalAttempt(e *ast.AttemptExpression) (Value, *report.Error) {
-	if e.Handler != nil {
+	if e.Handler != nil || e.Then != nil {
 		panic("an attempt ... handle got inside an expression; check should have stopped it")
 	}
 	value, err := in.call(e.Call)
@@ -88,20 +88,27 @@ func (in *Interpreter) evalAttempt(e *ast.AttemptExpression) (Value, *report.Err
 	return in.eval(e.Else)
 }
 
-// executeAttemptHandle is `attempt f() handle problem { ... }`, on its own
-// line or after `=`. When f works, store gets its value (store is nil on its
-// own line). When f fails, nothing is stored: the block runs instead, with
-// the problem in a variable.
+// executeAttemptHandle is `attempt f() then { ... } handle problem { ... }`
+// (either block may be left out), on its own line or after `=`. When f
+// works, store gets its value (store is nil on its own line), then the then
+// block runs. When f fails, nothing is stored: the handle block runs
+// instead, with the problem in a variable (or, without handle, the failure
+// is passed on).
 func (in *Interpreter) executeAttemptHandle(e *ast.AttemptExpression, store func(Value) *report.Error) (flow, *report.Error) {
 	value, err := in.call(e.Call)
 	if err == nil {
-		if store == nil {
-			return flowNormal, nil
+		if store != nil {
+			if err := store(value); err != nil {
+				return flowNormal, err
+			}
 		}
-		return flowNormal, store(value)
+		if e.Then != nil {
+			return in.executeAll(e.Then.Statements)
+		}
+		return flowNormal, nil
 	}
-	if !err.Failure {
-		return flowNormal, err
+	if !err.Failure || e.Handler == nil {
+		return flowNormal, err // a mistake, or a failure nothing here handles: passed on
 	}
 	if in.Trace != nil {
 		fmt.Fprintf(in.Trace, "[trace]   %s failed (%s), so the handle block runs\n", e.Call.Function, err.Message)

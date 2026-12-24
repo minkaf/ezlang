@@ -1,0 +1,5 @@
+error on line 2:
+    cmd_print 1 + attempt f() then { }
+                  ^^^^^^^^^^^^^^^^^^^^
+attempt ... then or handle must be on its own line, or right after =
+hint: inside other code, use attempt ... else value

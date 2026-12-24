@@ -1,0 +1,2 @@
+define f() can_fail -> 1
+attempt f() then { } else 0

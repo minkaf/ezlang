@@ -23,6 +23,7 @@ syn keyword ezlangOperatorWord and or not
 syn keyword ezlangBoolean true false
 syn keyword ezlangNull null
 syn keyword ezlangException attempt handle fail can_fail
+syn match ezlangException "\%(\<attempt\>.*\)\@<=\<then\>"
 syn keyword ezlangInclude use
 syn match ezlangAttribute "^\s*@\h\w*"
 

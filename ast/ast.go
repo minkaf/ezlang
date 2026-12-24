@@ -608,10 +608,12 @@ func (s *FailStatement) String() string { return "fail " + s.Message.String() }
 //	attempt read_age(answer)                         passes a failure on
 //	attempt read_age(answer) else 0                  Else is the value on failure
 //	attempt read_age(answer) handle problem { ... }  Handler runs on failure
+//	attempt save(x) then { ... } handle problem { ... }   Then runs when it worked
 type AttemptExpression struct {
 	Range
 	Call        *CallExpression
 	Else        Expression
+	Then        *Block // runs when the call worked: attempt f() then { ... }
 	ProblemName *Identifier
 	Handler     *Block
 }
@@ -619,6 +621,9 @@ type AttemptExpression struct {
 func (e *AttemptExpression) expressionNode() {}
 func (e *AttemptExpression) String() string {
 	text := "(attempt " + e.Call.String()
+	if e.Then != nil {
+		text += " then " + e.Then.String()
+	}
 	switch {
 	case e.Else != nil:
 		text += " else " + e.Else.String()

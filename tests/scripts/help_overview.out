@@ -14,4 +14,4 @@ Families of builtins (help cmd shows all the cmd_ ones):
   json     JSON text, to and from lists and dictionaries
 Other builtins: copy_of, number_from
 
-Keywords: and, attempt, can_fail, data_group, define, else, fail, find, handle, help, if, keep, make, max, min, not, or, output, repeat, round, skip, sort, stop, sum, transform, with
+Keywords: and, attempt, can_fail, data_group, define, else, fail, find, handle, help, if, keep, make, max, min, not, or, output, repeat, round, skip, sort, stop, sum, then, transform, with

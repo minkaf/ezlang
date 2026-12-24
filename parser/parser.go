@@ -402,26 +402,25 @@ func (p *Parser) checkLineDoesSomething(expression ast.Expression) bool {
 	case *ast.InfixExpression:
 		// `cmd_print -5` reads as "cmd_print minus 5" (design.md §7), so
 		// explain how to pass a negative number.
+		// The fixes below are shown with the code as it was written:
+		// `cmd_print -x * 2` gets the hint `write cmd_print(-x * 2)`.
 		if name, isName := e.Left.(*ast.Identifier); isName && e.Operator == "-" {
-			negative := "-..."
-			if number, isNumber := e.Right.(*ast.NumberLiteral); isNumber {
-				negative = "-" + number.Text
-			}
-			p.fail(e.Range, "this line works out a value, but doesn't do anything with it",
-				fmt.Sprintf("if %s is a function, give it a negative number with parens: %s(%s)",
-					name.Name, name.Name, negative))
+			rest := strings.TrimSpace(p.lexer.Text(name.End.Offset, e.End.Offset))
+			p.fail(e.Range, fmt.Sprintf("this is read as %s minus %s, not as a call", name.Name,
+				strings.TrimSpace(strings.TrimPrefix(rest, "-"))),
+				fmt.Sprintf("if %s is a function, give it the value with parens: write %s(%s)", name.Name, name.Name, rest))
 			return false
 		}
-		// `cmd_print (1 + 2) * 3` is `cmd_print(1 + 2) * 3`: `name(` is
-		// always a call (design.md §7), so only the (1 + 2) went to cmd_print.
-		if call, isCall := e.Left.(*ast.CallExpression); isCall && call.UsesParens {
-			if name, isName := call.Function.(*ast.Identifier); isName {
-				p.fail(e.Range, "this line works out a value, but doesn't do anything with it",
-					fmt.Sprintf("%s( starts a call, so only what's inside those parens goes to %s. "+
-						"To give it the whole thing, add parens around everything: %s(...)",
-						name.Name, name.Name, name.Name))
-				return false
-			}
+		// `cmd_print (1 + 2) * 3` is `cmd_print(1 + 2) * 3`: spaces don't
+		// matter, so `cmd_print (` starts a call with parens (design.md §7),
+		// and the `* 3` is left over. That isn't allowed: say how to write it.
+		if call, isCall := e.Left.(*ast.CallExpression); isCall && call.UsesParens && isNameOrField(call.Function) {
+			name := call.Function.String()
+			whole := strings.TrimSpace(p.lexer.Text(call.Function.NodeRange().End.Offset, e.End.Offset))
+			leftOver := strings.TrimSpace(p.lexer.Text(call.End.Offset, e.End.Offset))
+			p.fail(e.Range, fmt.Sprintf("%s(...) is a whole call already, so the %s after it is left over", name, leftOver),
+				fmt.Sprintf("to give %s all of it, put it all in the call's parens: write %s(%s)", name, name, whole))
+			return false
 		}
 	}
 	p.fail(expression.NodeRange(), "this line works out a value, but doesn't do anything with it",
@@ -455,8 +454,8 @@ func (p *Parser) parseCallWithoutParens(function ast.Expression) *ast.CallExpres
 			p.skipNewlines() // a call can continue on the next line after a comma
 			continue
 		}
-		// else and handle end it too: `attempt program_run "ls" else null`.
-		if p.atEndOfStatement() || p.atEndOfBlock() || p.current.Type == lexer.ELSE || p.current.Type == lexer.HANDLE {
+		// else, then and handle end it too: `attempt program_run "ls" else null`.
+		if p.atEndOfStatement() || p.atEndOfBlock() || p.current.Type == lexer.ELSE || p.current.Type == lexer.HANDLE || p.atThen() {
 			return call
 		}
 
@@ -955,4 +954,12 @@ func (p *Parser) parseHelp() ast.Statement {
 		}
 	}
 	return statement
+}
+
+func isNameOrField(e ast.Expression) bool {
+	switch e.(type) {
+	case *ast.Identifier, *ast.FieldExpression:
+		return true
+	}
+	return false
 }

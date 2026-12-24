@@ -36,6 +36,7 @@ func TestFormat(t *testing.T) {
 		{"pseudocode", "x = keep each p in ps where p.age>18\ny = sum of xs + 1", "x = keep each p in ps where p.age > 18\ny = sum of xs + 1\n"},
 		{"attempt", "x = attempt f(1) else 0\ny = attempt f(1) handle p {\ncmd_print p }", "x = attempt f(1) else 0\ny = attempt f(1) handle p {\n    cmd_print p\n}\n"},
 		{"function literal", "f = (a,b)->a+b", "f = (a, b) -> a + b\n"},
+		{"attempt then handle", "attempt save(x) then {\nf 1 }\nhandle p { f 2 }", "attempt save(x) then {\n    f 1\n} handle p { f 2 }\n"},
 		{"a call without parens can't start with (", "x = f((a + b) * 2)", "x = f((a + b) * 2)\n"},
 		{"else on its own line comes back", "if a {\n  f 1\n}\nelse {\n  f 2\n}", "if a {\n    f 1\n} else {\n    f 2\n}\n"},
 	}

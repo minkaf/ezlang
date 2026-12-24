@@ -122,7 +122,10 @@ func TestParse(t *testing.T) {
 		{"plain attempt in a can_fail function", "define f() can_fail {\n  output attempt read(1)\n}", `define f() can_fail { output (attempt read(1)) }`},
 		{"attempt binds tightly", `x = attempt read(t) + 1`, `x = ((attempt read(t)) + 1)`},
 		{"attempt a call without parens", `attempt write "a.txt", text else null`, `(attempt write("a.txt", text) else null)`},
+		{"attempt a call without parens, with then", "attempt write \"a.txt\", text then { f 1 }", `(attempt write("a.txt", text) then { f(1) })`},
 		{"attempt a call without parens, with handle", "x = attempt read t handle p {\n  f p\n}", `x = (attempt read(t) handle p { f(p) })`},
+		{"attempt with then and handle", "attempt save(x) then {\n  f 1\n} handle p {\n  f 2\n}", `(attempt save(x) then { f(1) } handle p { f(2) })`},
+		{"then is still a name elsewhere", `then = 5`, `then = 5`},
 
 		{"use", `use "tools/my_tools.ez"`, `use "tools/my_tools.ez"`},
 		{"a module's function", `my_tools.draw_board(8)`, `my_tools.draw_board(8)`},

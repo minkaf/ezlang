@@ -354,6 +354,9 @@ Rules:
    `name -5` means `name` minus 5, not a call with -5 (otherwise `y = x - 5`
    would break). To pass a negative number: `cmd_print(-5)`. The error for
    `cmd_print -5` says so.
+   Spaces don't matter: `cmd_print ("hi")` is `cmd_print("hi")`. So
+   `cmd_print (1 + 2) * 3` is `cmd_print(1 + 2)` with `* 3` left over: that's an
+   error, which shows the fix with the same code: `cmd_print((1 + 2) * 3)`.
 5. **Calls with no arguments always need `()`:** `stack_new()`, `cmd_clear()`.
    Reason: a bare name is the function itself, so `where = is_adult` can pass a
    function without calling it.
@@ -860,6 +863,19 @@ Details:
   call without parens works too (`attempt program_run "ls" else null`); it
   stops at `else` or `handle`. It binds tightly: `attempt f() + 1` is
   `(attempt f()) + 1`.
+- `then { ... }` runs only when the call worked, so code that depends on it
+  doesn't also run after a failure:
+  ```
+  attempt file_write path, text then {
+      cmd_print "Saved!"
+  } handle problem {
+      cmd_print "Couldn't save: ${problem.message}"
+  }
+  ```
+  `then` comes before `handle`. Without `handle`, a failure is passed on (like a
+  plain `attempt`). With `x = attempt ...`, the value is stored before `then`
+  runs. Like `handle`, it's a whole line or right after `=`. `then` is a
+  contextual word: a keyword only right after an `attempt`.
 - With `handle`, nothing is stored when the call fails: `age = attempt f()
   handle problem { age = 0 }` leaves `age` as the block set it. So the handle
   form is a whole line, or right after `=`; inside other code, use `else`.

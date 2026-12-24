@@ -223,6 +223,7 @@ var keywordHelp = map[string]string{
 	"make": "make makes data from a data_group:\n  hero = make Player with name = \"Ana\", health = 50\n",
 	"attempt": "attempt calls a function that can fail, and says what to do when it does:\n" +
 		"  age = attempt number_from(text) else 0\n  age = attempt number_from(text) handle problem {\n      cmd_print problem.message\n  }\n" +
+		"  attempt file_write path, text then {\n      cmd_print \"saved\"\n  } handle problem {\n      cmd_print problem.message\n  }\n" +
 		"Plain attempt (no else or handle) passes the failure on to the caller.\n",
 	"fail": "fail stops a function that can_fail, with a message about what went wrong:\n" +
 		"  define read_age(text) can_fail {\n      if not string_is_number(text) { fail \"not a number\" }\n      output attempt number_from(text)\n  }\n",
@@ -243,6 +244,7 @@ func init() {
 	keywordHelp["or"] = keywordHelp["and"]
 	keywordHelp["not"] = keywordHelp["and"]
 	keywordHelp["handle"] = keywordHelp["attempt"]
+	keywordHelp["then"] = keywordHelp["attempt"]
 	keywordHelp["can_fail"] = keywordHelp["fail"]
 	keywordHelp["with"] = keywordHelp["make"]
 	keywordHelp["round"] = keywordHelp["repeat"]

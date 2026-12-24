@@ -1,0 +1,5 @@
+error on line 2:
+    attempt f() then { } else 0
+                         ^^^^
+after then { ... }, use handle for the failure, not else
+hint: write: attempt ... then { ... } handle problem { ... }

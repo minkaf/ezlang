@@ -358,3 +358,14 @@ func isDigit(ch rune) bool {
 func isLetter(ch rune) bool {
 	return ch == '_' || unicode.IsLetter(ch)
 }
+
+// Text gives a piece of the source, from one offset to another (both in
+// characters, like Position.Offset). Errors use it to show a fix with the
+// code as it was written.
+func (l *Lexer) Text(from, to int) string {
+	from, to = max(from, 0), min(to, len(l.source))
+	if from >= to {
+		return ""
+	}
+	return string(l.source[from:to])
+}

@@ -246,7 +246,7 @@ func (in *Interpreter) execute(statement ast.Statement) (flow, *report.Error) {
 		return flowSkip, nil
 
 	case *ast.ExpressionStatement:
-		if attempt, isAttempt := s.Expression.(*ast.AttemptExpression); isAttempt && attempt.Handler != nil {
+		if attempt, isAttempt := s.Expression.(*ast.AttemptExpression); isAttempt && (attempt.Handler != nil || attempt.Then != nil) {
 			return in.executeAttemptHandle(attempt, nil)
 		}
 		value, err := in.eval(s.Expression)
@@ -272,7 +272,7 @@ func (in *Interpreter) execute(statement ast.Statement) (flow, *report.Error) {
 
 	case *ast.AssignStatement:
 		store := func(value Value) *report.Error { return in.assign(s.Target, value) }
-		if attempt, isAttempt := s.Value.(*ast.AttemptExpression); isAttempt && attempt.Handler != nil {
+		if attempt, isAttempt := s.Value.(*ast.AttemptExpression); isAttempt && (attempt.Handler != nil || attempt.Then != nil) {
 			return in.executeAttemptHandle(attempt, store)
 		}
 		value, err := in.eval(s.Value)
@@ -486,7 +486,7 @@ func (in *Interpreter) runInteractiveStatement(statement ast.Statement) *report.
 		_, err := in.execute(statement)
 		return err
 	}
-	if attempt, isAttempt := s.Expression.(*ast.AttemptExpression); isAttempt && attempt.Handler != nil {
+	if attempt, isAttempt := s.Expression.(*ast.AttemptExpression); isAttempt && (attempt.Handler != nil || attempt.Then != nil) {
 		_, err := in.execute(statement)
 		return err
 	}

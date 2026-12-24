@@ -133,8 +133,10 @@ func collectModules(scriptPath string, errOut io.Writer) (map[string]string, boo
 	visit = func(from, source string) bool {
 		program, problems := parser.Parse(source)
 		if len(problems) > 0 {
-			for _, problem := range problems {
-				problem.InFile(from)
+			if from != "main.ez" { // main.ez is only the script's name inside the built program
+				for _, problem := range problems {
+					problem.InFile(from)
+				}
 			}
 			printErrors(source, problems, errOut)
 			return false

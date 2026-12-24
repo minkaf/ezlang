@@ -90,6 +90,10 @@ into design.md; overturn any of them by editing design.md and saying so.
 - web_: `web_get`/`web_post`/`web_download` fail on error answers; `web_request`
   doesn't (it gives the status); dictionaries are sent as JSON; 30 s timeout.
   `json_read` keeps key order; bad JSON is a failure. design.md §10.
+- `attempt f() then { ... } handle problem { ... }`: `then` (a contextual word)
+  runs only on success; chosen by the user over leaving it to a `can_fail`
+  function. `cmd_print (1 + 2) * 3` stays an error, now with the exact fix
+  (`write cmd_print((1 + 2) * 3)`). design.md §7, §12.
 - The web server handles one request at a time (requests wait their turn: no
   concurrency yet); a mistake in the handler answers 500 and the server keeps
   going. design.md §10.

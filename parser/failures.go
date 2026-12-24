@@ -71,6 +71,28 @@ func (p *Parser) parseAttempt() ast.Expression {
 	call.Attempted = true
 	attempt := &ast.AttemptExpression{Range: ast.Range{Start: token.Start, End: call.End}, Call: call}
 
+	// `then { ... }`: what to do when it worked. `then` is a contextual word:
+	// a keyword only here, right after the call (design.md §12).
+	if p.current.Type == lexer.IDENT && p.current.Literal == "then" {
+		p.advance()
+		if !p.expectBrace("then") {
+			return nil
+		}
+		if attempt.Then = p.parseBlock(); attempt.Then == nil {
+			return nil
+		}
+		attempt.End = attempt.Then.End
+		// A handle may follow, on the same line as the } or the next.
+		if p.current.Type == lexer.NEWLINE && p.next.Type == lexer.HANDLE {
+			p.advance()
+		}
+		if p.current.Type == lexer.ELSE {
+			p.failWithHint("after then { ... }, use handle for the failure, not else",
+				"write: attempt ... then { ... } handle problem { ... }")
+			return nil
+		}
+	}
+
 	switch p.current.Type {
 	case lexer.ELSE:
 		p.advance()
@@ -111,4 +133,10 @@ func (p *Parser) parseAttempt() ast.Expression {
 		return nil
 	}
 	return attempt
+}
+
+// atThen says whether current is the contextual word `then` starting a
+// block: `attempt save x then { ... }`.
+func (p *Parser) atThen() bool {
+	return p.current.Type == lexer.IDENT && p.current.Literal == "then" && p.next.Type == lexer.LBRACE
 }

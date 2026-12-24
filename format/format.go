@@ -186,11 +186,17 @@ func (p *printer) statement(statement ast.Statement, depth int) {
 // valueOfStatement prints a whole line's expression, or the value after =:
 // the only places where `attempt ... handle problem { }` can be.
 func (p *printer) valueOfStatement(e ast.Expression, depth int) {
-	if attempt, isAttempt := e.(*ast.AttemptExpression); isAttempt && attempt.Handler != nil {
+	if attempt, isAttempt := e.(*ast.AttemptExpression); isAttempt && (attempt.Handler != nil || attempt.Then != nil) {
 		p.write("attempt ")
 		p.callExpression(attempt.Call, depth)
-		p.write(" handle " + attempt.ProblemName.Name + " ")
-		p.block(attempt.Handler, depth)
+		if attempt.Then != nil {
+			p.write(" then ")
+			p.block(attempt.Then, depth)
+		}
+		if attempt.Handler != nil {
+			p.write(" handle " + attempt.ProblemName.Name + " ")
+			p.block(attempt.Handler, depth)
+		}
 		return
 	}
 	p.expression(e, depth, lowest)
@@ -498,6 +504,10 @@ func (p *printer) expressionInside(expression ast.Expression, depth int) {
 	case *ast.AttemptExpression:
 		p.write("attempt ")
 		p.callExpression(e.Call, depth)
+		if e.Then != nil { // only allowed on its own line, but print it as it is
+			p.write(" then ")
+			p.block(e.Then, depth)
+		}
 		if e.Else != nil {
 			p.write(" else ")
 			p.expression(e.Else, depth, lowest)

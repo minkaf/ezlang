@@ -1,0 +1,45 @@
+define read(text) can_fail {
+    if text == "" {
+        fail "there's nothing to read"
+    }
+    output string_upper(text)
+}
+
+-- then runs only when it worked; handle only when it failed
+attempt read("hello") then {
+    cmd_print "worked"
+} handle problem {
+    cmd_print "never shown"
+}
+attempt read("") then {
+    cmd_print "never shown"
+} handle problem {
+    cmd_print "failed: ${problem.message}"
+}
+
+-- with =, the value is stored before then runs
+word = attempt read("ezlang") then {
+    cmd_print "got ${word}"
+}
+handle problem {
+    cmd_print "never shown"
+}
+
+-- then without handle passes a failure on, like a plain attempt
+define shout(text) can_fail {
+    attempt read(text) then {
+        cmd_print "shouting ${text}"
+    }
+}
+attempt shout("hi")
+cmd_print attempt shout("") else "shout failed, and its then didn't run"
+
+-- a then block in a loop can skip
+repeat for each text in ["a", "", "b"] {
+    letter = attempt read(text) then {
+        if letter == "A" { skip }
+        cmd_print letter
+    } handle problem {
+        cmd_print "(empty)"
+    }
+}

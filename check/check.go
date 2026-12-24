@@ -204,11 +204,11 @@ func (c *checker) expression(expression ast.Expression) {
 	case *ast.FieldExpression:
 		c.expression(e.Left)
 	case *ast.AttemptExpression:
-		if e.Handler != nil {
+		if e.Handler != nil || e.Then != nil {
 			// Inside an expression there's no "instead" for the block to stand
-			// for (design.md §12), so the handle form is a whole statement.
+			// for (design.md §12), so these forms are whole statements.
 			c.errors = append(c.errors, &report.Error{
-				Message: "attempt ... handle must be on its own line, or right after =",
+				Message: "attempt ... then or handle must be on its own line, or right after =",
 				Hint:    "inside other code, use attempt ... else value",
 				Start:   e.Start,
 				End:     e.End,
@@ -258,6 +258,9 @@ func (c *checker) attempt(e *ast.AttemptExpression) {
 	c.expression(e.Call)
 	if e.Else != nil {
 		c.expression(e.Else)
+	}
+	if e.Then != nil {
+		c.statements(e.Then.Statements)
 	}
 	if e.Handler != nil {
 		// The problem's name is like a loop counter: not checked.

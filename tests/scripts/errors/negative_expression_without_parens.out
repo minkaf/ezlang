@@ -1,5 +1,5 @@
 error on line 1:
     cmd_print -x * 2
     ^^^^^^^^^^^^^^^^
-this line works out a value, but doesn't do anything with it
-hint: if cmd_print is a function, give it a negative number with parens: cmd_print(-...)
+this is read as cmd_print minus x * 2, not as a call
+hint: if cmd_print is a function, give it the value with parens: write cmd_print(-x * 2)

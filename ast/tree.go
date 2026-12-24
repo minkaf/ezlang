@@ -158,6 +158,10 @@ func writeTree(b *strings.Builder, node Node, depth int) {
 	case *AttemptExpression:
 		fmt.Fprintf(b, "%sAttempt\n", indent)
 		writeTree(b, n.Call, depth+1)
+		if n.Then != nil {
+			fmt.Fprintf(b, "%s  Then\n", indent)
+			writeTree(b, n.Then, depth+2)
+		}
 		if n.Else != nil {
 			fmt.Fprintf(b, "%s  Else\n", indent)
 			writeTree(b, n.Else, depth+2)

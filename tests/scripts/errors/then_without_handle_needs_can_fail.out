@@ -1,0 +1,5 @@
+error on line 3:
+        attempt f() then { cmd_print "ok" }
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+this attempt passes a failure on, so g must be can_fail too
+hint: handle it here (attempt ... else value), or add can_fail: define g(...) can_fail { ... }

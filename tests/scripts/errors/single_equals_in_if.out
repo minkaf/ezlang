@@ -1,0 +1,5 @@
+error on line 2:
+    if x = 5 {
+         ^
+a single = stores a value, it doesn't compare
+hint: to compare, use ==: if x == ...

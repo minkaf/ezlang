@@ -1,0 +1,19 @@
+cmd_print true
+cmd_print false
+cmd_print null
+cmd_print true and false
+cmd_print true or false
+cmd_print not true
+cmd_print not 1 > 2
+cmd_print 1 < 2 and 2 < 3
+cmd_print null == null
+cmd_print null == false
+cmd_print true == true
+
+nothing = null
+if nothing == null { cmd_print "it's null" }
+
+-- and/or skip the right side when the left side decides:
+-- the undefined name is never looked at
+cmd_print false and not_defined_anywhere
+cmd_print true or not_defined_anywhere

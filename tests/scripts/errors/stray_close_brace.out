@@ -1,0 +1,5 @@
+error on line 2:
+    }
+    ^
+this } doesn't close anything
+hint: remove it, or add the { it belongs to

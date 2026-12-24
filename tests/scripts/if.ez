@@ -1,0 +1,34 @@
+age = 18
+if age > 18 {
+    cmd_print "pass"
+} else if age == 18 {
+    cmd_print "just made it"
+} else {
+    cmd_print "not yet"
+}
+
+if age < 10 { cmd_print "child" } else { cmd_print "not a child" }
+
+-- else on its own line, and { on its own line, both work
+if age > 100 {
+    cmd_print "wow"
+}
+else
+{
+    cmd_print "normal age"
+}
+
+-- blocks don't make a new scope: found is set after the if
+found = false
+if age >= 18 {
+    found = true
+    label = "adult"
+}
+cmd_print "found: ${found}, label: ${label}"
+
+-- nested
+if age > 0 {
+    if age % 2 == 0 {
+        cmd_print "even"
+    }
+}

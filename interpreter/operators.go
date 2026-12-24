@@ -19,6 +19,15 @@ func (in *Interpreter) evalPrefix(e *ast.PrefixExpression) (Value, *report.Error
 	if err != nil {
 		return nil, err
 	}
+
+	if e.Operator == "not" {
+		boolean, isBoolean := right.(Boolean)
+		if !isBoolean {
+			return nil, errorAt(e, fmt.Sprintf("not needs true or false, but got %s", aType(right)), "")
+		}
+		return Boolean{Value: !boolean.Value}, nil
+	}
+
 	number, isNumber := right.(Number)
 	if !isNumber {
 		return nil, errorAt(e, fmt.Sprintf("- in front needs a number, but got %s", aType(right)), "")
@@ -33,6 +42,10 @@ func (in *Interpreter) evalPrefix(e *ast.PrefixExpression) (Value, *report.Error
 }
 
 func (in *Interpreter) evalInfix(e *ast.InfixExpression) (Value, *report.Error) {
+	if e.Operator == "and" || e.Operator == "or" {
+		return in.evalLogic(e) // these may not need the right side at all
+	}
+
 	left, err := in.eval(e.Left)
 	if err != nil {
 		return nil, err
@@ -321,4 +334,44 @@ func compare(e *ast.InfixExpression, left, right Value) (Value, *report.Error) {
 		result = order >= 0
 	}
 	return Boolean{Value: result}, nil
+}
+
+// evalLogic is `and` / `or`. The right side only runs when it's needed:
+// in `found or check_more()`, check_more isn't called if found is true.
+// Both sides must be true or false (design.md §4).
+func (in *Interpreter) evalLogic(e *ast.InfixExpression) (Value, *report.Error) {
+	left, err := in.eval(e.Left)
+	if err != nil {
+		return nil, err
+	}
+	leftBoolean, isBoolean := left.(Boolean)
+	if !isBoolean {
+		return nil, errorAt(e.Left, fmt.Sprintf("%s needs true or false on both sides, but the left side is %s",
+			e.Operator, aType(left)), "")
+	}
+	if e.Operator == "and" && !leftBoolean.Value {
+		return Boolean{Value: false}, nil
+	}
+	if e.Operator == "or" && leftBoolean.Value {
+		return Boolean{Value: true}, nil
+	}
+
+	right, err := in.eval(e.Right)
+	if err != nil {
+		return nil, err
+	}
+	rightBoolean, isBoolean := right.(Boolean)
+	if !isBoolean {
+		hint := ""
+		// `x == 1 or 2` reads fine in English, but the 2 is on its own.
+		if comparison, isInfix := e.Left.(*ast.InfixExpression); isInfix &&
+			(comparison.Operator == "==" || comparison.Operator == "!=") {
+			hint = fmt.Sprintf("each side is its own comparison: write %s %s %s %s %s %s %s",
+				comparison.Left, comparison.Operator, comparison.Right, e.Operator,
+				comparison.Left, comparison.Operator, e.Right)
+		}
+		return nil, errorAt(e.Right, fmt.Sprintf("%s needs true or false on both sides, but the right side is %s",
+			e.Operator, aType(right)), hint)
+	}
+	return rightBoolean, nil
 }

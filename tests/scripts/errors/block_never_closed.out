@@ -1,0 +1,5 @@
+error on line 1:
+    if true {
+            ^
+this { is never closed
+hint: add a } where the block ends

@@ -1,0 +1,5 @@
+error on line 2:
+    if name {
+       ^^^^
+if needs true or false, but got null
+hint: compare it to get true or false, like: if name != null

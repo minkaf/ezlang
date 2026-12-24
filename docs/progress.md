@@ -12,8 +12,8 @@ its tests.
 | --- | --------------------------------------------------------------------- | ------ |
 | 1   | numbers, strings, `cmd_print`, comments                               | done   |
 | 2   | variables, arithmetic, comparisons, `${}` interpolation, error format | done   |
-| 3   | `if` / `else if` / `else`, booleans, `null`                           | next   |
-| 4   | `repeat` (all forms), `stop` / `skip`                                 |        |
+| 3   | `if` / `else if` / `else`, booleans, `null`                           | done   |
+| 4   | `repeat` (all forms), `stop` / `skip`                                 | next   |
 | 5   | `define` / `output`, arrow form, calls with and without parens, the unused-variable warning | |
 | 6   | named arguments, `aka`, `@alias`, `with`                              |        |
 | 7   | lists and dictionaries                                                |        |
@@ -48,10 +48,13 @@ into design.md; overturn any of them by editing design.md and saying so.
   design.md §3.
 - `cmd_print (1 + 2) * 3` stays an error with a hint (`name(` is always a
   call, spaces don't matter). design.md §7 rule 4.
+- `else` may start the line after `}`, and `{` may go on the line after an
+  `if` condition (both brace styles work). design.md §6.
+- `not` binds looser than comparisons (`not a == b` is `not (a == b)`), like
+  Python. design.md §3.
+- Keywords are a token type each (`IF`, `ELSE`, ...), as in the book.
 
 ## Notes
 
 - The unused-variable warning (design.md §5) moved from slice 2 to slice 5:
   it only makes sense once functions and their scopes exist.
-- Slice 3: the "can't compare twice in a row" hint should then suggest
-  `1 < x and x < 10` (there's a TODO in `parser/parser.go`).

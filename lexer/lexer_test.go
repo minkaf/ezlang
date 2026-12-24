@@ -138,6 +138,37 @@ func TestTokens(t *testing.T) {
 			},
 		},
 		{
+			name:  "keywords, and contextual words stay names",
+			input: `if else and or not true false null max times`,
+			want: []string{
+				`IF "if"`, `ELSE "else"`, `AND "and"`, `OR "or"`, `NOT "not"`,
+				`TRUE "true"`, `FALSE "false"`, `NULL "null"`, `IDENT "max"`, `IDENT "times"`, `EOF ""`,
+			},
+		},
+		{
+			name:  "a keyword inside a longer name is just a name",
+			input: `if_ready iffy`,
+			want:  []string{`IDENT "if_ready"`, `IDENT "iffy"`, `EOF ""`},
+		},
+		{
+			name:  "newlines inside a block end statements",
+			input: "{\na\n}",
+			want:  []string{`LBRACE "{"`, `NEWLINE "\n"`, `IDENT "a"`, `NEWLINE "\n"`, `RBRACE "}"`, `EOF ""`},
+		},
+		{
+			name:  "newlines inside a block inside parens still end statements",
+			input: "f({\na\n},\n1)",
+			want: []string{
+				`IDENT "f"`, `LPAREN "("`, `LBRACE "{"`, `NEWLINE "\n"`, `IDENT "a"`, `NEWLINE "\n"`,
+				`RBRACE "}"`, `COMMA ","`, `NUMBER "1"`, `RPAREN ")"`, `EOF ""`,
+			},
+		},
+		{
+			name:  "a } inside ${ } inside a block",
+			input: `{ "${x}" }`,
+			want:  []string{`LBRACE "{"`, `STRING_START ""`, `IDENT "x"`, `STRING_END ""`, `RBRACE "}"`, `EOF ""`},
+		},
+		{
 			name:  "unknown character",
 			input: `@`,
 			want:  []string{`ILLEGAL "'@' isn't something ezlang understands"`, `EOF ""`},

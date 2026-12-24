@@ -34,10 +34,11 @@ func New(out io.Writer) *Interpreter {
 
 // Run runs a whole program, stopping at the first runtime error.
 func (in *Interpreter) Run(program *ast.Program) *report.Error {
-	for _, statement := range program.Statements {
-		if in.Trace != nil {
-			fmt.Fprintf(in.Trace, "[trace] line %d: %s\n", statement.NodeRange().Start.Line, statement)
-		}
+	return in.executeAll(program.Statements)
+}
+
+func (in *Interpreter) executeAll(statements []ast.Statement) *report.Error {
+	for _, statement := range statements {
 		if err := in.execute(statement); err != nil {
 			return err
 		}
@@ -46,7 +47,27 @@ func (in *Interpreter) Run(program *ast.Program) *report.Error {
 }
 
 func (in *Interpreter) execute(statement ast.Statement) *report.Error {
+	if in.Trace != nil {
+		fmt.Fprintf(in.Trace, "[trace] line %d: %s\n", statement.NodeRange().Start.Line, traceText(statement))
+	}
+
 	switch s := statement.(type) {
+	case *ast.IfStatement:
+		isTrue, err := in.evalCondition("if", s.Condition)
+		if err != nil {
+			return err
+		}
+		if isTrue {
+			return in.executeAll(s.Then.Statements)
+		}
+		switch otherwise := s.Else.(type) {
+		case *ast.Block:
+			return in.executeAll(otherwise.Statements)
+		case *ast.IfStatement:
+			return in.execute(otherwise)
+		}
+		return nil
+
 	case *ast.ExpressionStatement:
 		value, err := in.eval(s.Expression)
 		if err != nil {
@@ -84,12 +105,52 @@ func (in *Interpreter) execute(statement ast.Statement) *report.Error {
 	panic(fmt.Sprintf("execute doesn't know the statement %T", statement))
 }
 
+// traceText is how --trace shows a statement: an if only shows its first
+// line, because the statements inside are traced one by one as they run.
+func traceText(statement ast.Statement) string {
+	if s, isIf := statement.(*ast.IfStatement); isIf {
+		return "if " + s.Condition.String()
+	}
+	return statement.String()
+}
+
+// evalCondition works out the condition of an if (and later, of loops). It
+// must be true or false: `if count { }` is a mistake (design.md §4).
+func (in *Interpreter) evalCondition(keyword string, condition ast.Expression) (bool, *report.Error) {
+	value, err := in.eval(condition)
+	if err != nil {
+		return false, err
+	}
+	boolean, isBoolean := value.(Boolean)
+	if !isBoolean {
+		hint := ""
+		switch value.(type) {
+		case Number:
+			hint = fmt.Sprintf("compare it to get true or false, like: %s %s > 0", keyword, condition)
+		case String:
+			hint = fmt.Sprintf(`compare it to get true or false, like: %s %s == "yes"`, keyword, condition)
+		case Null:
+			hint = fmt.Sprintf("compare it to get true or false, like: %s %s != null", keyword, condition)
+		}
+		return false, errorAt(condition,
+			fmt.Sprintf("%s needs true or false, but got %s", keyword, aType(value)), hint)
+	}
+	if in.Trace != nil {
+		fmt.Fprintf(in.Trace, "[trace]   %s %s is %t\n", keyword, condition, boolean.Value)
+	}
+	return boolean.Value, nil
+}
+
 func (in *Interpreter) eval(expression ast.Expression) (Value, *report.Error) {
 	switch e := expression.(type) {
 	case *ast.NumberLiteral:
 		return Number{IsDecimal: e.IsDecimal, Int: e.Int, Float: e.Float}, nil
 	case *ast.StringLiteral:
 		return String{Text: e.Value}, nil
+	case *ast.BooleanLiteral:
+		return Boolean{Value: e.Value}, nil
+	case *ast.NullLiteral:
+		return Null{}, nil
 	case *ast.InterpolatedString:
 		return in.evalInterpolatedString(e)
 	case *ast.Identifier:

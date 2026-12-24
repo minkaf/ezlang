@@ -1,0 +1,2 @@
+if true {
+    cmd_print "a"

@@ -60,3 +60,60 @@ type Token struct {
 	Start   Position
 	End     Position // just after the last character
 }
+
+// Reserved keywords (design.md §11). They can't be used as names.
+// Contextual words like `times`, `from` and `max` are NOT here: they stay
+// IDENT tokens, and the parser treats them as keywords only where the grammar
+// expects them, so people can still have a variable called `max`.
+const (
+	IF         TokenType = "IF"
+	ELSE       TokenType = "ELSE"
+	REPEAT     TokenType = "REPEAT"
+	FOR        TokenType = "FOR"
+	EACH       TokenType = "EACH"
+	IN         TokenType = "IN"
+	WHILE      TokenType = "WHILE"
+	UNTIL      TokenType = "UNTIL"
+	FOREVER    TokenType = "FOREVER"
+	STOP       TokenType = "STOP"
+	SKIP       TokenType = "SKIP"
+	DEFINE     TokenType = "DEFINE"
+	OUTPUT     TokenType = "OUTPUT"
+	DATA_GROUP TokenType = "DATA_GROUP"
+	MAKE       TokenType = "MAKE"
+	WITH       TokenType = "WITH"
+	AKA        TokenType = "AKA"
+	AND        TokenType = "AND"
+	OR         TokenType = "OR"
+	NOT        TokenType = "NOT"
+	TRUE       TokenType = "TRUE"
+	FALSE      TokenType = "FALSE"
+	NULL       TokenType = "NULL"
+	ATTEMPT    TokenType = "ATTEMPT"
+	HANDLE     TokenType = "HANDLE"
+	FAIL       TokenType = "FAIL"
+	USE        TokenType = "USE"
+)
+
+var keywords = map[string]TokenType{
+	"if": IF, "else": ELSE, "repeat": REPEAT, "for": FOR, "each": EACH, "in": IN,
+	"while": WHILE, "until": UNTIL, "forever": FOREVER, "stop": STOP, "skip": SKIP,
+	"define": DEFINE, "output": OUTPUT, "data_group": DATA_GROUP, "make": MAKE,
+	"with": WITH, "aka": AKA, "and": AND, "or": OR, "not": NOT,
+	"true": TRUE, "false": FALSE, "null": NULL,
+	"attempt": ATTEMPT, "handle": HANDLE, "fail": FAIL, "use": USE,
+}
+
+// IsKeyword says whether a token is a reserved keyword.
+func IsKeyword(t TokenType) bool {
+	return keywordTypes[t]
+}
+
+// keywordTypes is keywords the other way round, built once at startup.
+var keywordTypes = func() map[TokenType]bool {
+	types := map[TokenType]bool{}
+	for _, t := range keywords {
+		types[t] = true
+	}
+	return types
+}()

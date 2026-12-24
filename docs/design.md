@@ -116,11 +116,16 @@ message = "age = ${age}"          -- any expression inside ${ }
 | logic      | `and  or  not`                                                     |
 
 - Logic uses words because they read like pseudocode.
+- `and` / `or` only work out the right side when needed: `false and x` never
+  looks at `x`. Both sides must be `true` or `false`.
+- `x == 1 or 2` is an error (the `2` isn't true or false) with the hint
+  `write x == 1 or x == 2`.
 - `//` is free for division because comments use `--`.
 - `+` joins two strings. `"age " + 5` is an error with the hint
   `write "age ${5}"`. No silent conversions.
 - Precedence, tightest first: calls, `^`, leading `-`, `* / // %`, `+ -`,
-  comparisons. Parens group as usual.
+  comparisons, `not`, `and`, `or`. Parens group as usual. So
+  `not age > 18` is `not (age > 18)`, and `a or b and c` is `a or (b and c)`.
 - Comparisons can't be chained: `1 < x < 10` is an error that says to compare
   one pair at a time.
 - A line can continue after a binary operator (`total = a +` then `b` on the
@@ -185,6 +190,12 @@ if age > 18 {
     cmd_print "not yet"
 }
 ```
+
+- The condition must be `true` or `false`. `if x = 5` is an error that says to
+  use `==`.
+- `else` may also start the line after the `}`, and the `{` may go on the line
+  after the condition, so both common brace styles work.
+- A one-line block is fine: `if age < 10 { cmd_print "child" }`.
 
 ### repeat
 

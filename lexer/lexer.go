@@ -14,27 +14,19 @@ type Lexer struct {
 	line   int
 	column int
 
-	// How many ( are open. Inside parens a newline doesn't end the statement,
-	// so a call can be spread over several lines.
-	parenDepth int
-	// How many { are open, so we can tell which } ends a ${ }.
-	braceDepth int
-
-	// One entry per ${ that is still open. They can nest: "${"${x}"}".
-	interpolations []interpolation
+	// What is open right now, innermost last: '(' for parens, '{' for braces
+	// (blocks), '$' for a ${ inside a string. It decides two things:
+	//   - a newline is just space when the innermost thing is a '(' (so a
+	//     call can be spread over several lines), but it ends a statement
+	//     inside a { } block, even a block inside parens;
+	//   - a } closes either a block or a ${, whichever is innermost.
+	open []rune
 
 	// A token to hand out on the next call, before reading anything new. When
 	// a string has a mistake, the error goes out first and the string itself
 	// next, so the parser still sees a whole string and the rest of the line
 	// parses normally (no confusing follow-up errors).
 	pending *Token
-}
-
-// interpolation remembers the depths at the moment a ${ opened. The } that
-// brings braceDepth back to this value is the one that closes it.
-type interpolation struct {
-	braceDepth int
-	parenDepth int
 }
 
 func New(source string) *Lexer {
@@ -82,26 +74,21 @@ func (l *Lexer) NextToken() Token {
 	case ';':
 		return l.makeToken(SEMICOLON, ";", start)
 	case '(':
-		l.parenDepth++
+		l.open = append(l.open, '(')
 		return l.makeToken(LPAREN, "(", start)
 	case ')':
-		if l.parenDepth > 0 {
-			l.parenDepth--
-		}
+		l.close('(')
 		return l.makeToken(RPAREN, ")", start)
 	case '{':
-		l.braceDepth++
+		l.open = append(l.open, '{')
 		return l.makeToken(LBRACE, "{", start)
 	case '}':
-		if open := len(l.interpolations); open > 0 && l.interpolations[open-1].braceDepth == l.braceDepth {
+		if l.innermost() == '$' {
 			// This } ends a ${ }: carry on reading the string.
-			l.parenDepth = l.interpolations[open-1].parenDepth
-			l.interpolations = l.interpolations[:open-1]
+			l.close('$')
 			return l.stringPiece(start, STRING_END, STRING_MIDDLE)
 		}
-		if l.braceDepth > 0 {
-			l.braceDepth--
-		}
+		l.close('{')
 		return l.makeToken(RBRACE, "}", start)
 	case '+':
 		return l.makeToken(PLUS, "+", start)
@@ -149,7 +136,7 @@ func (l *Lexer) skipSpaces() {
 		case '\n':
 			// Inside parens a newline is just space, but never inside a ${ }:
 			// a string can't continue onto the next line.
-			if l.parenDepth == 0 || len(l.interpolations) > 0 {
+			if l.innermost() != '(' || l.inInterpolation() {
 				return
 			}
 			l.advance()
@@ -159,14 +146,40 @@ func (l *Lexer) skipSpaces() {
 	}
 }
 
+// innermost is what was opened last and not closed yet, or 0 if nothing is.
+func (l *Lexer) innermost() rune {
+	if len(l.open) == 0 {
+		return 0
+	}
+	return l.open[len(l.open)-1]
+}
+
+// close forgets the innermost open thing if it's the expected kind. A
+// mismatched ) or } is left for the parser to report.
+func (l *Lexer) close(kind rune) {
+	if l.innermost() == kind {
+		l.open = l.open[:len(l.open)-1]
+	}
+}
+
+func (l *Lexer) inInterpolation() bool {
+	for _, kind := range l.open {
+		if kind == '$' {
+			return true
+		}
+	}
+	return false
+}
+
 // abandonInterpolations is called at a newline. Any ${ still open there was
-// never closed (the parser reports it), so forget it and go back to the
-// depths from before the string.
+// never closed (the parser reports it), so forget it, and everything opened
+// inside it.
 func (l *Lexer) abandonInterpolations() {
-	if len(l.interpolations) > 0 {
-		l.braceDepth = l.interpolations[0].braceDepth
-		l.parenDepth = l.interpolations[0].parenDepth
-		l.interpolations = nil
+	for i, kind := range l.open {
+		if kind == '$' {
+			l.open = l.open[:i]
+			return
+		}
 	}
 }
 
@@ -191,7 +204,7 @@ func (l *Lexer) stringPiece(start Position, closed, interrupted TokenType) Token
 	for tokenType == "" {
 		if l.atEnd() || l.current() == '\n' {
 			message := `this text is missing its closing "`
-			if len(l.interpolations) > 0 && closed == STRING {
+			if l.inInterpolation() && closed == STRING {
 				// "age ${age": the last " started a new text inside the ${ }.
 				message += " (is a } missing before it?)"
 			}
@@ -209,8 +222,7 @@ func (l *Lexer) stringPiece(start Position, closed, interrupted TokenType) Token
 		case ch == '$' && l.peek() == '{':
 			l.advance()
 			l.advance()
-			l.interpolations = append(l.interpolations,
-				interpolation{braceDepth: l.braceDepth, parenDepth: l.parenDepth})
+			l.open = append(l.open, '$')
 			tokenType = interrupted
 		case ch == '\\':
 			escapeStart := l.position()
@@ -270,7 +282,11 @@ func (l *Lexer) identifier(start Position) Token {
 	for !l.atEnd() && (isLetter(l.current()) || isDigit(l.current())) {
 		l.advance()
 	}
-	return l.makeToken(IDENT, string(l.source[start.Offset:l.pos]), start)
+	word := string(l.source[start.Offset:l.pos])
+	if keyword, isKeyword := keywords[word]; isKeyword {
+		return l.makeToken(keyword, word, start)
+	}
+	return l.makeToken(IDENT, word, start)
 }
 
 // --- small helpers ---

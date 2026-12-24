@@ -1,0 +1,4 @@
+error on line 1:
+    cmd_print 1 and true
+              ^
+and needs true or false on both sides, but the left side is a number

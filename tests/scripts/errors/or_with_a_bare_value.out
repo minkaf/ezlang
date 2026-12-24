@@ -1,0 +1,5 @@
+error on line 2:
+    if x == 1 or 2 {
+                 ^
+or needs true or false on both sides, but the right side is a number
+hint: each side is its own comparison: write x == 1 or x == 2

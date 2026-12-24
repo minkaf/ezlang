@@ -168,7 +168,12 @@ type PrefixExpression struct {
 }
 
 func (e *PrefixExpression) expressionNode() {}
-func (e *PrefixExpression) String() string  { return "(" + e.Operator + e.Right.String() + ")" }
+func (e *PrefixExpression) String() string {
+	if e.Operator == "not" { // a word needs a space: (not x), but (-x)
+		return "(not " + e.Right.String() + ")"
+	}
+	return "(" + e.Operator + e.Right.String() + ")"
+}
 
 // InfixExpression is an operator between two values: `a + b`, `x < 10`.
 // String() adds parens, so `1 + 2 * 3` shows as `(1 + (2 * 3))` and tests
@@ -183,4 +188,61 @@ type InfixExpression struct {
 func (e *InfixExpression) expressionNode() {}
 func (e *InfixExpression) String() string {
 	return "(" + e.Left.String() + " " + e.Operator + " " + e.Right.String() + ")"
+}
+
+type BooleanLiteral struct {
+	Range
+	Value bool
+}
+
+func (e *BooleanLiteral) expressionNode() {}
+func (e *BooleanLiteral) String() string  { return strconv.FormatBool(e.Value) }
+
+type NullLiteral struct {
+	Range
+}
+
+func (e *NullLiteral) expressionNode() {}
+func (e *NullLiteral) String() string  { return "null" }
+
+// --- Blocks and control flow ---
+
+// Block is `{ ... }`: statements run in order. It doesn't make a new scope
+// (design.md §5).
+type Block struct {
+	Range
+	Statements []Statement
+}
+
+func (s *Block) statementNode() {}
+
+// String puts the whole block on one line, so parser tests stay short:
+// `{ a; b }`.
+func (s *Block) String() string {
+	if len(s.Statements) == 0 {
+		return "{ }"
+	}
+	var parts []string
+	for _, statement := range s.Statements {
+		parts = append(parts, statement.String())
+	}
+	return "{ " + strings.Join(parts, "; ") + " }"
+}
+
+// IfStatement is `if condition { ... } else ...`. Else is nil, a *Block, or
+// another *IfStatement for `else if`.
+type IfStatement struct {
+	Range
+	Condition Expression
+	Then      *Block
+	Else      Statement
+}
+
+func (s *IfStatement) statementNode() {}
+func (s *IfStatement) String() string {
+	text := "if " + s.Condition.String() + " " + s.Then.String()
+	if s.Else != nil {
+		text += " else " + s.Else.String()
+	}
+	return text
 }

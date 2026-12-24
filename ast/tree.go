@@ -29,6 +29,23 @@ func writeTree(b *strings.Builder, node Node, depth int) {
 	case *ExpressionStatement:
 		// Shown as just its expression: the extra level adds nothing to read.
 		writeTree(b, n.Expression, depth)
+	case *IfStatement:
+		fmt.Fprintf(b, "%sIf, line %d\n", indent, line)
+		writeTree(b, n.Condition, depth+1)
+		fmt.Fprintf(b, "%s  Then\n", indent)
+		writeTree(b, n.Then, depth+2)
+		if n.Else != nil {
+			fmt.Fprintf(b, "%s  Else\n", indent)
+			writeTree(b, n.Else, depth+2)
+		}
+	case *Block:
+		for _, s := range n.Statements {
+			writeTree(b, s, depth)
+		}
+	case *BooleanLiteral:
+		fmt.Fprintf(b, "%sBoolean %t\n", indent, n.Value)
+	case *NullLiteral:
+		fmt.Fprintf(b, "%sNull\n", indent)
 	case *AssignStatement:
 		fmt.Fprintf(b, "%sSet %s, line %d\n", indent, n.Name.Name, line)
 		writeTree(b, n.Value, depth+1)

@@ -16,9 +16,13 @@ import (
 )
 
 // Precedence: higher binds tighter (design.md §3). So in `1 + 2 * 3` the *
-// grabs the 2 first, and `-2 ^ 2` is -(2 ^ 2).
+// grabs the 2 first, and `-2 ^ 2` is -(2 ^ 2). `not` is below the comparisons, so
+// `not age > 18` is not (age > 18).
 const (
 	LOWEST  = iota
+	OR      // or
+	AND     // and
+	NOT     // not x
 	COMPARE // == != < > <= >=
 	SUM     // + -
 	PRODUCT // * / // %
@@ -33,6 +37,9 @@ type Parser struct {
 	next     lexer.Token
 	errors   []*report.Error
 	comments []lexer.Token
+
+	// How many { } blocks we're inside. At 0, a } doesn't end anything.
+	blockDepth int
 }
 
 // Parse is the usual way in: source text to a tree, plus any syntax errors.
@@ -52,10 +59,21 @@ func New(l *lexer.Lexer) *Parser {
 }
 
 func (p *Parser) ParseProgram() *ast.Program {
-	program := &ast.Program{}
+	program := &ast.Program{Statements: p.parseStatements()}
+	program.Comments = p.comments
+	return program
+}
 
-	for p.current.Type != lexer.EOF {
-		if p.atEndOfStatement() { // blank lines and stray semicolons
+// parseStatements parses statements until the end of the file, or until the
+// } that ends the block we're in. It's used for the whole program and for
+// every { } block.
+func (p *Parser) parseStatements() []ast.Statement {
+	var statements []ast.Statement
+	for {
+		switch {
+		case p.current.Type == lexer.EOF, p.atEndOfBlock():
+			return statements
+		case p.atEndOfStatement(): // blank lines and stray semicolons
 			p.advance()
 			continue
 		}
@@ -67,21 +85,35 @@ func (p *Parser) ParseProgram() *ast.Program {
 			p.skipToEndOfStatement()
 			continue
 		}
-		if !p.atEndOfStatement() {
+		if !p.atEndOfStatement() && !p.atEndOfBlock() {
 			p.failUnexpected("the end of the line")
 			p.skipToEndOfStatement()
 			continue
 		}
-		program.Statements = append(program.Statements, statement)
+		statements = append(statements, statement)
 	}
-
-	program.Comments = p.comments
-	return program
 }
 
 // --- Statements ---
 
 func (p *Parser) parseStatement() ast.Statement {
+	switch p.current.Type {
+	case lexer.IF:
+		return p.parseIf()
+	case lexer.ELSE:
+		p.fail(tokenRange(p.current), "this else doesn't belong to an if",
+			"else comes right after the } of an if: if ... { ... } else { ... }")
+		return nil
+	case lexer.RBRACE:
+		p.fail(tokenRange(p.current), "this } doesn't close anything", "remove it, or add the { it belongs to")
+		return nil
+	}
+	if lexer.IsKeyword(p.current.Type) && p.next.Type == lexer.ASSIGN {
+		p.fail(tokenRange(p.current),
+			fmt.Sprintf("'%s' is a keyword, so it can't be used as a variable name", p.current.Literal),
+			"pick another name")
+		return nil
+	}
 	if p.current.Type == lexer.IDENT && p.next.Type == lexer.ASSIGN {
 		return p.parseAssign()
 	}
@@ -110,6 +142,115 @@ func (p *Parser) parseAssign() ast.Statement {
 		Name:  name,
 		Value: value,
 	}
+}
+
+// parseIf parses `if condition { ... }`, with any number of `else if`s and
+// an optional `else { ... }`.
+func (p *Parser) parseIf() ast.Statement {
+	start := p.current.Start
+	p.advance() // the if
+
+	condition := p.parseExpression(LOWEST)
+	if condition == nil {
+		return nil
+	}
+	if !p.expectBlockAfter("if", condition) {
+		return nil
+	}
+	then := p.parseBlock()
+	if then == nil {
+		return nil
+	}
+	statement := &ast.IfStatement{
+		Range:     ast.Range{Start: start, End: then.End},
+		Condition: condition,
+		Then:      then,
+	}
+
+	// `else` may also start the next line (design.md §6).
+	if p.current.Type == lexer.NEWLINE && p.next.Type == lexer.ELSE {
+		p.advance()
+	}
+	if p.current.Type != lexer.ELSE {
+		return statement
+	}
+	p.advance() // the else
+
+	if p.current.Type == lexer.IF {
+		elseIf := p.parseIf()
+		if elseIf == nil {
+			return nil
+		}
+		statement.Else = elseIf
+		statement.End = elseIf.NodeRange().End
+		return statement
+	}
+
+	if p.current.Type == lexer.NEWLINE && p.next.Type == lexer.LBRACE {
+		p.advance()
+	}
+	if p.current.Type != lexer.LBRACE {
+		p.failUnexpected("'{' or 'if' after else")
+		return nil
+	}
+	elseBlock := p.parseBlock()
+	if elseBlock == nil {
+		return nil
+	}
+	statement.Else = elseBlock
+	statement.End = elseBlock.End
+	return statement
+}
+
+// expectBlockAfter checks that a { comes after a condition, like in
+// `if age > 18 {`. A { on the next line is fine too. When it's missing, it
+// explains the usual reasons.
+func (p *Parser) expectBlockAfter(keyword string, condition ast.Expression) bool {
+	if p.current.Type == lexer.NEWLINE && p.next.Type == lexer.LBRACE {
+		p.advance()
+	}
+	if p.current.Type == lexer.LBRACE {
+		return true
+	}
+
+	switch {
+	case p.current.Type == lexer.ASSIGN:
+		p.fail(tokenRange(p.current), "a single = stores a value, it doesn't compare",
+			fmt.Sprintf("to compare, use ==: %s %s == ...", keyword, condition))
+	case isName(condition) && startsExpression(p.current.Type):
+		// `if list_has numbers, 5 {`: a call without parens isn't allowed here.
+		name := condition.(*ast.Identifier).Name
+		p.fail(condition.NodeRange(), fmt.Sprintf("to use '%s' here, it needs parens", name),
+			fmt.Sprintf("write %s(...)", name))
+	default:
+		p.fail(tokenRange(p.current),
+			fmt.Sprintf("expected '{' after the %s condition, but found %s", keyword, describe(p.current)),
+			fmt.Sprintf("the code to run goes in a block: %s condition { ... }", keyword))
+	}
+	return false
+}
+
+// parseBlock parses `{ ... }`. current must be the {.
+func (p *Parser) parseBlock() *ast.Block {
+	openBrace := p.current
+	p.advance()
+
+	p.blockDepth++
+	statements := p.parseStatements()
+	p.blockDepth--
+
+	if p.current.Type != lexer.RBRACE {
+		p.fail(tokenRange(openBrace), "this { is never closed", "add a } where the block ends")
+		return nil
+	}
+	closeBrace := p.current
+	p.advance()
+	return &ast.Block{Range: ast.Range{Start: openBrace.Start, End: closeBrace.End}, Statements: statements}
+}
+
+func isName(expression ast.Expression) bool {
+	_, is := expression.(*ast.Identifier)
+	return is
 }
 
 // parseValueOrBareCall parses a value, where a call without parens is also
@@ -182,7 +323,7 @@ func (p *Parser) parseCallWithoutParens() *ast.CallExpression {
 			p.skipNewlines() // a call can continue on the next line after a comma
 			continue
 		}
-		if p.atEndOfStatement() {
+		if p.atEndOfStatement() || p.atEndOfBlock() {
 			break
 		}
 
@@ -241,9 +382,16 @@ func (p *Parser) parseInfix(left ast.Expression) ast.Expression {
 	}
 
 	if precedence == COMPARE && precedenceOf(p.current.Type) == COMPARE {
-		// `1 < x < 10` would compare true/false with 10. TODO(slice 3): once
-		// `and` exists, hint `1 < x and x < 10`.
-		p.fail(tokenRange(p.current), "can't compare twice in a row", "compare one pair of values at a time")
+		// `1 < x < 10` would compare true/false with 10. Read the rest, so
+		// the hint can show the whole fix: `1 < x and x < 10`.
+		second := p.current
+		p.advance()
+		hint := "compare one pair of values at a time, and join them with and"
+		if third := p.parseExpression(COMPARE); third != nil {
+			hint = fmt.Sprintf("write %s %s %s and %s %s %s",
+				left, operator.Literal, right, right, second.Literal, third)
+		}
+		p.fail(tokenRange(second), "can't compare twice in a row", hint)
 		return nil
 	}
 
@@ -269,15 +417,25 @@ func (p *Parser) parsePrefix() ast.Expression {
 	case lexer.IDENT:
 		p.advance()
 		return &ast.Identifier{Range: tokenRange(token), Name: token.Literal}
-	case lexer.MINUS:
+	case lexer.TRUE, lexer.FALSE:
 		p.advance()
-		right := p.parseExpression(PREFIX)
+		return &ast.BooleanLiteral{Range: tokenRange(token), Value: token.Type == lexer.TRUE}
+	case lexer.NULL:
+		p.advance()
+		return &ast.NullLiteral{Range: tokenRange(token)}
+	case lexer.MINUS, lexer.NOT:
+		p.advance()
+		precedence := PREFIX
+		if token.Type == lexer.NOT {
+			precedence = NOT
+		}
+		right := p.parseExpression(precedence)
 		if right == nil {
 			return nil
 		}
 		return &ast.PrefixExpression{
 			Range:    ast.Range{Start: token.Start, End: right.NodeRange().End},
-			Operator: "-",
+			Operator: token.Literal,
 			Right:    right,
 		}
 	case lexer.LPAREN:
@@ -426,6 +584,10 @@ func precedenceOf(t lexer.TokenType) int {
 		return SUM
 	case lexer.EQUAL, lexer.NOT_EQUAL, lexer.LESS, lexer.GREATER, lexer.LESS_EQUAL, lexer.GREATER_EQUAL:
 		return COMPARE
+	case lexer.AND:
+		return AND
+	case lexer.OR:
+		return OR
 	}
 	return LOWEST
 }
@@ -436,7 +598,7 @@ func precedenceOf(t lexer.TokenType) int {
 // call with parens.
 func startsExpression(t lexer.TokenType) bool {
 	switch t {
-	case lexer.NUMBER, lexer.STRING, lexer.STRING_START, lexer.IDENT:
+	case lexer.NUMBER, lexer.STRING, lexer.STRING_START, lexer.IDENT, lexer.TRUE, lexer.FALSE, lexer.NULL, lexer.NOT:
 		return true
 	}
 	return false
@@ -471,8 +633,32 @@ func (p *Parser) atEndOfStatement() bool {
 	return false
 }
 
+// atEndOfBlock says whether current is the } that ends the block we're in.
+func (p *Parser) atEndOfBlock() bool {
+	return p.current.Type == lexer.RBRACE && p.blockDepth > 0
+}
+
+// skipToEndOfStatement skips a broken statement, including any { } blocks
+// it has (a broken `if` skips its whole block). It stops at the end of the
+// line, or at the } that ends the block we're in.
 func (p *Parser) skipToEndOfStatement() {
-	for !p.atEndOfStatement() {
+	depth := 0 // blocks opened while skipping
+	for p.current.Type != lexer.EOF {
+		switch p.current.Type {
+		case lexer.NEWLINE, lexer.SEMICOLON:
+			if depth == 0 {
+				return
+			}
+		case lexer.LBRACE:
+			depth++
+		case lexer.RBRACE:
+			if depth == 0 && p.blockDepth > 0 {
+				return
+			}
+			if depth > 0 {
+				depth--
+			}
+		}
 		p.advance()
 	}
 }
@@ -514,6 +700,9 @@ func describe(token lexer.Token) string {
 		return "the number " + token.Literal
 	case lexer.IDENT:
 		return "the name '" + token.Literal + "'"
+	}
+	if lexer.IsKeyword(token.Type) {
+		return "the keyword '" + token.Literal + "'"
 	}
 	return "'" + token.Literal + "'"
 }

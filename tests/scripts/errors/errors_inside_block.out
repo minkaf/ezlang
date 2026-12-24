@@ -1,0 +1,9 @@
+error on line 2:
+        cmd_print 1 2
+                    ^
+expected ',' or the end of the line, but found the number 2
+
+error on line 5:
+    cmd_print 3 4
+                ^
+expected ',' or the end of the line, but found the number 4

@@ -1,0 +1,5 @@
+if true {
+    cmd_print 1 2
+    cmd_prnt "x"
+}
+cmd_print 3 4

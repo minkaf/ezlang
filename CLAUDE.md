@@ -165,3 +165,17 @@ Rules:
 One slice per commit, `make check` passing, with the slice marked done in
 `docs/progress.md`. End commit messages with the
 Co-Authored-By line for Claude.
+
+## Releases
+
+The repository is https://github.com/minkaf/ezlang (public, MIT). The test
+workflow (`.github/workflows/test.yml`) runs on Linux, Windows and macOS on
+every push. To make a release:
+
+1. Set `version` in `main.go` (e.g. `0.2.0`), commit, push, and wait for the
+   tests to pass on all three systems.
+2. `rm -rf runtimes && make runtimes`, then
+   `(cd runtimes && sha256sum ezlang-* > SHA256SUMS.txt)`.
+3. `gh release create v0.2.0 runtimes/ezlang-* runtimes/SHA256SUMS.txt
+   --title "ezlang 0.2.0" --notes-file notes.md`. Notes: plain text, no
+   emojis; what changed, and the download table from the last release.

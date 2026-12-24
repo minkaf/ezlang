@@ -171,9 +171,6 @@ func buildCommand(args []string, out, errOut io.Writer) int {
 		return 1
 	}
 	fmt.Fprintf(out, "built %s (for %s, %s)\n", name, userOSName(goos), goarch)
-	if goos == "darwin" {
-		fmt.Fprintf(out, "on a Mac with Apple Silicon, it may need signing again first: codesign -s - %s\n", name)
-	}
 	return 0
 }
 

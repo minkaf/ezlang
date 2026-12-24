@@ -53,8 +53,9 @@ ezlang build game.ez --for mac --arch arm64 -o my_game
   because ezlang has no cgo: Go builds for any OS from any OS).
 - The script is checked first: a program with syntax errors isn't built.
 - A built program shows no warnings (they're for the writer, not the user).
-- On Apple Silicon Macs, a built program may need signing again before it
-  runs: `codesign -s - game`.
+- Built programs are tested on Linux, Windows and macOS (Apple Silicon) by the
+  GitHub Actions workflow. If macOS ever refuses to run one, signing it again
+  fixes that: `codesign -s - game`.
 
 ---
 

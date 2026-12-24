@@ -98,6 +98,6 @@ into design.md; overturn any of them by editing design.md and saying so.
 
 ## Notes
 
-- `ezlang build` for Windows and macOS is untested (only the file formats were
-  checked). Plan: run the tests, and a built program, on GitHub Actions'
-  Windows and macOS machines. On macOS, check whether `codesign -s -` is needed.
+- `ezlang build` works on Windows and macOS (Apple Silicon): the GitHub
+  Actions workflow builds and runs a program on each. Not tested yet: a Mac
+  program built on Linux and then run on a Mac.

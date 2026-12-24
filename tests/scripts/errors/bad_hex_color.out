@@ -1,0 +1,4 @@
+error on line 1:
+    cmd_print "hi", color = "#12"
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cmd_print: "#12" isn't a hex color; hex colors look like #ff8800

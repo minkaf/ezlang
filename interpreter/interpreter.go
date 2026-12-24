@@ -2,6 +2,7 @@
 package interpreter
 
 import (
+	"bufio"
 	"fmt"
 	"io"
 	"math/rand/v2"
@@ -39,6 +40,21 @@ type Interpreter struct {
 	// For math_random. Each interpreter has its own, so there's no global state.
 	random *rand.Rand
 
+	// The terminal, set up by main (design.md §10). Input is where cmd_ask
+	// reads from (nil: there's none). Terminal says the output is a real
+	// terminal, so colors and cursor control work; TrueColor that it shows
+	// 24-bit color; NoColor that the user asked for no colors (NO_COLOR).
+	// TerminalSize gives its width and height.
+	Input        io.Reader
+	Terminal     bool
+	TrueColor    bool
+	NoColor      bool
+	TerminalSize func() (width, height int, ok bool)
+
+	inputReader  *bufio.Reader // reads Input line by line
+	cursorHidden bool          // so RestoreTerminal can show it again
+	sizeGroup    *DataGroup    // the data group of what cmd_size gives
+
 	// Trace, when set, gets a line for each statement before it runs, and one
 	// for each variable that changes (--trace).
 	Trace io.Writer
@@ -51,7 +67,8 @@ func New(out io.Writer) *Interpreter {
 		builtins:     map[string]*Builtin{},
 		variables:    NewEnvironment(),
 		random:       rand.New(rand.NewPCG(uint64(time.Now().UnixNano()), 0)),
-		problemGroup: newProblemGroup(),
+		problemGroup: builtinGroup("Problem", "message", "line", "function"),
+		sizeGroup:    builtinGroup("Size", "width", "height"),
 	}
 	for _, family := range [][]*Builtin{
 		cmdBuiltins(), listBuiltins(), dictBuiltins(), stackBuiltins(), mathBuiltins(), stringBuiltins(), generalBuiltins(),

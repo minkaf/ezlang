@@ -313,3 +313,14 @@ func showItems(owner Value, items []Value, open map[Value]bool) string {
 	}
 	return "[" + strings.Join(parts, ", ") + "]"
 }
+
+// builtinGroup makes a data group for values that builtins give back, like
+// the Problem of a handle block or the Size from cmd_size. ezlang code can
+// read their fields, but can't make them with make.
+func builtinGroup(name string, fields ...string) *DataGroup {
+	group := &DataGroup{Name: name}
+	for _, field := range fields {
+		group.Fields = append(group.Fields, Param{Name: field})
+	}
+	return group
+}

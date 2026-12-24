@@ -1,0 +1,4 @@
+name = cmd_ask("What's your name?")
+cmd_print "Hello ${name}!"
+age = cmd_ask_number("How old are you?")
+cmd_print "Next year you'll be ${age + 1}"

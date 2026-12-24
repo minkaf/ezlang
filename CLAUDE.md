@@ -62,6 +62,7 @@ _Writing An Interpreter In Go_ (Thorsten Ball), so the book can explain the code
 
 ```
 main.go                 CLI: run a file, debug flags, or start the REPL
+terminal*.go            terminal set-up: what it can do, Ctrl+C, Windows colors
 lexer/                  tokens; every token carries line and column
 ast/                    node types; every node has String() with explicit parens
 parser/                 Pratt parser; collects many errors, doesn't stop at the first
@@ -89,6 +90,7 @@ interpreter/
   failures.go           can_fail, fail, attempt (else / handle), problem values
   suggest.go            "did you mean ...?" (closest name)
   builtin_<family>.go   one file per prefix family (cmd, list, dict, stack, ...)
+  color.go              color names and hex for cmd_print, 24-bit or the 16 basic colors
   builtin_general.go    builtins without a family (copy_of)
   builtin_stack.go      stack_ and queue_ (two small families, one file)
   help.go
@@ -115,6 +117,7 @@ docs/your_turn.md       small tasks for the user
    `make update` and reading the new `.out` to check it. Scripts whose first
    line is `-- your_turn: skip` are skipped.
 3. Every builtin's help example runs as a test.
+   A `name.in` file next to a script test is its typed input (for `cmd_ask`).
 
 ## Checklist: adding a builtin
 

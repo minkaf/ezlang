@@ -1,0 +1,5 @@
+Name? 
+error on line 1:
+    name = cmd_ask("Name?")
+           ^^^^^^^^^^^^^^^^
+cmd_ask: the input ended, so there's nothing more to read

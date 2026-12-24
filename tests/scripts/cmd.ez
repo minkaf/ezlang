@@ -1,0 +1,12 @@
+-- not a real terminal here, so styles are left out and clearing does nothing
+cmd_print "warning", color = "orange", bold = true
+cmd_print "note", color = "#3a7", background = "black", underline = true
+cmd_print_rainbow "rainbow text"
+cmd_clear()
+cmd_hide_cursor()
+cmd_move_cursor x = 0, y = 0
+cmd_show_cursor()
+cmd_beep()
+cmd_wait 0.01
+size = cmd_size()
+cmd_print "${size.width} by ${size.height}"

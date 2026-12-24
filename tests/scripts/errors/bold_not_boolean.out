@@ -1,0 +1,4 @@
+error on line 1:
+    cmd_print "hi", bold = "yes"
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cmd_print needs true or false for bold, but got a string

@@ -20,6 +20,8 @@ import (
 	"ezlang/lexer"
 	"ezlang/parser"
 	"ezlang/report"
+
+	"golang.org/x/term"
 )
 
 func main() {
@@ -64,16 +66,30 @@ func run(args []string, out, errOut io.Writer) int {
 		return printTree(source, out, errOut)
 	}
 
-	var traceOut io.Writer
+	options := runOptions{showWarnings: !*noWarnings, input: os.Stdin}
 	if *trace {
-		traceOut = errOut
+		options.trace = errOut
 	}
-	return runSource(source, out, errOut, traceOut, !*noWarnings)
+	// Colors and cursor control only when the output really is a terminal
+	// (not a file), so a file gets just the text.
+	if file, isFile := out.(*os.File); isFile && term.IsTerminal(int(file.Fd())) {
+		enableTerminalColors(file)
+		options.terminal = file
+	}
+	return runSource(source, out, errOut, options)
 }
 
-// runSource parses, checks and runs a whole script. traceOut may be nil (no
-// tracing).
-func runSource(source string, out, errOut, traceOut io.Writer, showWarnings bool) (exitCode int) {
+// runOptions are the settings of one run. The zero value is a plain run:
+// no tracing, no warnings, no input, not a terminal.
+type runOptions struct {
+	trace        io.Writer // where --trace goes (nil: no tracing)
+	showWarnings bool
+	input        io.Reader // what cmd_ask reads (nil: nothing)
+	terminal     *os.File  // the terminal the output goes to (nil: not a terminal)
+}
+
+// runSource parses, checks and runs a whole script.
+func runSource(source string, out, errOut io.Writer, options runOptions) (exitCode int) {
 	// A Go panic means a bug in ezlang itself. Say so clearly, so nobody
 	// spends time looking for a mistake in their script.
 	defer func() {
@@ -96,12 +112,15 @@ func runSource(source string, out, errOut, traceOut io.Writer, showWarnings bool
 	}
 
 	in := interpreter.New(out)
-	if traceOut != nil {
-		in.Trace = traceOut
+	in.Trace = options.trace
+	in.Input = options.input
+	if options.terminal != nil {
+		setUpTerminal(in, options.terminal)
+		defer in.RestoreTerminal()
 	}
 
 	problems, warnings := check.Program(program, in.CanFailBuiltins())
-	if showWarnings && len(warnings) > 0 {
+	if options.showWarnings && len(warnings) > 0 {
 		printErrors(source, warnings, errOut)
 		fmt.Fprintln(errOut)
 	}

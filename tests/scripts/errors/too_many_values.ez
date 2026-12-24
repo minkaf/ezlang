@@ -1,1 +1,1 @@
-cmd_print "a", "b"
+cmd_print list_size([1], [2])

@@ -1,0 +1,4 @@
+error on line 1:
+    cmd_wait(-1)
+    ^^^^^^^^^^^^
+cmd_wait can't wait a negative time (-1 seconds)

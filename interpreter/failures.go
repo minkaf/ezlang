@@ -138,12 +138,3 @@ func unhandled(err *report.Error) *report.Error {
 	err.Failure = false
 	return err
 }
-
-// newProblemGroup is the data group of the `problem` in a handle block.
-func newProblemGroup() *DataGroup {
-	return &DataGroup{Name: "Problem", Fields: []Param{
-		{Name: "message", Doc: "what went wrong"},
-		{Name: "line", Doc: "the line where it failed"},
-		{Name: "function", Doc: "the function that failed"},
-	}}
-}

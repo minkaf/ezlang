@@ -531,6 +531,20 @@ programs is the `program_` family (`program_run "git status"`).
 - Colors: names (`"red"`) or hex (`"#ff8800"`). Hex uses 24-bit color, with a
   fallback for terminals that only support basic colors.
 - On Windows, enable virtual terminal mode at startup so ANSI works in real `cmd.exe`.
+- Color names: black, white, gray (grey), red, green, blue, yellow, orange,
+  purple, magenta, pink, cyan, brown. Hex can be short: `#f80`. 24-bit color is
+  used when the terminal says it supports it (`COLORTERM`); otherwise the nearest
+  of the 16 basic colors. `NO_COLOR` turns colors off.
+- When the output isn't a real terminal (a file, a pipe), there are no colors,
+  and clearing, cursor moves and beeps do nothing, so the file gets just the text.
+- `cmd_move_cursor` counts from 0, like list positions: `x = 0, y = 0` is the
+  top left. `cmd_size()` gives `Size { width, height }` (80 by 24 when it's not
+  a terminal).
+- `cmd_ask` adds a space after the question. When the input has ended (a file
+  ran out, or Ctrl+D), it's an error, not a failure, so asking doesn't need
+  `attempt`. `cmd_ask_number` asks again until a number is typed.
+- When the program ends (also by an error or Ctrl+C), a hidden cursor is shown
+  again and colors are reset.
 - Later (v2): `cmd_read_key` for real-time terminal games (raw input differs per OS).
 
 ### math_ and string_ (v1)

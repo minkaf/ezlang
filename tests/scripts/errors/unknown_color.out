@@ -1,0 +1,4 @@
+error on line 1:
+    cmd_print "hi", color = "rde"
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cmd_print doesn't know the color "rde" (did you mean "red"?)

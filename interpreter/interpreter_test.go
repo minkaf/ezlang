@@ -3,6 +3,7 @@ package interpreter
 import (
 	"bytes"
 	"math"
+	"strings"
 	"testing"
 
 	"ezlang/parser"
@@ -26,7 +27,9 @@ func TestBuiltinExamplesRun(t *testing.T) {
 			if len(errors) > 0 {
 				t.Fatalf("example doesn't parse: %s", errors[0].Message)
 			}
-			if err := New(&bytes.Buffer{}).Run(program); err != nil {
+			in := New(&bytes.Buffer{})
+			in.Input = strings.NewReader("42\n") // for the examples of cmd_ask
+			if err := in.Run(program); err != nil {
 				t.Fatalf("example fails: %s", err.Message)
 			}
 		})

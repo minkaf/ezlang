@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"flag"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -20,7 +21,8 @@ const yourTurnMarker = "-- your_turn: skip"
 // prints (output and errors together) with the .out file next to it.
 //
 // To add a test: write name.ez, run `make update` to create name.out, then
-// read name.out to check it's really what you expect.
+// read name.out to check it's really what you expect. A name.in file gives
+// the script input to read, as if typed.
 func TestScripts(t *testing.T) {
 	var scripts []string
 	err := filepath.WalkDir("tests/scripts", func(path string, entry fs.DirEntry, err error) error {
@@ -47,8 +49,14 @@ func TestScripts(t *testing.T) {
 				t.Skip("your turn task, not done yet (see docs/your_turn.md)")
 			}
 
+			// name.in next to the script is what's "typed" while it runs (cmd_ask).
+			var input io.Reader
+			if typed, err := os.ReadFile(strings.TrimSuffix(script, ".ez") + ".in"); err == nil {
+				input = bytes.NewReader(typed)
+			}
+
 			var output bytes.Buffer
-			runSource(string(source), &output, &output, nil, true)
+			runSource(string(source), &output, &output, runOptions{showWarnings: true, input: input})
 
 			expectedFile := strings.TrimSuffix(script, ".ez") + ".out"
 			if *update {
@@ -73,7 +81,7 @@ func TestScripts(t *testing.T) {
 func TestInternalErrorsAreReportedAsEzlangBugs(t *testing.T) {
 	var output bytes.Buffer
 	// A nil writer makes cmd_print panic inside Go, standing in for a real bug.
-	code := runSource(`cmd_print "x"`, nil, &output, nil, true)
+	code := runSource(`cmd_print "x"`, nil, &output, runOptions{})
 	if code != 1 || !strings.Contains(output.String(), "this is a bug in ezlang, not your code") {
 		t.Errorf("got exit code %d and output:\n%s", code, output.String())
 	}
@@ -81,7 +89,7 @@ func TestInternalErrorsAreReportedAsEzlangBugs(t *testing.T) {
 
 func TestNoWarnings(t *testing.T) {
 	var output bytes.Buffer
-	runSource("unused = 1\ncmd_print \"ok\"", &output, &output, nil, false)
+	runSource("unused = 1\ncmd_print \"ok\"", &output, &output, runOptions{})
 	if output.String() != "ok\n" {
 		t.Errorf("with warnings off, want only the output, got:\n%s", output.String())
 	}

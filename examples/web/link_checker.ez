@@ -1,0 +1,29 @@
+-- Checks a list of links: which ones work, which are broken.
+--     ezlang examples/web/link_checker.ez
+--     ezlang examples/web/link_checker.ez links.txt    one link per line
+links = [
+    "https://example.com",
+    "https://github.com/minkaf/ezlang",
+    "https://example.com/this-page-does-not-exist",
+    "https://no-such-place.invalid",
+]
+if list_size(program_args()) > 0 {
+    lines = attempt file_lines(program_args()[0])
+    links = keep each line in lines where string_trim(line) != ""
+}
+
+working = 0
+repeat for each link in links {
+    answer = attempt web_request(link) then {
+        if answer.status < 400 {
+            cmd_print "  ok   ${answer.status}  ${link}", color = "green"
+            working = working + 1
+        } else {
+            cmd_print "  bad  ${answer.status}  ${link}", color = "yellow"
+        }
+    } handle problem {
+        cmd_print "  none      ${link}  (${problem.message})", color = "red"
+    }
+}
+cmd_print ""
+cmd_print "${working} of ${list_size(links)} links work."

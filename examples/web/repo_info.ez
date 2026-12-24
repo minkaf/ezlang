@@ -1,0 +1,42 @@
+-- Shows a GitHub repository's details, read from GitHub's JSON API.
+--     ezlang examples/web/repo_info.ez                 about minkaf/ezlang
+--     ezlang examples/web/repo_info.ez golang/go       about another one
+repo = "minkaf/ezlang"
+if list_size(program_args()) > 0 {
+    repo = program_args()[0]
+}
+
+headers = {"Accept": "application/vnd.github+json"}
+answer = attempt web_request("https://api.github.com/repos/${repo}", headers = headers) handle problem {
+    cmd_print "Couldn't ask GitHub: ${problem.message}", color = "red"
+    answer = null
+}
+
+if answer != null and answer.status == 404 {
+    cmd_print "There's no repository called ${repo}.", color = "yellow"
+} else if answer != null and answer.status != 200 {
+    cmd_print "GitHub answered ${answer.status}.", color = "yellow"
+} else if answer != null {
+    info = attempt json_read(answer.body)
+    cmd_print info["full_name"], bold = true
+    description = info["description"]
+    if description != null {
+        cmd_print description
+    }
+    cmd_print ""
+    language = info["language"]
+    if language == null {
+        language = "(none)"
+    }
+    rows = [
+        ["Stars", info["stargazers_count"]],
+        ["Forks", info["forks_count"]],
+        ["Open issues", info["open_issues_count"]],
+        ["Language", language],
+        ["Last push", string_slice(info["pushed_at"], from = 0, to = 9)],
+    ]
+    repeat for each row in rows {
+        cmd_print "${string_repeat(" ", 12 - string_size(row[0]))}${row[0]}  ", color = "gray", new_line = false
+        cmd_print row[1]
+    }
+}

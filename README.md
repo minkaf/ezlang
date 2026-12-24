@@ -105,7 +105,8 @@ It also works in Vim (only `:EzlangFmt` and the settings need Neovim).
 - [examples/](examples/): small complete programs (fizzbuzz, a guessing game,
   a maze solver, a word counter, ...). `examples/shapes.ez`
   shows how to split code over files with `use`, and
-  `examples/web/notes.ez` is a small web app
+  `examples/web/` has a small web app (`notes.ez`), a link checker and a GitHub
+  repository viewer
 - [docs/design.md](docs/design.md): the whole language, every decision with
   its reason
 - [docs/progress.md](docs/progress.md): what's done and what comes next

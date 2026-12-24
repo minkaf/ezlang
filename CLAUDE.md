@@ -77,7 +77,9 @@ interpreter/
   help.go
 tests/scripts/          .ez programs with expected output (the main test suite)
 examples/               small demo programs
-docs/design.md          the language spec
+docs/design.md          the language spec (what the language is; no progress tracking)
+docs/progress.md        which slices are done, what's next, the rough plan after v1
+docs/your_turn.md       small tasks for the user
 ```
 
 - Builtins live inside `interpreter/` on purpose: a separate package would need
@@ -134,5 +136,6 @@ Rules:
 
 ## Commits
 
-One slice per commit, `make check` passing. End commit messages with the
+One slice per commit, `make check` passing, with the slice marked done in
+`docs/progress.md`. End commit messages with the
 Co-Authored-By line for Claude.

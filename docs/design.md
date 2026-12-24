@@ -3,7 +3,8 @@
 The language spec. Every decision lives here with a short reason.
 Change this file first, then the code.
 
-Status: **v1 draft**, nothing implemented yet.
+This file says what the language **is**, not how far the code has got.
+What's built and what comes next lives in `docs/progress.md`.
 
 ---
 
@@ -517,26 +518,12 @@ way, rule 1 holds on every call, not only when something fails.
 
 ---
 
-## 14. v1 scope and build order
+## 14. v1 scope
 
-Each slice works end to end before the next starts.
+In v1: everything in §3–§12, the v1 prefix families in §10, `help`, and the REPL.
 
-1. numbers, strings, `cmd_print`, comments
-2. variables, arithmetic, comparisons, `${}` interpolation, error format
-3. `if` / `else if` / `else`, booleans, `null`
-4. `repeat` (all forms), `stop` / `skip`
-5. `define` / `output`, arrow form, calls with and without parens
-6. named arguments, `aka`, `@alias`, `with`
-7. lists and dictionaries
-8. `data_group` and `make ... with`
-9. stacks and queues
-10. `keep` / `transform` / `sort` / `find` / `max of` / `min of` / `sum of`
-11. error handling: `can_fail`, `fail`, `attempt`, `handle`, `attempt ... else`
-12. the full `cmd_` ANSI family, `cmd_ask`
-13. `help` and the REPL
-
-Later: `file_`, `window_` (graphics), `cmd_read_key`, imports (`use`),
-multi-line strings.
+Not in v1: `file_`, `program_`, `window_` (graphics), `cmd_read_key`, imports
+(`use`), multi-line strings.
 
 ---
 
@@ -574,18 +561,7 @@ ezlang is the friendly layer; the heavy lifting comes from existing Go libraries
 5. **One binary for everything:** `ezlang run`, `ezlang build`, `ezlang fmt`,
    `ezlang lsp` (like Go and Deno). Tools reuse the real parser.
 
-### Rough order after v1
-
-Each step should be something actually useful that week.
-
-1. `ezlang build` (standalone executables)
-2. `file_` and `program_`
-3. `ezlang fmt`
-4. modules (`use`)
-5. `web_`
-6. editor support (highlighting, LSP)
-7. GUI (`window_`); library choice must respect "no cgo" where possible
-8. everything else
+The GUI library choice must respect "no cgo" where possible.
 
 ### Ideas not decided yet
 

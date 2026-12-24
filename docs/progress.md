@@ -13,13 +13,13 @@ its tests.
 | 1   | numbers, strings, `cmd_print`, comments                                                     | done   |
 | 2   | variables, arithmetic, comparisons, `${}` interpolation, error format                       | done   |
 | 3   | `if` / `else if` / `else`, booleans, `null`                                                 | done   |
-| 4   | `repeat` (all forms), `stop` / `skip`                                                       | next   |
-| 5   | `define` / `output`, arrow form, calls with and without parens, the unused-variable warning |        |
-| 6   | named arguments, `aka`, `@alias`, `with`                                                    |        |
-| 7   | lists and dictionaries                                                                      |        |
-| 8   | `data_group` and `make ... with`                                                            |        |
-| 9   | stacks and queues                                                                           |        |
-| 10  | `keep` / `transform` / `sort` / `find` / `max of` / `min of` / `sum of`                     |        |
+| 4   | `repeat` (all forms), `stop` / `skip`                                                       | done   |
+| 5   | `define` / `output`, arrow form, calls with and without parens, the unused-variable warning | done   |
+| 6   | named arguments, `aka`, `@alias`, `with`                                                    | done   |
+| 7   | lists and dictionaries                                                                      | done   |
+| 8   | `data_group` and `make ... with`                                                            | done   |
+| 9   | stacks and queues                                                                           | done   |
+| 10  | `keep` / `transform` / `sort` / `find` / `max of` / `min of` / `sum of`                     | next   |
 | 11  | error handling: `can_fail`, `fail`, `attempt`, `handle`, `attempt ... else`                 |        |
 | 12  | the full `cmd_` ANSI family, `cmd_ask`                                                      |        |
 | 13  | `help` and the REPL                                                                         |        |

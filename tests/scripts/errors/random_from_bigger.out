@@ -1,0 +1,4 @@
+error on line 1:
+    cmd_print math_random(6, 1)
+              ^^^^^^^^^^^^^^^^^
+math_random: from (6) is bigger than to (1)

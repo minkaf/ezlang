@@ -1,0 +1,4 @@
+error on line 1:
+    cmd_print math_sqrt(-4)
+              ^^^^^^^^^^^^^
+math_sqrt: a negative number (-4) has no square root

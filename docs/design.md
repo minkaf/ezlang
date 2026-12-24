@@ -502,6 +502,18 @@ programs is the `program_` family (`program_run "git status"`).
 - On Windows, enable virtual terminal mode at startup so ANSI works in real `cmd.exe`.
 - Later (v2): `cmd_read_key` for real-time terminal games (raw input differs per OS).
 
+### math_ and string_ (v1)
+
+- `math_abs`, `math_round` (halves away from zero), `math_floor`, `math_ceil`,
+  `math_sqrt`, `math_max a, b`, `math_min a, b`, `math_random(from, to)` (a whole
+  number, both ends included, like a dice).
+- `string_size`, `string_upper`, `string_lower`, `string_trim`,
+  `string_is_number`, `string_has`, `string_starts_with`, `string_ends_with`,
+  `string_position_of` (or `null`), `string_split(text, at)` (no `at`: at
+  spaces), `string_replace(text, find, replace_with)`, `string_repeat`,
+  `string_slice(text, from, to)` (both included). Text never changes in place:
+  these give new text.
+
 ### Other builtins
 
 - `copy_of value` makes an independent copy.

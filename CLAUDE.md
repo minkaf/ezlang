@@ -84,6 +84,7 @@ interpreter/
   data.go               lists and dictionaries in code: [1, 2], {"a": 1}, x[i], x[i] = v
   suggest.go            "did you mean ...?" (closest name)
   builtin_<family>.go   one file per prefix family (cmd, list, dict, stack, ...)
+  builtin_general.go    builtins without a family (copy_of)
   help.go
 tests/scripts/          .ez programs with expected output (the main test suite)
 examples/               small demo programs

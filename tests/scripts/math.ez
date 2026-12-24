@@ -1,0 +1,19 @@
+cmd_print math_abs(-5)
+cmd_print math_abs(2.5)
+cmd_print math_round(2.5)
+cmd_print math_round(-2.5)
+cmd_print math_round(7)
+cmd_print math_floor(-2.5)
+cmd_print math_ceil(2.1)
+cmd_print math_sqrt(16)
+cmd_print math_max(3, 7)
+cmd_print math_min(3, 7.5)
+
+-- random: check it stays in range, many times
+ok = true
+repeat 1000 times {
+    dice = math_random(1, 6)
+    if dice < 1 or dice > 6 { ok = false }
+}
+cmd_print "dice in range: ${ok}"
+cmd_print math_random(4, 4)

@@ -1,0 +1,4 @@
+error on line 1:
+    cmd_print string_upper(5)
+              ^^^^^^^^^^^^^^^
+string_upper needs text for text, but got a number

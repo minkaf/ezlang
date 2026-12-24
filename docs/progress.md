@@ -70,6 +70,8 @@ into design.md; overturn any of them by editing design.md and saying so.
 - No negative positions; dictionaries keep insertion order; keys are text,
   numbers or true/false; `copy_of` is deep; `+` joins lists; `list_slice` includes
   both ends; for each goes through a snapshot. design.md §8.
+- The math_ and string_ basics, with the names in design.md §10 (`math_round`
+  rounds halves away from zero; `string_split` without `at` cuts at spaces).
 
 ## Notes
 

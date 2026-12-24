@@ -1,0 +1,1 @@
+cmd_print math_random(6, 1)

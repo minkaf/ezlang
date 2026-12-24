@@ -91,3 +91,10 @@ func asWhole(builtin, param string, value Value) (int64, error) {
 	}
 	return 0, fmt.Errorf("%s needs a whole number for %s, but got %s", builtin, param, describeValue(value))
 }
+
+func asNumber(builtin, param string, value Value) (Number, error) {
+	if number, isNumber := value.(Number); isNumber {
+		return number, nil
+	}
+	return Number{}, wrongType(builtin, param, "a number", value)
+}

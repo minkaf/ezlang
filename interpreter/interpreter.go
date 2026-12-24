@@ -4,7 +4,9 @@ package interpreter
 import (
 	"fmt"
 	"io"
+	"math/rand/v2"
 	"strings"
+	"time"
 
 	"ezlang/ast"
 	"ezlang/report"
@@ -25,6 +27,9 @@ type Interpreter struct {
 	// The value of the `output` that is ending the current function.
 	outputValue Value
 
+	// For math_random. Each interpreter has its own, so there's no global state.
+	random *rand.Rand
+
 	// Trace, when set, gets a line for each statement before it runs, and one
 	// for each variable that changes (--trace).
 	Trace io.Writer
@@ -32,8 +37,15 @@ type Interpreter struct {
 
 // New makes an interpreter that writes program output to out.
 func New(out io.Writer) *Interpreter {
-	in := &Interpreter{out: out, builtins: map[string]*Builtin{}, variables: NewEnvironment()}
-	for _, family := range [][]*Builtin{cmdBuiltins(), listBuiltins(), dictBuiltins(), generalBuiltins()} {
+	in := &Interpreter{
+		out:       out,
+		builtins:  map[string]*Builtin{},
+		variables: NewEnvironment(),
+		random:    rand.New(rand.NewPCG(uint64(time.Now().UnixNano()), 0)),
+	}
+	for _, family := range [][]*Builtin{
+		cmdBuiltins(), listBuiltins(), dictBuiltins(), mathBuiltins(), stringBuiltins(), generalBuiltins(),
+	} {
 		for _, b := range family {
 			in.Register(b)
 		}

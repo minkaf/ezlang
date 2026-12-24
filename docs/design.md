@@ -691,6 +691,17 @@ text = json_write({"name": "Ana"}, pretty = true)
 - `web_post` sends a dictionary or list as JSON, and text as it is.
 - `headers` (a dictionary) can be given to all of them. Requests give up after
   30 seconds. They say they're from `ezlang/0.1.0` (the version).
+- A small web server: `web_serve 8080, answer` calls `answer(request)` for every
+  request (`request.method`, `.path`, `.query` (a dictionary), `.body`,
+  `.headers`). What it gives back is the answer: text (sent as a web page if it
+  starts with `<`, else as plain text), a dictionary or list (sent as JSON), or
+  `web_response(body, status = 404)` for a status of your choice. Each request
+  is shown in the terminal (`GET /hello -> 200`); Ctrl+C stops the server.
+- The server handles one request at a time: requests arrive in parallel, but
+  ezlang runs the handler for one after another (ezlang has no concurrency yet,
+  design.md §15). Fine for prototypes and learning. A mistake in the handler
+  answers that request with 500 and shows the error; the server keeps going.
+  `web_serve` fails if the port is in use.
 - `json_read` keeps the order of the keys as in the text, and whole numbers
   stay whole. Text that isn't JSON is a failure (it often comes from outside).
 - `json_write` writes numbers, text, true/false, null, lists, dictionaries and

@@ -83,6 +83,11 @@ type Interpreter struct {
 	UserAgent     string
 	webClient     *http.Client
 	responseGroup *DataGroup
+	requestGroup  *DataGroup // what a web_serve handler gets
+
+	// ShowError shows an error that doesn't stop the program: a mistake while
+	// a web server answers a request. main sets it up to show the code.
+	ShowError func(*report.Error)
 
 	// Trace, when set, gets a line for each statement before it runs, and one
 	// for each variable that changes (--trace).
@@ -99,6 +104,7 @@ func New(out io.Writer) *Interpreter {
 		problemGroup:  builtinGroup("Problem", "message", "line", "function"),
 		sizeGroup:     builtinGroup("Size", "width", "height"),
 		responseGroup: builtinGroup("Response", "status", "body", "headers"),
+		requestGroup:  builtinGroup("Request", "method", "path", "query", "body", "headers"),
 		UserAgent:     "ezlang",
 		ReadModule:    readModuleFile,
 		Sources:       map[string]string{},
@@ -107,7 +113,7 @@ func New(out io.Writer) *Interpreter {
 	}
 	for _, family := range [][]*Builtin{
 		cmdBuiltins(), listBuiltins(), dictBuiltins(), stackBuiltins(), mathBuiltins(), stringBuiltins(),
-		fileBuiltins(), programBuiltins(), webBuiltins(), jsonBuiltins(), generalBuiltins(),
+		fileBuiltins(), programBuiltins(), webBuiltins(), webServerBuiltins(), jsonBuiltins(), generalBuiltins(),
 	} {
 		for _, b := range family {
 			in.Register(b)

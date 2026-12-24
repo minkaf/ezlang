@@ -95,7 +95,11 @@ func (in *Interpreter) call(call *ast.CallExpression) (Value, *report.Error) {
 // parameter (from matchArguments), nil where the default must be worked out.
 func (in *Interpreter) callFunction(function *Function, matched []Value, call *ast.CallExpression) (Value, *report.Error) {
 	if in.callDepth >= maxCallDepth {
-		return nil, errorAt(call, fmt.Sprintf("'%s' called itself too many times (%d calls deep)", function.Name, maxCallDepth),
+		var where ast.Node = function.Define
+		if call != nil {
+			where = call
+		}
+		return nil, errorAt(where, fmt.Sprintf("'%s' called itself too many times (%d calls deep)", function.Name, maxCallDepth),
 			"is a stopping condition missing? A function that calls itself needs an if that stops it")
 	}
 
@@ -162,7 +166,10 @@ func (in *Interpreter) callFunction(function *Function, matched []Value, call *a
 func (in *Interpreter) inside(err *report.Error, function *Function, call *ast.CallExpression) *report.Error {
 	err.InFile(function.File) // it happened in the function's file (if nothing said otherwise)
 	const maxNotes = 3
-	note := fmt.Sprintf("this happened inside %s, called on line %d", function.Name, call.Start.Line)
+	note := "this happened inside " + function.Name
+	if call != nil { // nil when a builtin calls it with no call of its own around (a web_serve handler in tests)
+		note += fmt.Sprintf(", called on line %d", call.Start.Line)
+	}
 	switch {
 	case len(err.Notes) > 0 && err.Notes[len(err.Notes)-1] == note:
 		// the same as the last one

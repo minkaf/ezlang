@@ -1,0 +1,32 @@
+-- A tiny notes app: a web page, and a JSON API.
+--     ezlang examples/web/notes.ez        then open http://localhost:8080
+--
+--     curl localhost:8080/api/notes                    the notes, as JSON
+--     curl -d "buy milk" localhost:8080/api/notes      add one
+notes = ["try ezlang", "make a game"]
+
+define page() {
+    items = transform each note in notes into "<li>${note}</li>"
+    output "<h1>Notes</h1><ul>${list_join(items)}</ul><p>${list_size(notes)} notes</p>"
+}
+
+define answer(request) {
+    if request.path == "/" {
+        output page()
+    }
+    if request.path == "/api/notes" and request.method == "GET" {
+        output {"notes": notes}
+    }
+    if request.path == "/api/notes" and request.method == "POST" {
+        if string_trim(request.body) == "" {
+            output web_response({"error": "a note needs some text"}, status = 400)
+        }
+        list_add notes, string_trim(request.body)
+        output web_response({"added": string_trim(request.body)}, status = 201)
+    }
+    output web_response("There's nothing at ${request.path}", status = 404)
+}
+
+attempt web_serve 8080, answer handle problem {
+    cmd_print "Couldn't start the server: ${problem.message}"
+}

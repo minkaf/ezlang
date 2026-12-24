@@ -105,7 +105,8 @@ interpreter/
   builtin_stack.go      stack_ and queue_ (two small families, one file)
   builtin_file.go       file_: files and folders (everything can fail)
   builtin_program.go    program_: run other programs (no shell), program_args, program_env
-  builtin_web.go        web_: get, post, download, request (and later web_serve)
+  builtin_web.go        web_: get, post, download, request
+  web_server.go         web_serve and web_response: a small server, one request at a time
   builtin_json.go       json_: read (keeping key order) and write
   help.go               help: builtins, families, keywords, your own functions
 tests/scripts/          .ez programs with expected output (the main test suite)

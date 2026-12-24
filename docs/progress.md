@@ -56,8 +56,11 @@ into design.md; overturn any of them by editing design.md and saying so.
 - Loops: `from 10 to 1` runs zero times instead of being an error; `by` must be
   positive (`down to` gives the direction); from/to/by are worked out once;
   `round` can't be assigned in a loop and is restored after it. design.md §6.
+- Functions can be called above their define (defines are made first);
+  defaults are worked out at each call; a bare `output` gives null; a call
+  without parens is also allowed after `output` and `->`. design.md §7.
+- The unused-variable warning: set somewhere, read nowhere in the program;
+  loop counters and parameters are exempt; `--no-warnings` hides it. design.md §5.
 
 ## Notes
 
-- The unused-variable warning (design.md §5) moved from slice 2 to slice 5:
-  it only makes sense once functions and their scopes exist.

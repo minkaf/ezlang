@@ -1,0 +1,29 @@
+define factorial(n) {
+    if n <= 1 { output 1 }
+    output n * factorial(n - 1)
+}
+cmd_print factorial(20)
+
+define fibonacci(n) {
+    if n < 2 { output n }
+    output fibonacci(n - 1) + fibonacci(n - 2)
+}
+cmd_print fibonacci(15)
+
+-- deep, but with a stopping condition: fine
+define count_down(n) {
+    if n == 0 { output "done" }
+    output count_down(n - 1)
+}
+cmd_print count_down(5000)
+
+-- functions calling each other
+define is_even(n) {
+    if n == 0 { output true }
+    output is_odd(n - 1)
+}
+define is_odd(n) {
+    if n == 0 { output false }
+    output is_even(n - 1)
+}
+cmd_print is_even(10)

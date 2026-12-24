@@ -2,8 +2,9 @@
 //
 //	ezlang file.ez            run a script
 //	ezlang --tokens file.ez   show the tokens (debugging the lexer)
-//	ezlang --ast file.ez      show the tree (debugging the parser)
+//	ezlangusage: ezlang [--tokens | --ast | --trace | --no-warnings] file.ezfile.ez      show the tree (debugging the parser)
 //	ezlang --trace file.ez    show each statement as it runs
+//	ezlang --no-warnings f.ez don't show warnings
 package main
 
 import (
@@ -14,6 +15,7 @@ import (
 	"runtime/debug"
 
 	"ezlang/ast"
+	"ezlang/check"
 	"ezlang/interpreter"
 	"ezlang/lexer"
 	"ezlang/parser"
@@ -32,6 +34,7 @@ func run(args []string, out, errOut io.Writer) int {
 	showTokens := flags.Bool("tokens", false, "show the tokens instead of running")
 	showTree := flags.Bool("ast", false, "show the parsed tree instead of running")
 	trace := flags.Bool("trace", false, "show each statement as it runs")
+	noWarnings := flags.Bool("no-warnings", false, "don't show warnings (like variables that are never used)")
 	flags.Usage = func() {
 		fmt.Fprintln(errOut, "usage: ezlang [--tokens | --ast | --trace] file.ez")
 		flags.PrintDefaults()
@@ -65,11 +68,12 @@ func run(args []string, out, errOut io.Writer) int {
 	if *trace {
 		traceOut = errOut
 	}
-	return runSource(source, out, errOut, traceOut)
+	return runSource(source, out, errOut, traceOut, !*noWarnings)
 }
 
-// runSource parses and runs a whole script. traceOut may be nil (no tracing).
-func runSource(source string, out, errOut, traceOut io.Writer) (exitCode int) {
+// runSource parses, checks and runs a whole script. traceOut may be nil (no
+// tracing).
+func runSource(source string, out, errOut, traceOut io.Writer, showWarnings bool) (exitCode int) {
 	// A Go panic means a bug in ezlang itself. Say so clearly, so nobody
 	// spends time looking for a mistake in their script.
 	defer func() {
@@ -88,6 +92,16 @@ func runSource(source string, out, errOut, traceOut io.Writer) (exitCode int) {
 	program, errors := parser.Parse(source)
 	if len(errors) > 0 {
 		printErrors(source, errors, errOut)
+		return 1
+	}
+
+	problems, warnings := check.Program(program)
+	if showWarnings && len(warnings) > 0 {
+		printErrors(source, warnings, errOut)
+		fmt.Fprintln(errOut)
+	}
+	if len(problems) > 0 {
+		printErrors(source, problems, errOut)
 		return 1
 	}
 

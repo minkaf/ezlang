@@ -1,0 +1,14 @@
+-- a typo when setting a variable: helth is set, but health is what is used
+health = 100
+helth = 50
+cmd_print health
+
+-- not warned: loop counters and parameters that are not used
+repeat for i from 1 to 2 { cmd_print "hi" }
+define ignore(x) -> 0
+cmd_print ignore(1)
+
+-- not warned: used inside a function
+total = 0
+define add_one() { total = total + 1 }
+add_one()

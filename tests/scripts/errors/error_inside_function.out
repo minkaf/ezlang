@@ -1,0 +1,6 @@
+error on line 2:
+        cmd_print "hi " + name
+                  ^^^^^^^^^^^^
++ needs two numbers or two strings, but got a string and a number
+hint: to put it into the text, write "hi ${name}"
+this happened inside greet, called on line 4

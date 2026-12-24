@@ -1,0 +1,47 @@
+define add(a, b) {
+    output a + b
+}
+cmd_print add(2, 3)
+total = add 10, 20           -- without parens, right after =
+cmd_print total
+
+define double(x) -> x * 2   -- the one-line form
+cmd_print double(21)
+
+define greet(name, greeting = "hello") {
+    cmd_print "${greeting}, ${name}"
+}
+greet "Ana"
+greet("Bo", "hi")
+
+-- a function that never outputs gives null
+result = greet("Cy")
+cmd_print result
+
+-- a bare output ends the function early
+define check(n) {
+    if n < 0 {
+        cmd_print "negative"
+        output
+    }
+    cmd_print "fine"
+}
+check(-1)
+check 1
+
+-- output inside a loop ends the whole function
+define first_even_after(n) {
+    repeat for i from n + 1 to n + 10 {
+        if i % 2 == 0 { output i }
+    }
+}
+cmd_print first_even_after(7)
+
+-- called before its define: defines are made first
+cmd_print later(5)
+define later(x) -> x + 1
+
+-- functions are values
+f = double
+cmd_print f(4)
+cmd_print f

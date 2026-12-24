@@ -1,0 +1,10 @@
+warning on line 3:
+    helth = 50
+    ^^^^^
+'helth' is set here, but never used
+hint: if it's a typo, fix the name; if it isn't needed, remove it
+
+100
+hi
+hi
+0

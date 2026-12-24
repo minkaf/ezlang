@@ -1,0 +1,5 @@
+error on line 1:
+    define cmd_print(x) { }
+           ^^^^^^^^^
+'cmd_print' is a builtin function, so it can't be defined again
+hint: pick another name

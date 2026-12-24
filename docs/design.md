@@ -174,6 +174,9 @@ Strings inside lists, dictionaries and data groups are shown with quotes.
   after the loop").
 - Cost: a typo creates a new variable silently. Softened by a warning, **on by
   default**, when a variable is assigned but never used.
+- The warning is for a variable that is set somewhere but read nowhere in the
+  program. Loop counters and parameters are left out (unused ones are often on
+  purpose). `ezlang --no-warnings` hides warnings.
 
 ---
 
@@ -248,6 +251,18 @@ define greet(name aka person_name, times aka how_many_times = 1) {
 
 - `output` returns a value. A function that never outputs gives `null`.
 - Parameters can have defaults (`= 1`) and aliases (`aka`).
+- A bare `output` ends the function early; it gives `null`.
+- Defaults are worked out at each call, inside the call, so a default can use
+  the parameters before it (`define area(w, h = w)`) and is never shared
+  between calls. Parameters with defaults come last.
+- A function can be called on a line above its `define`: the defines of the
+  script (and of each function body) are made before anything runs. So the
+  main idea can come first and the helpers below. Defining the same name
+  twice in the same place is an error.
+- Like after `=`, a call without parens is fine after `output` and `->`:
+  `output list_size numbers`.
+- An error inside a function also says which call it came from
+  (`this happened inside greet, called on line 4`).
 
 ### Function name aliases (attributes)
 
@@ -300,8 +315,8 @@ Rules:
 
 ### Recursion
 
-Supported. After about 10,000 nested calls, a friendly error instead of a crash:
-"define 'f' called itself too many times. Is a stopping condition missing?"
+Supported. After 10,000 nested calls, a friendly error instead of a crash:
+"'f' called itself too many times", with the hint "is a stopping condition missing?"
 
 ---
 

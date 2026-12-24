@@ -48,6 +48,7 @@ ezlang                 start the REPL
 ezlang --tokens f.ez   print tokens with line:col
 ezlang --ast f.ez      print the parsed tree
 ezlang --trace f.ez    print each statement as it runs, with changed variables
+ezlang --no-warnings f.ez  run without showing warnings
 EZ_DEBUG=1             show Go stack traces on internal errors
 ```
 
@@ -64,7 +65,10 @@ main.go                 CLI: run a file, debug flags, or start the REPL
 lexer/                  tokens; every token carries line and column
 ast/                    node types; every node has String() with explicit parens
 parser/                 Pratt parser; collects many errors, doesn't stop at the first
+  loops.go              the repeat forms
+  functions.go          define, parameters, output
 report/                 the one error type (parser + interpreter) and its formatting
+check/                  checks before running: unused variables (warning), functions defined twice
 interpreter/
   interpreter.go        eval(node, env) for each node kind
   values.go             all runtime value types
@@ -74,6 +78,8 @@ interpreter/
                         (positional, named, aka aliases, defaults, duplicates, hints).
                         Used by both builtins and user functions.
   operators.go          - + * / // % ^ and comparisons: the maths and type rules
+  loops.go              the repeat loops; runRounds handles round, stop and skip for all of them
+  functions.go          calls (builtins and define), closures, the recursion limit
   suggest.go            "did you mean ...?" (closest name)
   builtin_<family>.go   one file per prefix family (cmd, list, dict, stack, ...)
   help.go

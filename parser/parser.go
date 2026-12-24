@@ -43,6 +43,8 @@ type Parser struct {
 	// How many loops we're inside, so `stop` and `skip` outside a loop are
 	// caught while parsing.
 	loopDepth int
+	// How many defines we're inside, so `output` outside a function is caught.
+	functionDepth int
 }
 
 // Parse is the usual way in: source text to a tree, plus any syntax errors.
@@ -113,6 +115,10 @@ func (p *Parser) parseStatement() ast.Statement {
 		return p.parseRepeat()
 	case lexer.STOP, lexer.SKIP:
 		return p.parseStopOrSkip()
+	case lexer.DEFINE:
+		return p.parseDefine()
+	case lexer.OUTPUT:
+		return p.parseOutput()
 	case lexer.ELSE:
 		p.fail(tokenRange(p.current), "this else doesn't belong to an if",
 			"else comes right after the } of an if: if ... { ... } else { ... }")

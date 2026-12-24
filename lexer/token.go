@@ -36,6 +36,7 @@ const (
 	DOUBLE_SLASH  TokenType = "DOUBLE_SLASH"  // // (whole-number division)
 	PERCENT       TokenType = "PERCENT"       // %
 	CARET         TokenType = "CARET"         // ^
+	ARROW         TokenType = "ARROW"         // -> (one-line function: define add(a, b) -> a + b)
 	EQUAL         TokenType = "EQUAL"         // ==
 	NOT_EQUAL     TokenType = "NOT_EQUAL"     // !=
 	LESS          TokenType = "LESS"          // <

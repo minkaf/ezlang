@@ -86,11 +86,11 @@ func TestTokens(t *testing.T) {
 		},
 		{
 			name:  "operators",
-			input: `= + - * / // % ^ == != < > <= >=`,
+			input: `= + - * / // % ^ == != < > <= >= ->`,
 			want: []string{
 				`ASSIGN "="`, `PLUS "+"`, `MINUS "-"`, `STAR "*"`, `SLASH "/"`, `DOUBLE_SLASH "//"`,
 				`PERCENT "%"`, `CARET "^"`, `EQUAL "=="`, `NOT_EQUAL "!="`, `LESS "<"`, `GREATER ">"`,
-				`LESS_EQUAL "<="`, `GREATER_EQUAL ">="`, `EOF ""`,
+				`LESS_EQUAL "<="`, `GREATER_EQUAL ">="`, `ARROW "->"`, `EOF ""`,
 			},
 		},
 		{

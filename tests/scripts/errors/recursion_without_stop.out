@@ -1,0 +1,7 @@
+error on line 2:
+        output go_on(n + 1)
+               ^^^^^^^^^^^^
+'go_on' called itself too many times (10000 calls deep)
+hint: is a stopping condition missing? A function that calls itself needs an if that stops it
+this happened inside go_on, called on line 2
+this happened inside go_on, called on line 4

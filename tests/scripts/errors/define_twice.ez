@@ -1,0 +1,3 @@
+define greet() { cmd_print "hi" }
+define greet() { cmd_print "hello" }
+greet()

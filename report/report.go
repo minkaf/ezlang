@@ -14,6 +14,13 @@ type Error struct {
 	Hint    string // optional: how to fix it
 	Start   lexer.Position
 	End     lexer.Position
+
+	// Extra lines shown after the hint, like which function call the error
+	// happened in.
+	Notes []string
+	// Warning marks something worth fixing that doesn't stop the program
+	// (like a variable that is never used).
+	Warning bool
 }
 
 func (e *Error) Error() string {
@@ -31,13 +38,13 @@ func Format(source string, e *Error) string {
 	var b strings.Builder
 
 	if e.Start.Line == 0 { // no position known
-		fmt.Fprintf(&b, "error: %s\n", e.Message)
+		fmt.Fprintf(&b, "%s: %s\n", e.kind(), e.Message)
 	} else {
 		line := sourceLine(source, e.Start.Line)
 		// Tabs are shown as 4 spaces in both lines, so the ^^^ marker lines up.
 		before := expandTabs(firstRunes(line, e.Start.Column-1))
 
-		fmt.Fprintf(&b, "error on line %d:\n", e.Start.Line)
+		fmt.Fprintf(&b, "%s on line %d:\n", e.kind(), e.Start.Line)
 		fmt.Fprintf(&b, "    %s\n", expandTabs(line))
 		fmt.Fprintf(&b, "    %s%s\n", strings.Repeat(" ", len([]rune(before))), strings.Repeat("^", markerWidth(line, e)))
 		fmt.Fprintf(&b, "%s\n", e.Message)
@@ -45,6 +52,9 @@ func Format(source string, e *Error) string {
 
 	if e.Hint != "" {
 		fmt.Fprintf(&b, "hint: %s\n", e.Hint)
+	}
+	for _, note := range e.Notes {
+		fmt.Fprintf(&b, "%s\n", note)
 	}
 	return b.String()
 }
@@ -82,4 +92,12 @@ func firstRunes(s string, n int) string {
 
 func expandTabs(s string) string {
 	return strings.ReplaceAll(s, "\t", "    ")
+}
+
+// kind is the first word of the message: "error" or "warning".
+func (e *Error) kind() string {
+	if e.Warning {
+		return "warning"
+	}
+	return "error"
 }

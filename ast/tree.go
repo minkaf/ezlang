@@ -73,6 +73,25 @@ func writeTree(b *strings.Builder, node Node, depth int) {
 		fmt.Fprintf(b, "%sRepeat for each %s, line %d\n", indent, names, line)
 		writeTree(b, n.Collection, depth+1)
 		writeBody(b, n.Body, depth)
+	case *DefineStatement:
+		fmt.Fprintf(b, "%sDefine %s, line %d\n", indent, n.Name.Name, line)
+		for _, p := range n.Parameters {
+			fmt.Fprintf(b, "%s  Parameter %s\n", indent, p.Name.Name)
+			if p.Default != nil {
+				writeTree(b, p.Default, depth+2)
+			}
+		}
+		if n.Arrow != nil {
+			fmt.Fprintf(b, "%s  Gives\n", indent)
+			writeTree(b, n.Arrow, depth+2)
+		} else {
+			writeBody(b, n.Body, depth)
+		}
+	case *OutputStatement:
+		fmt.Fprintf(b, "%sOutput, line %d\n", indent, line)
+		if n.Value != nil {
+			writeTree(b, n.Value, depth+1)
+		}
 	case *StopStatement:
 		fmt.Fprintf(b, "%sStop, line %d\n", indent, line)
 	case *SkipStatement:

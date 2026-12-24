@@ -1,0 +1,5 @@
+error on line 2:
+    define greet() { cmd_print "hello" }
+           ^^^^^
+'greet' is already defined on line 1
+hint: give one of them another name, or remove one

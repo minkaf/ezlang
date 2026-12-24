@@ -5,6 +5,8 @@ import (
 	"math"
 	"strconv"
 	"strings"
+
+	"ezlang/ast"
 )
 
 // Value is anything a program can work with: a number, some text, a function...
@@ -34,11 +36,22 @@ type Boolean struct {
 // Null means "no value".
 type Null struct{}
 
-func (Number) TypeName() string   { return "number" }
-func (String) TypeName() string   { return "string" }
-func (Boolean) TypeName() string  { return "boolean" }
-func (Null) TypeName() string     { return "null" }
-func (*Builtin) TypeName() string { return "function" }
+// Function is a function made with define. Env is the environment it was
+// defined in: it keeps those variables reachable, so the function can use
+// them whenever it runs later (a closure).
+type Function struct {
+	Name   string
+	Define *ast.DefineStatement
+	Env    *Environment
+	Params []Param // made from Define.Parameters, for matchArguments
+}
+
+func (Number) TypeName() string    { return "number" }
+func (String) TypeName() string    { return "string" }
+func (Boolean) TypeName() string   { return "boolean" }
+func (Null) TypeName() string      { return "null" }
+func (*Builtin) TypeName() string  { return "function" }
+func (*Function) TypeName() string { return "function" }
 
 // Show turns a value into the text cmd_print shows (design.md §4).
 func Show(value Value) string {
@@ -55,6 +68,8 @@ func Show(value Value) string {
 	case Null:
 		return "null"
 	case *Builtin:
+		return "<function " + v.Name + ">"
+	case *Function:
 		return "<function " + v.Name + ">"
 	}
 	panic(fmt.Sprintf("Show doesn't know the value type %T", value))

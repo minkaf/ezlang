@@ -1,0 +1,4 @@
+error on line 2:
+    cmd_print add(1, 2, 3)
+              ^^^^^^^^^^^^
+add takes 2 values, but was given 3

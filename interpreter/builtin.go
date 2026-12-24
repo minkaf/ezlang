@@ -1,5 +1,7 @@
 package interpreter
 
+import "ezlang/ast"
+
 // Builtin is a function written in Go. This struct is also the public way to
 // add functions from outside (embedding, future Go packages), so every field
 // here shows up in `help`.
@@ -23,6 +25,15 @@ type Param struct {
 	Aliases []string
 	Doc     string // one line: what this parameter means
 	Default Value  // nil means the caller must give it
+
+	// For functions made with define: the default written in the code. It is
+	// worked out at each call, so every call gets a fresh one.
+	defaultCode ast.Expression
+}
+
+// optional says whether the caller may leave this parameter out.
+func (p Param) optional() bool {
+	return p.Default != nil || p.defaultCode != nil
 }
 
 // explicitName is how errors refer to a parameter: "pixel_x_coordinate (or x)".

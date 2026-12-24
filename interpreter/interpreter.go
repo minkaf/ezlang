@@ -20,6 +20,10 @@ type Interpreter struct {
 
 	// How many loops are running right now. Used for `round`.
 	loopDepth int
+	// How many function calls deep we are, to stop runaway recursion.
+	callDepth int
+	// The value of the `output` that is ending the current function.
+	outputValue Value
 
 	// Trace, when set, gets a line for each statement before it runs, and one
 	// for each variable that changes (--trace).
@@ -37,7 +41,7 @@ func New(out io.Writer) *Interpreter {
 
 // Run runs a whole program, stopping at the first runtime error.
 func (in *Interpreter) Run(program *ast.Program) *report.Error {
-	_, err := in.executeAll(program.Statements)
+	_, err := in.executeBody(program.Statements)
 	return err
 }
 
@@ -49,10 +53,11 @@ const (
 	flowNormal flow = iota
 	flowStop        // `stop`: leave the loop
 	flowSkip        // `skip`: go to the next round
+	flowOutput      // `output`: leave the function (the value is in in.outputValue)
 )
 
 // executeAll runs statements in order. It ends early on an error, or on a
-// stop/skip (which it passes up to the loop).
+// stop/skip/output (which it passes up to the loop or function).
 func (in *Interpreter) executeAll(statements []ast.Statement) (flow, *report.Error) {
 	for _, statement := range statements {
 		jump, err := in.execute(statement)
@@ -63,12 +68,42 @@ func (in *Interpreter) executeAll(statements []ast.Statement) (flow, *report.Err
 	return flowNormal, nil
 }
 
+// executeBody runs the statements of the whole script or of a function body.
+// Their defines are made first, so a function can be called on a line above
+// its define (design.md §7): the main idea can come first, helpers below.
+func (in *Interpreter) executeBody(statements []ast.Statement) (flow, *report.Error) {
+	for _, statement := range statements {
+		if define, isDefine := statement.(*ast.DefineStatement); isDefine {
+			if err := in.define(define); err != nil {
+				return flowNormal, err
+			}
+		}
+	}
+	return in.executeAll(statements)
+}
+
 func (in *Interpreter) execute(statement ast.Statement) (flow, *report.Error) {
 	if in.Trace != nil {
 		fmt.Fprintf(in.Trace, "[trace] line %d: %s\n", statement.NodeRange().Start.Line, traceText(statement))
 	}
 
 	switch s := statement.(type) {
+	case *ast.DefineStatement:
+		// Already made by executeBody if it's directly in a body; doing it
+		// again is harmless. A define inside an if or a loop is made here.
+		return flowNormal, in.define(s)
+
+	case *ast.OutputStatement:
+		in.outputValue = Null{}
+		if s.Value != nil {
+			value, err := in.eval(s.Value)
+			if err != nil {
+				return flowNormal, err
+			}
+			in.outputValue = value
+		}
+		return flowOutput, nil
+
 	case *ast.IfStatement:
 		isTrue, err := in.evalCondition("if", s.Condition)
 		if err != nil {
@@ -109,9 +144,13 @@ func (in *Interpreter) execute(statement ast.Statement) (flow, *report.Error) {
 		// doing nothing. (The parser already rejects other values on their
 		// own, like `count + 1`.)
 		if name, isName := s.Expression.(*ast.Identifier); isName {
-			if _, isFunction := value.(*Builtin); isFunction {
+			if value.TypeName() == "function" {
+				call := name.Name + "(...)"
+				if len(parametersOf(value)) == 0 {
+					call = name.Name + "()"
+				}
 				return flowNormal, errorAt(s, fmt.Sprintf("%s is a function, but nothing is calling it", name.Name),
-					fmt.Sprintf("to call it, write %s(...)", name.Name))
+					"to call it, write "+call)
 			}
 			return flowNormal, errorAt(s, fmt.Sprintf("'%s' on its own line doesn't do anything", name.Name),
 				fmt.Sprintf("to show it, write cmd_print %s", name.Name))
@@ -162,6 +201,8 @@ func traceText(statement ast.Statement) string {
 		return withoutBody(s, s.Body)
 	case *ast.RepeatEach:
 		return withoutBody(s, s.Body)
+	case *ast.DefineStatement:
+		return "define " + s.Name.Name
 	}
 	return statement.String()
 }
@@ -255,41 +296,6 @@ func (in *Interpreter) lookup(name *ast.Identifier) (Value, *report.Error) {
 		hint = fmt.Sprintf("did you mean '%s'?", s)
 	}
 	return nil, errorAt(name, fmt.Sprintf("'%s' isn't defined", name.Name), hint)
-}
-
-func (in *Interpreter) call(call *ast.CallExpression) (Value, *report.Error) {
-	value, err := in.eval(call.Function)
-	if err != nil {
-		return nil, err
-	}
-	function, isFunction := value.(*Builtin)
-	if !isFunction {
-		return nil, errorAt(call.Function,
-			fmt.Sprintf("%s is %s, not a function, so it can't be called", call.Function, aType(value)), "")
-	}
-
-	var args []Value
-	for _, argument := range call.Arguments {
-		value, err := in.eval(argument)
-		if err != nil {
-			return nil, err
-		}
-		args = append(args, value)
-	}
-
-	matched, problem := matchArguments(function.Name, function.Params, args)
-	if problem != nil {
-		return nil, errorAt(call, problem.Error(), "")
-	}
-
-	result, problem := function.Run(in, matched)
-	if problem != nil {
-		return nil, errorAt(call, problem.Error(), "")
-	}
-	if result == nil {
-		return Null{}, nil
-	}
-	return result, nil
 }
 
 func errorAt(node ast.Node, message, hint string) *report.Error {

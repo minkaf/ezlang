@@ -1,3 +1,9 @@
+warning on line 2:
+        round = 5
+        ^^^^^
+'round' is set here, but never used
+hint: if it's a typo, fix the name; if it isn't needed, remove it
+
 error on line 2:
         round = 5
         ^^^^^

@@ -1,0 +1,41 @@
+-- a function's own variables stay inside it
+define make_label(n) {
+    label = "item ${n}"
+    output label
+}
+cmd_print make_label(1)
+
+-- assigning a variable that exists outside changes that one (design.md §5)
+count = 0
+define bump() {
+    count = count + 1
+}
+bump()
+bump()
+cmd_print "count: ${count}"
+
+-- parameters are the function's own, even with an outside name
+x = "outside"
+define show(x) { cmd_print x }
+show "inside"
+cmd_print x
+
+-- closures: a function remembers where it was made
+define make_counter() {
+    n = 0
+    define next() {
+        n = n + 1
+        output n
+    }
+    output next
+}
+counter = make_counter()
+cmd_print counter()
+cmd_print counter()
+other = make_counter()
+cmd_print other()
+
+-- defaults can use earlier parameters, and are worked out at each call
+define area(width, height = width) -> width * height
+cmd_print area(3)
+cmd_print area(3, 4)

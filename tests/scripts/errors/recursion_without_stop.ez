@@ -1,0 +1,4 @@
+define go_on(n) {
+    output go_on(n + 1)
+}
+go_on(0)

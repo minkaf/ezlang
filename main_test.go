@@ -48,7 +48,7 @@ func TestScripts(t *testing.T) {
 			}
 
 			var output bytes.Buffer
-			runSource(string(source), &output, &output, nil)
+			runSource(string(source), &output, &output, nil, true)
 
 			expectedFile := strings.TrimSuffix(script, ".ez") + ".out"
 			if *update {
@@ -73,8 +73,16 @@ func TestScripts(t *testing.T) {
 func TestInternalErrorsAreReportedAsEzlangBugs(t *testing.T) {
 	var output bytes.Buffer
 	// A nil writer makes cmd_print panic inside Go, standing in for a real bug.
-	code := runSource(`cmd_print "x"`, nil, &output, nil)
+	code := runSource(`cmd_print "x"`, nil, &output, nil, true)
 	if code != 1 || !strings.Contains(output.String(), "this is a bug in ezlang, not your code") {
 		t.Errorf("got exit code %d and output:\n%s", code, output.String())
+	}
+}
+
+func TestNoWarnings(t *testing.T) {
+	var output bytes.Buffer
+	runSource("unused = 1\ncmd_print \"ok\"", &output, &output, nil, false)
+	if output.String() != "ok\n" {
+		t.Errorf("with warnings off, want only the output, got:\n%s", output.String())
 	}
 }

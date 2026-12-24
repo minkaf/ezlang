@@ -298,6 +298,9 @@ func equal(a, b Value) bool {
 	case *Builtin:
 		y, isBuiltin := b.(*Builtin)
 		return isBuiltin && x == y
+	case *Function:
+		y, isFunction := b.(*Function)
+		return isFunction && x == y
 	}
 	panic(fmt.Sprintf("equal doesn't know the value type %T", a))
 }

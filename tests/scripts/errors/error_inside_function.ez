@@ -1,0 +1,4 @@
+define greet(name) {
+    cmd_print "hi " + name
+}
+greet 5

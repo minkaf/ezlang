@@ -1,0 +1,5 @@
+define f() {
+    secret = 1
+}
+f()
+cmd_print secret

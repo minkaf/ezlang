@@ -7,7 +7,9 @@ import (
 
 // matchArguments checks the values given in a call against the parameters the
 // function expects, fills in defaults, and returns exactly one value per
-// parameter, in order.
+// parameter, in order. A parameter with a default written in ezlang code
+// (defaultCode) is left nil: the caller works it out, because that needs the
+// function's environment.
 //
 // This is the one place argument rules live, for builtins and (later) user
 // functions alike. For now it only handles positional arguments; named
@@ -22,10 +24,10 @@ func matchArguments(functionName string, params []Param, args []Value) ([]Value,
 	copy(matched, args)
 
 	for i := len(args); i < len(params); i++ {
-		if params[i].Default == nil {
+		if !params[i].optional() {
 			return nil, fmt.Errorf("%s needs %s", functionName, params[i].explicitName())
 		}
-		matched[i] = params[i].Default
+		matched[i] = params[i].Default // nil for a defaultCode one
 	}
 	return matched, nil
 }

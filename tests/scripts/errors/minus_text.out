@@ -1,3 +1,9 @@
+warning on line 1:
+    x = - "a"
+    ^
+'x' is set here, but never used
+hint: if it's a typo, fix the name; if it isn't needed, remove it
+
 error on line 1:
     x = - "a"
         ^^^^^

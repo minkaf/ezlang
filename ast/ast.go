@@ -343,3 +343,57 @@ type SkipStatement struct{ Range }
 
 func (s *SkipStatement) statementNode() {}
 func (s *SkipStatement) String() string { return "skip" }
+
+// --- Functions (design.md §7) ---
+
+// Parameter is one name in `define greet(name, times = 1)`. Default is nil
+// when the parameter must be given.
+type Parameter struct {
+	Name    *Identifier
+	Default Expression
+}
+
+func (p *Parameter) String() string {
+	if p.Default != nil {
+		return p.Name.Name + " = " + p.Default.String()
+	}
+	return p.Name.Name
+}
+
+// DefineStatement is `define name(params) { ... }`, or the one-line form
+// `define name(params) -> expression`. Exactly one of Body and Arrow is set.
+type DefineStatement struct {
+	Range
+	Name       *Identifier
+	Parameters []*Parameter
+	Body       *Block
+	Arrow      Expression
+}
+
+func (s *DefineStatement) statementNode() {}
+func (s *DefineStatement) String() string {
+	var params []string
+	for _, p := range s.Parameters {
+		params = append(params, p.String())
+	}
+	text := "define " + s.Name.Name + "(" + strings.Join(params, ", ") + ")"
+	if s.Arrow != nil {
+		return text + " -> " + s.Arrow.String()
+	}
+	return text + " " + s.Body.String()
+}
+
+// OutputStatement is `output value`: the function ends and gives the value.
+// Value is nil for a bare `output` (the function gives null).
+type OutputStatement struct {
+	Range
+	Value Expression
+}
+
+func (s *OutputStatement) statementNode() {}
+func (s *OutputStatement) String() string {
+	if s.Value == nil {
+		return "output"
+	}
+	return "output " + s.Value.String()
+}

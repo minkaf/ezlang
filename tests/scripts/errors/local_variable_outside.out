@@ -1,0 +1,5 @@
+error on line 5:
+    cmd_print secret
+              ^^^^^^
+'secret' isn't defined
+hint: check the spelling

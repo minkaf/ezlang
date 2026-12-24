@@ -17,19 +17,20 @@ func (in *Interpreter) runRounds(body *ast.Block, nextRound func(round int64) (b
 	// `round` is the innermost loop's round number. When the loop ends, it
 	// goes back to what it was before (an outer loop's round, or a variable
 	// of the user's that happens to be called round).
-	saved, hadRound := in.variables.Get("round")
+	variables := in.variables
+	saved, hadRound := variables.GetLocal("round")
 	in.loopDepth++
 	defer func() {
 		in.loopDepth--
 		if hadRound {
-			in.variables.Set("round", saved)
+			variables.SetLocal("round", saved)
 		} else {
-			in.variables.Delete("round")
+			variables.Delete("round")
 		}
 	}()
 
 	for round := int64(0); ; round++ {
-		in.variables.Set("round", Number{Int: round})
+		variables.SetLocal("round", Number{Int: round})
 		more, err := nextRound(round)
 		if err != nil {
 			return flowNormal, err
@@ -42,8 +43,11 @@ func (in *Interpreter) runRounds(body *ast.Block, nextRound func(round int64) (b
 		if err != nil {
 			return flowNormal, err
 		}
-		if jump == flowStop {
+		switch jump {
+		case flowStop:
 			return flowNormal, nil
+		case flowOutput:
+			return jump, nil // `output` inside a loop ends the whole function
 		}
 		// flowSkip needs nothing: the round is over, the next one starts.
 	}

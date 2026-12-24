@@ -93,6 +93,9 @@ func (l *Lexer) NextToken() Token {
 	case '+':
 		return l.makeToken(PLUS, "+", start)
 	case '-':
+		if l.match('>') {
+			return l.makeToken(ARROW, "->", start)
+		}
 		return l.makeToken(MINUS, "-", start)
 	case '*':
 		return l.makeToken(STAR, "*", start)

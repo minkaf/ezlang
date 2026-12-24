@@ -69,6 +69,17 @@ func TestParse(t *testing.T) {
 		{"repeat for each with two names", `repeat for each k, v in d { }`, `repeat for each k, v in d { }`},
 		{"stop inside an if inside a loop", "repeat forever {\n  if a { stop }\n}", `repeat forever { if a { stop } }`},
 		{"loop brace on the next line", "repeat 2 times\n{\n  f 1\n}", `repeat 2 times { f(1) }`},
+
+		{"define", "define add(a, b) {\n  output a + b\n}", `define add(a, b) { output (a + b) }`},
+		{"define with no parameters", `define hello() { cmd_print "hi" }`, `define hello() { cmd_print("hi") }`},
+		{"define with a default", `define greet(name, times = 1) { }`, `define greet(name, times = 1) { }`},
+		{"arrow form", `define add(a, b) -> a + b`, `define add(a, b) -> (a + b)`},
+		{"arrow with a call without parens", `define shout(t) -> cmd_print t`, `define shout(t) -> cmd_print(t)`},
+		{"bare output", `define f() { output }`, `define f() { output }`},
+		{"output a call without parens", `define f(x) { output size x }`, `define f(x) { output size(x) }`},
+		{"parameters over several lines", "define f(\n  a,\n  b\n) { }", `define f(a, b) { }`},
+		{"output inside a loop inside a define", "define f() {\n  repeat forever { output 1 }\n}", `define f() { repeat forever { output 1 } }`},
+		{"nested define", "define outer() {\n  define inner() -> 1\n  output inner()\n}", `define outer() { define inner() -> 1; output inner() }`},
 	}
 
 	for _, test := range tests {
@@ -124,6 +135,13 @@ func TestParseErrors(t *testing.T) {
 		{"each without in", `repeat for each x of xs { }`, "expected 'in', but found the name 'of'"},
 		{"each with a keyword as the name", `repeat for each if in xs { }`, "expected a name for each item, but found the keyword 'if'"},
 		{"while without a block", `repeat while x`, "expected '{' after the repeat while condition"},
+		{"output outside a define", `output 5`, "output only works inside a define"},
+		{"define without parens", `define greet { }`, "expected '(' after greet, but found '{'"},
+		{"define without a body", `define greet()`, "expected '{' or '->' after define greet(...)"},
+		{"repeated parameter", `define f(a, a) { }`, "the parameter 'a' appears twice"},
+		{"required after default", `define f(a = 1, b) { }`, "'b' has no default, so it can't come after a parameter that has one"},
+		{"stop in a define inside a loop", "repeat forever {\n  define f() { stop }\n}", "stop only works inside a repeat loop"},
+		{"keyword as a parameter", `define f(if) { }`, "expected a parameter name, but found the keyword 'if'"},
 	}
 
 	for _, test := range tests {

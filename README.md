@@ -11,7 +11,8 @@ quick scripts, small terminal games, and for learning to program.
 > pattern from, and rewrite some other part myself. I do want to make this
 > programming language somewhat reliable and stable though. Because I do love
 > the idea of this programming language. But then again, I should probably call
-> it scripting language.
+> it scripting language. Plus, this language might only have 1 user and that
+> user is me
 
 ## What it looks like
 
@@ -102,13 +103,10 @@ It also works in Vim (only `:EzlangFmt` and the settings need Neovim).
 
 ## Learn more
 
-- [examples/](examples/): small complete programs (fizzbuzz, a guessing game,
-  a maze solver, a word counter, ...). `examples/shapes.ez`
-  shows how to split code over files with `use`, and
-  `examples/picture.ez` draws a picture pixel by pixel (and saves it),
-  `examples/photo_tools.ez` makes versions of a picture side by side, and
-  `examples/web/` has a small web app (`notes.ez`), a link checker and a GitHub
-  repository viewer
+- [examples/](examples/): one example for every builtin family (to look up how
+  something is used), small programs (a maze solver, a guessing game,
+  pictures, ...), and web examples. [examples/README.md](examples/README.md)
+  lists them all.
 - [docs/design.md](docs/design.md): the whole language, every decision with
   its reason
 - [docs/progress.md](docs/progress.md): what's done and what comes next

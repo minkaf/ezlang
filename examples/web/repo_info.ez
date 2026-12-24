@@ -1,3 +1,4 @@
+-- needs: the network
 -- Shows a GitHub repository's details, read from GitHub's JSON API.
 --     ezlang examples/web/repo_info.ez                 about minkaf/ezlang
 --     ezlang examples/web/repo_info.ez golang/go       about another one

@@ -1,0 +1,33 @@
+-- The file_ family: files and folders. Anything that touches the disk can
+-- fail (a file may be missing), so it needs attempt.
+-- This example works in a folder of its own, and removes it at the end.
+
+folder = "file_example"
+attempt file_make_folder folder -- also makes the folders above it
+notes = "${folder}/notes.txt"
+
+attempt file_write notes, "first line\n"   -- makes it, or replaces it
+attempt file_append notes, "second line\n" -- adds at the end
+cmd_print attempt file_read(notes)         -- the whole text
+cmd_print attempt file_lines(notes)        -- ["first line", "second line"]
+cmd_print attempt file_size(notes)         -- 23 (bytes)
+
+cmd_print file_exists(notes)     -- true (checks don't fail)
+cmd_print file_is_folder(folder) -- true
+
+attempt file_copy notes, "${folder}/copy.txt"
+attempt file_move "${folder}/copy.txt", "${folder}/moved.txt" -- moves, or renames
+cmd_print attempt file_list(folder)                           -- ["moved.txt", "notes.txt"]
+
+-- A failure, handled:
+attempt file_read("${folder}/missing.txt") then {
+    cmd_print "never shown"
+} handle problem {
+    cmd_print problem.message -- there's no file or folder at ...
+}
+
+-- Clean up: delete the files, then the empty folder.
+attempt file_delete notes
+attempt file_delete "${folder}/moved.txt"
+attempt file_delete folder
+cmd_print file_exists(folder) -- false

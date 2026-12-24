@@ -160,21 +160,31 @@ func TestNeedsMore(t *testing.T) {
 	}
 }
 
-// Every example in examples/ must keep working. The ones that ask questions
-// are left out: they need someone typing.
+// Every example in examples/ must keep working. Left out: the modules in lib/
+// folders (they're used by the examples), and examples whose first line says
+// what they need that a test doesn't have, like `-- needs: the network`.
 func TestExamplesRun(t *testing.T) {
-	examples, err := filepath.Glob("examples/*.ez")
-	if err != nil || len(examples) == 0 {
-		t.Fatalf("no examples found (%v)", err)
+	var examples []string
+	err := filepath.WalkDir("examples", func(path string, entry fs.DirEntry, err error) error {
+		if err == nil && entry.IsDir() && entry.Name() == "lib" {
+			return filepath.SkipDir
+		}
+		if err == nil && strings.HasSuffix(path, ".ez") {
+			examples = append(examples, path)
+		}
+		return err
+	})
+	if err != nil || len(examples) < 20 {
+		t.Fatalf("found only %d examples (%v)", len(examples), err)
 	}
 	for _, example := range examples {
-		t.Run(example, func(t *testing.T) {
+		t.Run(filepath.ToSlash(example), func(t *testing.T) {
 			source, err := os.ReadFile(example)
 			if err != nil {
 				t.Fatal(err)
 			}
-			if strings.Contains(string(source), "cmd_ask") {
-				t.Skip("asks questions")
+			if first, _, _ := strings.Cut(string(source), "\n"); strings.HasPrefix(first, "-- needs:") {
+				t.Skip(strings.TrimPrefix(first, "-- "))
 			}
 			var output bytes.Buffer
 			if code := runSource(string(source), &output, &output, runOptions{showWarnings: true, path: example}); code != 0 {

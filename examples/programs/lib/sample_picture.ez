@@ -1,4 +1,4 @@
--- A colorful sample picture, for examples/photo_tools.ez.
+-- A colorful sample picture, for examples/programs/photo_tools.ez.
 
 -- create draws stripes of color, a dark band on the right, and two circles.
 define create(width, height) {

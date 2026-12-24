@@ -1,0 +1,40 @@
+-- The image_ family: pictures. An image is shared like a list, and the verbs
+-- (image_resize, image_crop, ...) change it in place: copy_of keeps an original.
+-- More: examples/programs/picture.ez and photo_tools.ez.
+
+canvas = image_new(40, 20, color = "white")
+cmd_print image_size(canvas) -- Size { width: 40, height: 20 }
+
+-- Pixels: positions from 0 at the top left; colors are names or hex.
+image_set_pixel canvas, x = 0, y = 0, color = "red"
+cmd_print image_get_pixel(canvas, x = 0, y = 0) -- #dc322f
+
+-- Shapes, and one image on another.
+image_draw_rectangle canvas, x = 2, y = 2, width = 10, height = 6, color = "#61afef"
+image_draw_rectangle canvas, x = 0, y = 0, width = 40, height = 20, color = "black", filled = false
+stamp = image_new(8, 8, color = "orange")
+image_paste canvas, stamp, x = 28, y = 8
+
+-- Changes (each on a copy here, so the canvas stays as it is).
+small = copy_of(canvas)
+image_resize small, width = 20 -- the height follows: 20 by 10
+cmd_print image_size(small)
+sharp = copy_of(canvas)
+image_resize sharp, width = 80, smooth = false -- sharp, for pixel art
+cropped = copy_of(canvas)
+image_crop cropped, x = 2, y = 2, width = 10, height = 6
+turned = copy_of(canvas)
+image_rotate turned, 90 -- clockwise: 20 by 40
+cmd_print image_size(turned)
+image_flip turned, "vertical" -- or "horizontal"
+image_grayscale turned
+image_fill cropped, "#98c379" -- all one color
+
+-- Show it in the terminal (two pixels per letter).
+image_show canvas
+
+-- Save and load: .png, .jpg (quality) or .gif. These can fail.
+attempt image_save canvas, "canvas.png"
+again = attempt image_load("canvas.png")
+cmd_print again == canvas -- true: the same pixels
+attempt file_delete "canvas.png"

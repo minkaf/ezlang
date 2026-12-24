@@ -1,0 +1,19 @@
+-- The math_ family: numbers.
+
+cmd_print math_abs(-5)                      -- 5
+cmd_print math_round(2.5)                   -- 3 (halves round away from zero)
+cmd_print math_round(3.14159, decimals = 2) -- 3.14
+cmd_print math_floor(2.7)                   -- 2: down
+cmd_print math_ceil(2.1)                    -- 3: up
+cmd_print math_sqrt(16)                     -- 4
+cmd_print math_max(3, 7)                    -- 7 (for a list: max of numbers)
+cmd_print math_min(3, 7)                    -- 3
+
+dice = math_random(1, 6)          -- a whole number, both ends included
+cmd_print dice >= 1 and dice <= 6 -- true
+
+-- The operators, for comparison:
+cmd_print 7 / 2  -- 3.5
+cmd_print 7 // 2 -- 3: whole-number division
+cmd_print 7 % 2  -- 1: what's left over
+cmd_print 2 ^ 10 -- 1024

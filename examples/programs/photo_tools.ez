@@ -1,7 +1,7 @@
 -- Makes four versions of a picture (small, gray, mirrored, turned), puts them
 -- side by side on one sheet, and shows it in the terminal.
---     ezlang examples/photo_tools.ez               with a sample picture
---     ezlang examples/photo_tools.ez cat.jpg       with yours: also saves every
+--     ezlang examples/programs/photo_tools.ez               with a sample picture
+--     ezlang examples/programs/photo_tools.ez cat.jpg       with yours: also saves every
 --                                                  version next to it
 use "lib/sample_picture.ez"
 

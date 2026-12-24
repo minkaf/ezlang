@@ -45,7 +45,8 @@ for tests.
 - Spaces around operators and `=`, one space after a comma.
 - Parens only where they change the meaning: `(1 + 2) * 3` keeps them,
   `x = (a + b)` loses them.
-- At most one blank line in a row; comments stay where they are.
+- At most one blank line in a row; comments stay where they are. Comments at
+  the ends of lines that follow each other are lined up (like gofmt).
 - A block stays on one line if it was written on one line and has one simple
   statement: `if done { stop }`.
 - A list, dictionary, call or `make ... with` written over several lines gets

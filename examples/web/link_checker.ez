@@ -1,3 +1,4 @@
+-- needs: the network
 -- Checks a list of links: which ones work, which are broken.
 --     ezlang examples/web/link_checker.ez
 --     ezlang examples/web/link_checker.ez links.txt    one link per line

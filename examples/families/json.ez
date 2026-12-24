@@ -1,0 +1,21 @@
+-- The json_ family: JSON text, to and from dictionaries and lists. Most web
+-- APIs answer in JSON (see web.ez).
+
+text = "{\"name\": \"Ana\", \"scores\": [3, 1.5], \"active\": true, \"pet\": null}"
+person = attempt json_read(text) -- fails if the text isn't JSON
+cmd_print person["name"]         -- Ana
+cmd_print person["scores"][1]    -- 1.5
+cmd_print dict_keys(person)      -- the keys keep their order
+
+-- And back to text: on one line, or pretty.
+cmd_print json_write({"name": "Bo", "tags": ["x", "y"]})
+cmd_print json_write([1, {"a": null}], pretty = true)
+
+-- Data groups are written as objects.
+data_group Point {
+    x
+    y
+}
+cmd_print json_write(make Point with x = 1, y = 2) -- {"x":1,"y":2}
+
+cmd_print attempt json_read("not json") else "not JSON"

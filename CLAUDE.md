@@ -113,7 +113,7 @@ interpreter/
   help.go               help: builtins, families, keywords, your own functions
 tests/scripts/          .ez programs with expected output (the main test suite)
 tests/modules/          files that tests/scripts use as modules (not run on their own)
-examples/               small demo programs
+examples/               families/ (one per builtin family), programs/, web/; see examples/README.md
 editors/nvim/            Neovim (and Vim) syntax highlighting, settings, :EzlangFmt
 docs/design.md          the language spec (what the language is; no progress tracking)
 docs/progress.md        which slices are done, what's next, the rough plan after v1

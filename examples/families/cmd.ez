@@ -1,0 +1,25 @@
+-- The cmd_ family: printing in the terminal. (Asking and keys: cmd_input.ez.)
+
+cmd_print "Hello!"                                 -- text, then a new line
+cmd_print 42                                       -- any value works
+cmd_print "Warning", color = "orange", bold = true -- color: a name or hex
+cmd_print "Note", color = "#56b6c2", underline = true
+cmd_print " on a background ", color = "black", background = "yellow"
+cmd_print "Loading", new_line = false -- stay on the same line
+cmd_print "... done"
+cmd_print_rainbow "every letter in the next color"
+
+-- The window: its size, in letters.
+size = cmd_size()
+cmd_print "The window is ${size.width} by ${size.height}."
+
+-- For terminal games: clear the screen, move the cursor (from 0, 0 at the
+-- top left), hide the cursor so it doesn't flicker, and wait between frames.
+-- (In a file or a test these do nothing, so the output stays clean.)
+cmd_hide_cursor()
+cmd_clear()
+cmd_move_cursor x = 0, y = 0
+cmd_print "drawn at the top left"
+cmd_wait 0.1 -- seconds; decimals work
+cmd_show_cursor()
+cmd_beep()

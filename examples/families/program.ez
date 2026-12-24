@@ -1,0 +1,20 @@
+-- The program_ family: running other programs, and this program's own
+-- arguments and environment. Running a program can fail (it may not be
+-- installed), so it needs attempt.
+
+-- Run a program: what it prints shows as it runs.
+attempt program_run "ezlang --version" handle problem {
+    cmd_print "ezlang isn't on the PATH here: ${problem.message}"
+}
+
+-- Run a program and get what it printed, as text. A list gives the exact
+-- words (safest when they come from users).
+version = attempt program_output(["go", "version"]) else "(no Go here)"
+cmd_print "Go says: ${version}"
+
+-- Words typed after the script's name: ezlang program.ez a b gives ["a", "b"].
+cmd_print program_args()
+
+-- Environment variables, or null.
+home = program_env("HOME")
+cmd_print home != null or program_env("USERPROFILE") != null

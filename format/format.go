@@ -27,7 +27,7 @@ func Source(source string) (string, []*report.Error, error) {
 	p := &printer{comments: program.Comments}
 	p.statements(program.Statements, 0)
 	p.commentsBefore(-1, 0) // comments after the last statement
-	formatted := p.out.String()
+	formatted := alignComments(p.out.String())
 
 	again, problems := parser.Parse(formatted)
 	if len(problems) > 0 || again.String() != program.String() || len(again.Comments) != len(program.Comments) {
@@ -83,7 +83,7 @@ func (p *printer) trailingComment(end lexer.Position, next int) {
 	comment := p.comments[0]
 	if comment.Start.Line == end.Line && comment.Start.Offset >= end.Offset && (next == 0 || comment.Start.Offset < next) {
 		p.comments = p.comments[1:]
-		p.write(" " + strings.TrimRight(comment.Literal, " \t"))
+		p.write(commentMark + strings.TrimRight(comment.Literal, " \t"))
 	}
 }
 
@@ -703,4 +703,38 @@ func (p *printer) namedValue(value ast.Expression, depth int) {
 		return
 	}
 	p.expression(value, depth, lowest)
+}
+
+// commentMark goes where a comment at the end of a line starts, while
+// printing. alignComments then lines those comments up.
+const commentMark = "\x00"
+
+// alignComments lines up the comments at the ends of lines that follow each
+// other, one space after the longest code among them (like gofmt):
+//
+//	x = 1          -- one
+//	total = x + 2  -- two
+//
+// A line without such a comment, or a blank line, starts a new group.
+func alignComments(text string) string {
+	lines := strings.Split(text, "\n")
+	for start := 0; start < len(lines); {
+		if !strings.Contains(lines[start], commentMark) {
+			start++
+			continue
+		}
+		end := start
+		width := 0
+		for end < len(lines) && strings.Contains(lines[end], commentMark) {
+			code, _, _ := strings.Cut(lines[end], commentMark)
+			width = max(width, len([]rune(code)))
+			end++
+		}
+		for i := start; i < end; i++ {
+			code, comment, _ := strings.Cut(lines[i], commentMark)
+			lines[i] = code + strings.Repeat(" ", width-len([]rune(code))+1) + comment
+		}
+		start = end
+	}
+	return strings.Join(lines, "\n")
 }

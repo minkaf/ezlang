@@ -1,6 +1,6 @@
 -- Draws a picture pixel by pixel: a sky that fades, a sun, a house.
---     ezlang examples/picture.ez               shows it in the terminal
---     ezlang examples/picture.ez house.png     also saves it
+--     ezlang examples/programs/picture.ez               shows it in the terminal
+--     ezlang examples/programs/picture.ez house.png     also saves it
 width = 64
 height = 36
 picture = image_new(width, height)

@@ -1,3 +1,4 @@
+-- needs: someone typing
 -- Guess the number: the computer thinks of a number, you guess it.
 secret = math_random(1, 100)
 cmd_print "I'm thinking of a number from 1 to 100.", bold = true

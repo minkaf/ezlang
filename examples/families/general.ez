@@ -1,0 +1,17 @@
+-- Builtins that work on anything, so they have no family.
+
+-- copy_of: lists, dictionaries, data and images are shared; copy_of makes a
+-- separate copy (and of everything inside it).
+a = [1, [2, 3]]
+b = copy_of(a)
+list_add b[1], 4
+cmd_print a -- [1, [2, 3]]
+cmd_print b -- [1, [2, 3, 4]]
+
+-- number_from: a number from text. It can fail (the text might not be a
+-- number), so it needs attempt.
+cmd_print((attempt number_from("42")) + 1)    -- 43
+cmd_print attempt number_from("forty") else 0 -- 0
+
+-- help: what a builtin, family or keyword is for, with an example.
+help copy_of

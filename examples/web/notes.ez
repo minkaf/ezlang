@@ -1,3 +1,4 @@
+-- needs: to run as a server (until Ctrl+C)
 -- A tiny notes app: a web page, and a JSON API.
 --     ezlang examples/web/notes.ez        then open http://localhost:8080
 --

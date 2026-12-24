@@ -1,0 +1,27 @@
+-- Dictionaries, and the dict_ family: keys with values. They keep the order
+-- the keys were added in.
+
+ages = {"Ana": 20, "Bo": 17}
+cmd_print ages["Ana"] -- 20
+cmd_print ages["Zed"] -- null: there's no such key
+ages["Cy"] = 30       -- add a key, or change one
+cmd_print ages        -- {"Ana": 20, "Bo": 17, "Cy": 30}
+
+cmd_print dict_has(ages, "Bo") -- true (tells "missing" from a null value)
+cmd_print dict_keys(ages)      -- ["Ana", "Bo", "Cy"]
+cmd_print dict_values(ages)    -- [20, 17, 30]
+cmd_print dict_size(ages)      -- 3
+dict_remove ages, "Bo"         -- gives back the value it took out
+cmd_print ages                 -- {"Ana": 20, "Cy": 30}
+
+-- Going through one: keys and values, or only the keys.
+repeat for each name, age in ages {
+    cmd_print "${name} is ${age}"
+}
+repeat for each name in ages {
+    cmd_print name
+}
+
+-- Keys can be text, numbers, or true/false.
+squares = {1: 1, 2: 4, 3: 9}
+cmd_print squares[3] -- 9

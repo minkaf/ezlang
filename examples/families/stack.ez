@@ -1,0 +1,16 @@
+-- The stack_ family: a pile, like plates. The last one put on is the first
+-- taken off. Good for "undo", and for going back (like in a maze).
+
+plates = stack_new()
+stack_put plates, "red" -- put on top (also: stack_push)
+stack_put plates, "green"
+stack_put plates, "blue"
+cmd_print plates             -- stack ["red", "green", "blue"]: the top is last
+cmd_print stack_peek(plates) -- blue: look at the top, keep it
+cmd_print stack_take(plates) -- blue: take it off (also: stack_pop)
+cmd_print stack_size(plates) -- 2
+
+repeat until stack_is_empty(plates) {
+    cmd_print "taking ${stack_take(plates)}"
+}
+-- Taking from an empty stack is a mistake: check stack_is_empty first.

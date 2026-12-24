@@ -1,0 +1,26 @@
+-- The string_ family: text. Text never changes in place: these give new text.
+
+cmd_print string_size("héllo")         -- 5: letters, not bytes
+cmd_print string_upper("hello")        -- HELLO
+cmd_print string_lower("HeLLo")        -- hello
+cmd_print "[${string_trim("  hi  ")}]" -- [hi]: no spaces at the ends
+cmd_print string_repeat("ab", 3)       -- ababab
+
+cmd_print string_has("hello", "ell")        -- true
+cmd_print string_starts_with("hello", "he") -- true
+cmd_print string_ends_with("hello", "lo")   -- true
+cmd_print string_position_of("hello", "l")  -- 2 (or null)
+
+cmd_print string_split("a,b,c", at = ",")                 -- ["a", "b", "c"]
+cmd_print string_split("the quick  fox")                  -- at spaces: ["the", "quick", "fox"]
+cmd_print string_replace("banana", find = "a", new = "o") -- bonono
+cmd_print string_slice("hello", from = 1, to = 3)         -- ell: both ends kept
+
+cmd_print string_is_number("3.5")               -- true
+cmd_print string_from_number(2.5, decimals = 2) -- 2.50
+
+-- Positions, joining, and putting values in text:
+word = "hello"
+cmd_print word[0]         -- h
+cmd_print word + " world" -- hello world
+cmd_print "${word} has ${string_size(word)} letters"

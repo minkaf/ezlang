@@ -1,0 +1,31 @@
+-- needs: the network
+-- The web_ family: pages and APIs. Asking the web can fail (no network, a
+-- wrong address, an error answer like 404), so it needs attempt.
+-- More: examples/web/ (a link checker, a GitHub viewer, a small web app).
+
+-- Get a page, or an API's answer, as text.
+page = attempt web_get("https://example.com") else ""
+cmd_print "example.com sent ${string_size(page)} letters"
+
+-- web_request gives the whole answer and doesn't fail on a status like 404.
+answer = attempt web_request("https://example.com/missing")
+cmd_print "status ${answer.status}, type ${answer.headers["Content-Type"]}"
+
+-- Send data: a dictionary or list is sent as JSON. Headers are a dictionary.
+reply = attempt web_post("https://httpbin.org/post", {"name": "Ana"}, headers = {"X-Example": "yes"}) else "{}"
+sent_back = attempt json_read(reply) else {}
+cmd_print sent_back["json"] -- {"name": "Ana"}: what httpbin got
+
+-- Download something into a file.
+attempt web_download "https://example.com", "example.html" then {
+    cmd_print "saved example.html (${attempt file_size("example.html")} bytes)"
+    attempt file_delete "example.html"
+} handle problem {
+    cmd_print "couldn't download: ${problem.message}"
+}
+
+-- A small server: web_serve calls a function for every request, until
+-- Ctrl+C. See examples/web/notes.ez.
+--     define answer(request) -> "<h1>Hello from ${request.path}</h1>"
+--     attempt web_serve 8080, answer
+-- web_response(body, status = 404) gives an answer with a status of your choice.

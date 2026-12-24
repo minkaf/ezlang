@@ -1,8 +1,8 @@
 -- Count the words and lines in a file:
---     ezlang examples/count_words.ez notes.txt
+--     ezlang examples/programs/count_words.ez notes.txt
 -- Without a file name, it counts itself.
 args = program_args()
-path = "examples/count_words.ez"
+path = "examples/programs/count_words.ez"
 if list_size(args) > 0 {
     path = args[0]
 }

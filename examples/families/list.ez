@@ -1,0 +1,42 @@
+-- Lists, and the list_ family. Positions start at 0. The verbs (list_add,
+-- list_sort, ...) change the list itself.
+
+numbers = [5, 3, 8]
+cmd_print numbers[0] -- 5
+numbers[1] = 30      -- change one item
+cmd_print numbers    -- [5, 30, 8]
+
+list_add numbers, 10                            -- at the end
+list_insert numbers, at = 0, item = 1           -- at a position
+cmd_print numbers                               -- [1, 5, 30, 8, 10]
+removed = list_remove(numbers, at = 2)          -- takes out position 2
+list_remove_item numbers, 8                     -- takes out the first 8
+cmd_print "removed ${removed}, left ${numbers}" -- removed 30, left [1, 5, 10]
+
+cmd_print list_size(numbers)            -- 3
+cmd_print list_has(numbers, 5)          -- true
+cmd_print list_position_of(numbers, 10) -- 2 (or null if it isn't there)
+cmd_print "${list_first(numbers)} .. ${list_last(numbers)}"
+
+list_reverse numbers
+cmd_print numbers -- [10, 5, 1]
+list_sort numbers
+cmd_print numbers -- [1, 5, 10]
+
+cmd_print list_join(["a", "b", "c"], between = ", ")     -- a, b, c
+cmd_print list_slice([10, 20, 30, 40], from = 1, to = 2) -- [20, 30]: both ends kept
+cmd_print list_new(3, fill = 0)                          -- [0, 0, 0]
+
+-- With a function: keep some items, or change every one (new lists).
+cmd_print list_keep([1, 2, 3, 4], where = (n) -> n % 2 == 0) -- [2, 4]
+cmd_print list_transform([1, 2, 3], into = (n) -> n * 10)    -- [10, 20, 30]
+
+-- The same in pseudocode:
+cmd_print keep each n in [1, 2, 3, 4] where n > 2 -- [3, 4]
+cmd_print sum of [1, 2, 3]                        -- 6
+
+-- Lists are shared: copy_of makes a separate one.
+a = [1, 2]
+b = a
+list_add b, 3
+cmd_print a -- [1, 2, 3]: the same list

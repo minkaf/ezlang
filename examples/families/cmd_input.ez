@@ -1,0 +1,21 @@
+-- needs: someone typing
+-- The cmd_ family: asking questions, and reading keys for games.
+
+name = cmd_ask("What's your name?") -- a whole line, as text
+cmd_print "Hello ${name}!"
+age = cmd_ask_number("How old are you?") -- asks again until it's a number
+cmd_print "Next year you'll be ${age + 1}."
+
+-- Keys, one at a time (after the first key, cmd_ask can't be used).
+cmd_print "Press a key:"
+key = cmd_wait_key() -- waits: "a", "space", "up", ...
+cmd_print "You pressed ${key}."
+
+cmd_print "Press keys for 2 seconds (arrows work too):"
+repeat 40 times {
+    key = cmd_read_key() -- doesn't wait: null if no key
+    if key != null {
+        cmd_print "  ${key}"
+    }
+    cmd_wait 0.05
+}

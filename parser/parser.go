@@ -413,12 +413,15 @@ func (p *Parser) checkLineDoesSomething(expression ast.Expression) bool {
 		// `cmd_print (1 + 2) * 3` is `cmd_print(1 + 2) * 3`: spaces don't
 		// matter, so `cmd_print (` starts a call with parens (design.md §7),
 		// and the `* 3` is left over. That isn't allowed: say how to write it.
-		if call, isCall := e.Left.(*ast.CallExpression); isCall && call.UsesParens && isNameOrField(call.Function) {
-			name := call.Function.String()
-			whole := strings.TrimSpace(p.lexer.Text(call.Function.NodeRange().End.Offset, e.End.Offset))
-			leftOver := strings.TrimSpace(p.lexer.Text(call.End.Offset, e.End.Offset))
-			p.fail(e.Range, fmt.Sprintf("%s(...) is a whole call already, so the %s after it is left over", name, leftOver),
-				fmt.Sprintf("to give %s all of it, put it all in the call's parens: write %s(%s)", name, name, whole))
+		if p.failLeftOverAfterCall(e.Left, e) {
+			return false
+		}
+	case *ast.IndexExpression: // cmd_print (x)["name"]
+		if p.failLeftOverAfterCall(e.Left, e) {
+			return false
+		}
+	case *ast.FieldExpression: // cmd_print (x).name
+		if p.failLeftOverAfterCall(e.Left, e) {
 			return false
 		}
 	}
@@ -961,4 +964,23 @@ func isNameOrField(e ast.Expression) bool {
 		return true
 	}
 	return false
+}
+
+// failLeftOverAfterCall reports a line like `cmd_print (1 + 2) * 3`, where
+// left is a call with parens and line has more after it. Spaces don't
+// matter, so `cmd_print (` starts a call with parens (design.md §7), and the
+// `* 3` (or `[0]`, or `.name`) is left over. That isn't allowed: say how to
+// write it, with the code as it was written.
+func (p *Parser) failLeftOverAfterCall(left ast.Expression, line ast.Expression) bool {
+	call, isCall := left.(*ast.CallExpression)
+	if !isCall || !call.UsesParens || !isNameOrField(call.Function) {
+		return false
+	}
+	name := call.Function.String()
+	end := line.NodeRange().End.Offset
+	whole := strings.TrimSpace(p.lexer.Text(call.Function.NodeRange().End.Offset, end))
+	leftOver := strings.TrimSpace(p.lexer.Text(call.End.Offset, end))
+	p.fail(line.NodeRange(), fmt.Sprintf("%s(...) is a whole call already, so the %s after it is left over", name, leftOver),
+		fmt.Sprintf("to give %s all of it, put it all in the call's parens: write %s(%s)", name, name, whole))
+	return true
 }

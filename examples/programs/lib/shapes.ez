@@ -1,4 +1,4 @@
--- Drawing shapes with text. Used by examples/shapes.ez.
+-- Drawing shapes with text. Used by examples/programs/shapes.ez.
 
 define square(size, fill = "#") {
     repeat size times {

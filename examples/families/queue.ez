@@ -1,0 +1,16 @@
+-- The queue_ family: a line, like at a shop. The first to join is the first
+-- out. Good for doing things in order, and for searching (like in a maze).
+
+line = queue_new()
+queue_join line, "Ana" -- join at the back (also: enqueue)
+queue_join line, "Bo"
+queue_join line, "Cy"
+cmd_print line             -- queue ["Ana", "Bo", "Cy"]: the next is first
+cmd_print queue_peek(line) -- Ana: look at the front, keep her there
+cmd_print queue_next(line) -- Ana: take the front (also: dequeue)
+cmd_print queue_size(line) -- 2
+
+repeat until queue_is_empty(line) {
+    cmd_print "serving ${queue_next(line)}"
+}
+-- Taking from an empty queue is a mistake: check queue_is_empty first.

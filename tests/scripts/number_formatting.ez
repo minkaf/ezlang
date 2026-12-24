@@ -1,0 +1,20 @@
+-- math_round with decimals gives a number
+cmd_print math_round(3.14159, decimals = 2)
+cmd_print math_round(2.5)                       -- no decimals: a whole number, as before
+cmd_print math_round(1.005, decimals = 2)       -- rounds 1.005 the way it's shown: 1.01
+cmd_print math_round(-2.25, decimals = 1)       -- halves away from zero: -2.3
+cmd_print math_round(2.5, decimals = 2)         -- a number shows no extra zeros: 2.5
+cmd_print math_round(7, decimals = 2)
+
+-- string_from_number gives text with exactly that many decimals
+cmd_print string_from_number(2.5, decimals = 2)
+cmd_print string_from_number(7, decimals = 2)
+cmd_print string_from_number(1.005, decimals = 2)
+cmd_print string_from_number(10 / 3, decimals = 3)
+cmd_print string_from_number(2.5)               -- no decimals: as cmd_print shows it
+cmd_print string_from_number(1234.5, decimals = 0)
+
+-- a neat table
+repeat for each price in [2.5, 10, 0.1 + 0.2] {
+    cmd_print "price: ${string_from_number(price, decimals = 2)}"
+}

@@ -1,0 +1,4 @@
+error on line 1:
+    cmd_print string_from_number("2.5", decimals = 2)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+string_from_number needs a number for number, but got a string

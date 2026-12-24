@@ -1,0 +1,4 @@
+error on line 1:
+    cmd_print string_from_number(2.5, decimals = -1)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+string_from_number: decimals must be from 0 to 100, but got -1

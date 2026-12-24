@@ -3,6 +3,8 @@ package interpreter
 import (
 	"fmt"
 	"math"
+	"math/big"
+	"strconv"
 )
 
 // The math_ family: numbers (design.md §10).
@@ -41,14 +43,34 @@ func mathBuiltins() []*Builtin {
 				}
 				return Number{Int: max(x.Int, -x.Int)}, nil
 			}),
-		oneNumber("math_round", "Rounds to the nearest whole number. Halves round away from zero: 2.5 gives 3.",
-			"cmd_print math_round(2.5)",
-			func(x Number) (Value, error) {
-				if !x.IsDecimal {
-					return x, nil
+		{
+			Name: "math_round",
+			Doc: "Rounds to the nearest whole number, or to a number of decimals. Halves round away from zero: " +
+				"2.5 gives 3. For text with an exact number of decimals (like 2.50), use string_from_number.",
+			Params: []Param{
+				xParam,
+				{Name: "decimals", Doc: "how many decimals to keep", Default: Number{Int: 0}},
+			},
+			Example: "cmd_print math_round(2.5)\ncmd_print math_round(3.14159, decimals = 2)",
+			Run: func(in *Interpreter, args []Value) (Value, error) {
+				x, err := asNumber("math_round", "x", args[0])
+				if err != nil {
+					return nil, err
 				}
-				return toWhole("math_round", math.Round(x.Float))
-			}),
+				decimals, err := asDecimals("math_round", args[1])
+				if err != nil {
+					return nil, err
+				}
+				if !x.IsDecimal {
+					return x, nil // already whole
+				}
+				if decimals == 0 {
+					return toWhole("math_round", math.Round(x.Float))
+				}
+				rounded, _ := strconv.ParseFloat(roundDecimals(x, decimals), 64)
+				return Number{IsDecimal: true, Float: rounded}, nil
+			},
+		},
 		oneNumber("math_floor", "Rounds down to a whole number: 2.7 gives 2, -2.5 gives -3.", "cmd_print math_floor(2.7)",
 			func(x Number) (Value, error) {
 				if !x.IsDecimal {
@@ -137,4 +159,30 @@ func pickNumber(name string, args []Value, want int) (Value, error) {
 		return b, nil
 	}
 	return a, nil
+}
+
+// roundDecimals rounds a number to some decimals, as text with exactly that
+// many ("2.50"). It rounds the number the way it's shown, not its exact
+// binary value: 1.005 is stored as 1.00499999..., but people see 1.005 and
+// expect 1.01. Halves round away from zero.
+func roundDecimals(n Number, decimals int) string {
+	var exact big.Rat
+	if n.IsDecimal {
+		exact.SetString(strconv.FormatFloat(n.Float, 'g', -1, 64)) // the shortest form: "1.005"
+	} else {
+		exact.SetInt64(n.Int)
+	}
+	return exact.FloatString(decimals) // rounds halves away from zero
+}
+
+// asDecimals checks a number of decimals: a whole number from 0 to 100.
+func asDecimals(builtin string, value Value) (int, error) {
+	decimals, err := asWhole(builtin, "decimals", value)
+	if err != nil {
+		return 0, err
+	}
+	if decimals < 0 || decimals > 100 {
+		return 0, fmt.Errorf("%s: decimals must be from 0 to 100, but got %d", builtin, decimals)
+	}
+	return int(decimals), nil
 }

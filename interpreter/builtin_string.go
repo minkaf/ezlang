@@ -74,6 +74,30 @@ func stringBuiltins() []*Builtin {
 				return Number{Int: int64(utf8.RuneCountInString(text[:i]))}
 			}),
 		{
+			Name: "string_from_number",
+			Doc: "A number as text. With decimals, it has exactly that many, rounded: 2.5 with decimals = 2 gives \"2.50\". " +
+				"Good for money and neat tables.",
+			Params: []Param{
+				{Name: "number", Doc: "the number"},
+				{Name: "decimals", Doc: "how many decimals to show (leave out for: as cmd_print shows it)", Default: Null{}},
+			},
+			Example: "price = 2.5\ncmd_print \"Total: ${string_from_number(price, decimals = 2)}\"",
+			Run: func(in *Interpreter, args []Value) (Value, error) {
+				number, err := asNumber("string_from_number", "number", args[0])
+				if err != nil {
+					return nil, err
+				}
+				if _, isNull := args[1].(Null); isNull {
+					return String{Text: Show(number)}, nil
+				}
+				decimals, err := asDecimals("string_from_number", args[1])
+				if err != nil {
+					return nil, err
+				}
+				return String{Text: roundDecimals(number, decimals)}, nil
+			},
+		},
+		{
 			Name: "string_split",
 			Doc:  "Cuts the text into a list of pieces, at every separator. Without a separator, it cuts at spaces.",
 			Params: []Param{

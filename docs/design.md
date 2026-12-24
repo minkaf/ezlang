@@ -552,7 +552,8 @@ programs is the `program_` family (`program_run "git status"`).
 
 ### math_ and string_ (v1)
 
-- `math_abs`, `math_round` (halves away from zero), `math_floor`, `math_ceil`,
+- `math_abs`, `math_round(x, decimals = 0)` (halves away from zero; it rounds the
+  number as it's shown, so `1.005` gives `1.01`), `math_floor`, `math_ceil`,
   `math_sqrt`, `math_max a, b`, `math_min a, b`, `math_random(from, to)` (a whole
   number, both ends included, like a dice).
 - `string_size`, `string_upper`, `string_lower`, `string_trim`,
@@ -561,6 +562,9 @@ programs is the `program_` family (`program_run "git status"`).
   spaces), `string_replace(text, find, replace_with)`, `string_repeat`,
   `string_slice(text, from, to)` (both included). Text never changes in place:
   these give new text.
+- `string_from_number(number, decimals)` gives text with exactly that many
+  decimals (`2.5` gives `"2.50"`), for money and tables. Without decimals, the
+  number as `cmd_print` shows it.
 
 ### Other builtins
 

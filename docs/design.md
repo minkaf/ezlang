@@ -33,6 +33,30 @@ Non-goals: performance, large codebases, production use.
 - Debug flags: `--tokens`, `--ast`, `--trace` (see `CLAUDE.md`).
 - `ezlang run file.ez` is the same as `ezlang file.ez`.
 
+### Formatting: ezlang fmt
+
+`ezlang fmt game.ez` rewrites the file in the one ezlang style. There are no
+settings: every ezlang file looks the same, so any file is easy to read.
+`ezlang fmt --check game.ez` only says which files would change (exit code 1),
+for tests.
+
+- 4 spaces per level. `{` on the line it belongs to; `} else {` on one line.
+- One statement per line, no semicolons (they're removed).
+- Spaces around operators and `=`, one space after a comma.
+- Parens only where they change the meaning: `(1 + 2) * 3` keeps them,
+  `x = (a + b)` loses them.
+- At most one blank line in a row; comments stay where they are.
+- A block stays on one line if it was written on one line and has one simple
+  statement: `if done { stop }`.
+- A list, dictionary, call or `make ... with` written over several lines gets
+  one item per line (lists, dictionaries and calls with parens also get a comma
+  after the last item, so adding one is a one-line change).
+- Calls keep their parens, or no parens, as written. Text is written back with
+  the same escapes; numbers as written.
+- Safe: the formatted code must parse to the same program, with every comment,
+  or the file isn't changed (and it's reported as a bug in ezlang fmt). A file
+  with syntax errors isn't formatted.
+
 ### Building a program
 
 `ezlang build game.ez` makes `game`: a program that runs the script by
@@ -828,8 +852,6 @@ The GUI library choice must respect "no cgo" where possible.
 
 ### Ideas not decided yet
 
-- **Modules as prefix families:** `use "geometry.ez"` then `geometry_area(...)`,
-  so user modules look like builtins and `help geometry` works. Alternative: `geometry.area`.
 - **Concurrency** for web servers and GUIs: not designed yet. Closures already
   allow callbacks (`window_on_click handle_click`).
 - **Editor support:** formatter first (`ezlang fmt`, one style, no config, like
@@ -837,7 +859,7 @@ The GUI library choice must respect "no cgo" where possible.
   parser). Then a quick Vim syntax file, then tree-sitter once the syntax is
   stable. The LSP stays quiet: it only reports what `ezlang run` would report;
   hover shows `help` text; completion and signature help come from builtin metadata.
-  Open: does the formatter add, remove or keep semicolons?
+  The formatter is done: see §2 (`ezlang fmt`).
 
 ### Learning low-level things: three tiers
 

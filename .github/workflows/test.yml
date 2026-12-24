@@ -26,3 +26,6 @@ jobs:
           go build -o ezlang-test .
           ./ezlang-test build examples/fizzbuzz.ez -o built-fizzbuzz
           ./built-fizzbuzz* | head -3
+      - name: examples are formatted
+        shell: bash
+        run: ./ezlang-test fmt --check examples

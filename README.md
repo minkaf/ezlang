@@ -68,6 +68,7 @@ ezlang game.ez                    run a script
 ezlang                            the REPL: type code, see what it does
 ezlang build game.ez              make a program that runs without ezlang
 ezlang build game.ez --for windows
+ezlang fmt game.ez                write it in the one ezlang style
 ezlang --trace game.ez            show each line as it runs
 ezlang --version
 ```

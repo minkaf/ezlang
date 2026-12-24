@@ -2,10 +2,11 @@
 //
 //	ezlang file.ez            run a script
 //	ezlang --tokens file.ez   show the tokens (debugging the lexer)
-//	ezlangusage: ezlang [--tokens | --ast | --trace | --no-warnings] file.ez\n       ezlang build [--for windows|linux|mac] [--arch amd64|arm64] [-o name] file.ez| --ast | --trace | --no-warnings] file.ezfile.ez      show the tree (debugging the parser)
+//	ezlang --ast file.ez      show the tree (debugging the parser)
 //	ezlang --trace file.ez    show each statement as it runs
 //	ezlang --no-warnings f.ez don't show warnings
 //	ezlang build file.ez      make a program that runs it without ezlang (--for windows: for another OS)
+//	ezlang fmt file.ez        write it in the one ezlang style (--check: only say if it isn't)
 package main
 
 import (
@@ -40,6 +41,9 @@ func run(args []string, out, errOut io.Writer) int {
 	if len(args) > 0 && args[0] == "build" {
 		return buildCommand(args[1:], out, errOut)
 	}
+	if len(args) > 0 && args[0] == "fmt" {
+		return fmtCommand(args[1:], out, errOut)
+	}
 	if len(args) > 0 && args[0] == "run" {
 		args = args[1:] // ezlang run file.ez is ezlang file.ez
 	}
@@ -52,7 +56,10 @@ func run(args []string, out, errOut io.Writer) int {
 	noWarnings := flags.Bool("no-warnings", false, "don't show warnings (like variables that are never used)")
 	showVersion := flags.Bool("version", false, "show which version of ezlang this is")
 	flags.Usage = func() {
-		fmt.Fprintln(errOut, "usage: ezlang [--tokens | --ast | --trace] file.ez")
+		fmt.Fprintln(errOut, "usage: ezlang [--tokens | --ast | --trace | --no-warnings] file.ez")
+		fmt.Fprintln(errOut, "       ezlang build [--for windows|linux|mac] [--arch amd64|arm64] [-o name] file.ez")
+		fmt.Fprintln(errOut, "       ezlang fmt [--check] file.ez folder ...")
+		fmt.Fprintln(errOut, "       ezlang                (the REPL)")
 		flags.PrintDefaults()
 	}
 	if err := flags.Parse(args); err != nil {

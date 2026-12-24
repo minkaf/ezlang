@@ -194,3 +194,25 @@ func TestProgramArgs(t *testing.T) {
 		t.Errorf("got %q", got)
 	}
 }
+
+func TestFmtCommand(t *testing.T) {
+	dir := t.TempDir()
+	file := filepath.Join(dir, "a.ez")
+	if err := os.WriteFile(file, []byte("x=1;cmd_print x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var out, errOut bytes.Buffer
+	if code := fmtCommand([]string{"--check", dir}, &out, &errOut); code != 1 || !strings.Contains(out.String(), "a.ez") {
+		t.Errorf("--check: code %d, output %q", code, out.String())
+	}
+	if code := fmtCommand([]string{dir}, &out, &errOut); code != 0 {
+		t.Errorf("fmt: code %d, errors %q", code, errOut.String())
+	}
+	formatted, _ := os.ReadFile(file)
+	if string(formatted) != "x = 1\ncmd_print x\n" {
+		t.Errorf("got %q", formatted)
+	}
+	if code := fmtCommand([]string{"--check", file}, &out, &errOut); code != 0 {
+		t.Errorf("--check after fmt: code %d", code)
+	}
+}

@@ -51,6 +51,7 @@ ezlang --ast f.ez      print the parsed tree
 ezlang --trace f.ez    print each statement as it runs, with changed variables
 ezlang --no-warnings f.ez  run without showing warnings
 ezlang build f.ez      make a standalone program (--for windows|linux|mac, --arch, -o)
+ezlang fmt f.ez        write a file (or every .ez file in a folder) in the one style; --check only reports
 EZ_DEBUG=1             show Go stack traces on internal errors
 ```
 
@@ -66,6 +67,7 @@ _Writing An Interpreter In Go_ (Thorsten Ball), so the book can explain the code
 main.go                 CLI: run a file, debug flags, or start the REPL
 repl.go                 the REPL
 build.go                ezlang build: a script attached to the end of the ezlang program
+fmt.go                  ezlang fmt: which files, --check
 terminal*.go            terminal set-up: what it can do, Ctrl+C, Windows colors
 lexer/                  tokens; every token carries line and column
 ast/                    node types; every node has String() with explicit parens
@@ -76,6 +78,7 @@ parser/                 Pratt parser; collects many errors, doesn't stop at the 
   pseudocode.go         the pseudocode expressions and (p) -> functions
   failures.go           fail and attempt, and where they're allowed
 report/                 the one error type (parser + interpreter) and its formatting
+format/                 ezlang fmt: prints the tree back in the one style, checked by parsing again
 check/                  checks before running: unused variables (warning), functions defined
                         twice, calls that need attempt, where attempt ... handle may go
 interpreter/

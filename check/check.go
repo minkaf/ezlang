@@ -167,7 +167,7 @@ func (c *checker) statement(statement ast.Statement) {
 		}
 	case *ast.FailStatement:
 		c.expression(s.Message)
-	case *ast.StopStatement, *ast.SkipStatement:
+	case *ast.StopStatement, *ast.SkipStatement, *ast.HelpStatement:
 		// nothing inside
 	default:
 		panic(fmt.Sprintf("check doesn't know the statement %T", statement))

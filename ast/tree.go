@@ -99,6 +99,8 @@ func writeTree(b *strings.Builder, node Node, depth int) {
 		if n.Value != nil {
 			writeTree(b, n.Value, depth+1)
 		}
+	case *HelpStatement:
+		fmt.Fprintf(b, "%sHelp %s, line %d\n", indent, n.Topic, line)
 	case *StopStatement:
 		fmt.Fprintf(b, "%sStop, line %d\n", indent, line)
 	case *SkipStatement:

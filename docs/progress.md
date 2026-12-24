@@ -22,7 +22,7 @@ its tests.
 | 10  | `keep` / `transform` / `sort` / `find` / `max of` / `min of` / `sum of`                     | done   |
 | 11  | error handling: `can_fail`, `fail`, `attempt`, `handle`, `attempt ... else`                 | done   |
 | 12  | the full `cmd_` ANSI family, `cmd_ask`                                                      | done   |
-| 13  | `help` and the REPL                                                                         | next   |
+| 13  | `help` and the REPL                                                                         | done   |
 
 Small tasks for the user: `docs/your_turn.md`.
 
@@ -83,6 +83,8 @@ into design.md; overturn any of them by editing design.md and saying so.
 - Terminal: no styles or control codes when the output isn't a terminal;
   `cmd_move_cursor` counts from 0; `cmd_ask` at the end of input is an error
   (not a failure); `cmd_size()` gives `Size { width, height }`. design.md §10.
+- `help` is contextual and also explains keywords and your own functions; the
+  REPL shows the value of a value-only line and hides warnings. design.md §10, §13.
 
 ## Notes
 

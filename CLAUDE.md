@@ -52,7 +52,7 @@ ezlang --no-warnings f.ez  run without showing warnings
 EZ_DEBUG=1             show Go stack traces on internal errors
 ```
 
-REPL commands: `:tokens <code>`, `:ast <code>`, `:vars`.
+REPL commands: `:tokens <code>`, `:ast <code>`, `:vars`, `:help`, `:quit`.
 
 ## Architecture
 
@@ -62,6 +62,7 @@ _Writing An Interpreter In Go_ (Thorsten Ball), so the book can explain the code
 
 ```
 main.go                 CLI: run a file, debug flags, or start the REPL
+repl.go                 the REPL
 terminal*.go            terminal set-up: what it can do, Ctrl+C, Windows colors
 lexer/                  tokens; every token carries line and column
 ast/                    node types; every node has String() with explicit parens
@@ -93,7 +94,7 @@ interpreter/
   color.go              color names and hex for cmd_print, 24-bit or the 16 basic colors
   builtin_general.go    builtins without a family (copy_of)
   builtin_stack.go      stack_ and queue_ (two small families, one file)
-  help.go
+  help.go               help: builtins, families, keywords, your own functions
 tests/scripts/          .ez programs with expected output (the main test suite)
 examples/               small demo programs
 docs/design.md          the language spec (what the language is; no progress tracking)

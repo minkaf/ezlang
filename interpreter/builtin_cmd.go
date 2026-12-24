@@ -61,7 +61,7 @@ func cmdBuiltins() []*Builtin {
 		{
 			Name:    "cmd_ask",
 			Doc:     "Shows a question and waits for a line to be typed. Gives back what was typed, as text.",
-			Params:  []Param{{Name: "question", Aliases: []string{"prompt"}, Doc: "what to ask", Default: String{Text: ""}}},
+			Params:  []Param{{Name: "question", Doc: "what to ask", Default: String{Text: ""}}},
 			Example: "name = cmd_ask(\"What's your name?\")\ncmd_print \"Hello ${name}\"",
 			Run: func(in *Interpreter, args []Value) (Value, error) {
 				answer, err := in.ask("cmd_ask", args[0])
@@ -74,7 +74,7 @@ func cmdBuiltins() []*Builtin {
 		{
 			Name:    "cmd_ask_number",
 			Doc:     "Shows a question and waits for a number to be typed. It asks again until what's typed is a number.",
-			Params:  []Param{{Name: "question", Aliases: []string{"prompt"}, Doc: "what to ask", Default: String{Text: ""}}},
+			Params:  []Param{{Name: "question", Doc: "what to ask", Default: String{Text: ""}}},
 			Example: "age = cmd_ask_number(\"How old are you?\")\ncmd_print \"Next year you'll be ${age + 1}\"",
 			Run: func(in *Interpreter, args []Value) (Value, error) {
 				for {

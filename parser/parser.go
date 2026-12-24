@@ -50,6 +50,8 @@ type Parser struct {
 	functionDepth int
 	// The functions we're inside, innermost last (see failures.go).
 	functions []function
+	// interactive is true in the REPL (see ParseInteractive).
+	interactive bool
 }
 
 // Parse is the usual way in: source text to a tree, plus any syntax errors.
@@ -57,6 +59,15 @@ type Parser struct {
 // statements that had them).
 func Parse(source string) (*ast.Program, []*report.Error) {
 	p := New(lexer.New(source))
+	program := p.ParseProgram()
+	return program, p.errors
+}
+
+// ParseInteractive is Parse for the REPL: a line that just works out a
+// value (`1 + 2`) is allowed there, because the REPL shows it.
+func ParseInteractive(source string) (*ast.Program, []*report.Error) {
+	p := New(lexer.New(source))
+	p.interactive = true
 	program := p.ParseProgram()
 	return program, p.errors
 }
@@ -138,6 +149,9 @@ func (p *Parser) parseStatement() ast.Statement {
 	case lexer.RBRACE:
 		p.fail(tokenRange(p.current), "this } doesn't close anything", "remove it, or add the { it belongs to")
 		return nil
+	}
+	if p.atHelp() {
+		return p.parseHelp()
 	}
 	if p.current.Type == lexer.IDENT && p.next.Type == lexer.ASSIGN {
 		name := &ast.Identifier{Range: tokenRange(p.current), Name: p.current.Literal}
@@ -327,6 +341,9 @@ func (p *Parser) parseValueOrBareCall() ast.Expression {
 // value and throw it away (design.md §3). A bare name is let through: the
 // interpreter gives a better message once it knows what the name is.
 func (p *Parser) checkLineDoesSomething(expression ast.Expression) bool {
+	if p.interactive && p.blockDepth == 0 {
+		return true // the REPL shows the value
+	}
 	switch e := expression.(type) {
 	case *ast.CallExpression, *ast.Identifier, *ast.AttemptExpression:
 		return true
@@ -848,4 +865,34 @@ func describe(token lexer.Token) string {
 
 func tokenRange(token lexer.Token) ast.Range {
 	return ast.Range{Start: token.Start, End: token.End}
+}
+
+// atHelp says whether the statement is `help` or `help name`. help is a
+// contextual word (design.md §10): `help = 5` and `help(x)` still treat it
+// as a name.
+func (p *Parser) atHelp() bool {
+	if p.current.Type != lexer.IDENT || p.current.Literal != "help" {
+		return false
+	}
+	switch {
+	case p.next.Type == lexer.NEWLINE, p.next.Type == lexer.EOF, p.next.Type == lexer.SEMICOLON, p.next.Type == lexer.RBRACE:
+		return true
+	case p.next.Type == lexer.IDENT, p.next.Type == lexer.STRING, lexer.IsKeyword(p.next.Type):
+		switch p.afterNext.Type {
+		case lexer.NEWLINE, lexer.EOF, lexer.SEMICOLON, lexer.RBRACE:
+			return true
+		}
+	}
+	return false
+}
+
+func (p *Parser) parseHelp() ast.Statement {
+	statement := &ast.HelpStatement{Range: tokenRange(p.current)}
+	p.advance() // the help
+	if !p.atEndOfStatement() && !p.atEndOfBlock() {
+		statement.Topic = p.current.Literal
+		statement.End = p.current.End
+		p.advance()
+	}
+	return statement
 }

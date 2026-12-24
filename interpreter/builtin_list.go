@@ -10,7 +10,7 @@ import (
 // The list_ family (design.md §8). Verbs change the list in place.
 func listBuiltins() []*Builtin {
 	listParam := Param{Name: "list", Doc: "the list"}
-	itemParam := Param{Name: "item", Aliases: []string{"value"}, Doc: "the item"}
+	itemParam := Param{Name: "item", Doc: "the item"}
 	atParam := Param{Name: "at", Aliases: []string{"position"}, Doc: "a position: 0 is the first item"}
 
 	return []*Builtin{
@@ -19,7 +19,7 @@ func listBuiltins() []*Builtin {
 			Doc:  "Makes a new list of a given size, with every item set to the same value. [] makes an empty list too.",
 			Params: []Param{
 				{Name: "size", Doc: "how many items", Default: Number{Int: 0}},
-				{Name: "filled_with", Aliases: []string{"fill"}, Doc: "the value of every item", Default: Null{}},
+				{Name: "fill", Aliases: []string{"filled_with"}, Doc: "the value of every item", Default: Null{}},
 			},
 			Example: "row = list_new(3, filled_with = 0)\ncmd_print row",
 			Run: func(in *Interpreter, args []Value) (Value, error) {

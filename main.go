@@ -46,8 +46,7 @@ func run(args []string, out, errOut io.Writer) int {
 	}
 
 	if flags.NArg() == 0 {
-		fmt.Fprintln(errOut, "The REPL isn't built yet. For now, run a file: ezlang file.ez")
-		return 2
+		return runREPL(os.Stdin, out, errOut)
 	}
 
 	path := flags.Arg(0)

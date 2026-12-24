@@ -1,0 +1,15 @@
+help list_add
+help stack
+help repeat
+help number_from
+
+define greet(name aka person_name, times = 1) { }
+help greet
+data_group Point { x = 0; y = 0 }
+help Point
+
+help list_ad
+
+-- help is a contextual word: still a fine variable name
+help = "me"
+cmd_print help

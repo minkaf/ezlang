@@ -60,3 +60,18 @@ func TestShowNumbers(t *testing.T) {
 		}
 	}
 }
+
+// help shows every builtin's doc and every parameter's meaning, so none may
+// be empty.
+func TestBuiltinsAreDocumented(t *testing.T) {
+	for name, b := range New(&bytes.Buffer{}).builtins {
+		if b.Doc == "" {
+			t.Errorf("%s has no Doc", name)
+		}
+		for _, p := range b.Params {
+			if p.Doc == "" {
+				t.Errorf("%s: the parameter %s has no Doc", name, p.Name)
+			}
+		}
+	}
+}

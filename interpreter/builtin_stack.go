@@ -7,7 +7,7 @@ import "fmt"
 func stackBuiltins() []*Builtin {
 	stackParam := Param{Name: "stack", Doc: "the stack"}
 	queueParam := Param{Name: "queue", Doc: "the queue"}
-	itemParam := Param{Name: "item", Aliases: []string{"value"}, Doc: "the item"}
+	itemParam := Param{Name: "item", Doc: "the item"}
 
 	asStack := func(builtin string, value Value) (*Stack, error) {
 		if stack, isStack := value.(*Stack); isStack {

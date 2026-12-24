@@ -44,6 +44,7 @@ func (p Param) optional() bool {
 }
 
 // explicitName is how errors refer to a parameter: "pixel_x_coordinate (or x)".
+// So the first alias should be the longer, more explicit name.
 func (p Param) explicitName() string {
 	if len(p.Aliases) == 0 {
 		return p.Name

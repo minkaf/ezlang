@@ -1,0 +1,13 @@
+Type help and a name to learn about it, like: help cmd_print, help list, help repeat
+
+Families of builtins (help cmd shows all the cmd_ ones):
+  cmd      the terminal: printing, colors, asking
+  list     lists: [1, 2, 3]
+  dict     dictionaries: {"Ana": 20}
+  stack    stacks: last in, first out
+  queue    queues: first in, first out
+  math     numbers
+  string   text
+Other builtins: copy_of, number_from
+
+Keywords: and, attempt, can_fail, data_group, define, else, fail, find, handle, help, if, keep, make, max, min, not, or, output, repeat, round, skip, sort, stop, sum, transform, with

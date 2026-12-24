@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"math/rand/v2"
+	"sort"
 	"strings"
 	"time"
 
@@ -113,22 +114,30 @@ func (in *Interpreter) executeAll(statements []ast.Statement) (flow, *report.Err
 }
 
 // executeBody runs the statements of the whole script or of a function body.
-// Their defines are made first, so a function can be called on a line above
-// its define (design.md §7): the main idea can come first, helpers below.
 func (in *Interpreter) executeBody(statements []ast.Statement) (flow, *report.Error) {
+	if err := in.defineFirst(statements); err != nil {
+		return flowNormal, err
+	}
+	return in.executeAll(statements)
+}
+
+// defineFirst makes the defines and data groups of a body before anything
+// in it runs, so a function can be called on a line above its define
+// (design.md §7): the main idea can come first, helpers below.
+func (in *Interpreter) defineFirst(statements []ast.Statement) *report.Error {
 	for _, statement := range statements {
 		if define, isDefine := statement.(*ast.DefineStatement); isDefine {
 			if err := in.define(define); err != nil {
-				return flowNormal, err
+				return err
 			}
 		}
 		if group, isGroup := statement.(*ast.DataGroupStatement); isGroup {
 			if err := in.defineDataGroup(group); err != nil {
-				return flowNormal, err
+				return err
 			}
 		}
 	}
-	return in.executeAll(statements)
+	return nil
 }
 
 func (in *Interpreter) execute(statement ast.Statement) (flow, *report.Error) {
@@ -225,6 +234,10 @@ func (in *Interpreter) execute(statement ast.Statement) (flow, *report.Error) {
 
 	case *ast.FailStatement:
 		return flowNormal, in.executeFail(s)
+
+	case *ast.HelpStatement:
+		in.executeHelp(s)
+		return flowNormal, nil
 	}
 	panic(fmt.Sprintf("execute doesn't know the statement %T", statement))
 }
@@ -392,4 +405,60 @@ func (in *Interpreter) lookup(name *ast.Identifier) (Value, *report.Error) {
 func errorAt(node ast.Node, message, hint string) *report.Error {
 	where := node.NodeRange()
 	return &report.Error{Message: message, Hint: hint, Start: where.Start, End: where.End}
+}
+
+// RunInteractive runs one input typed into the REPL. It's Run, but a whole
+// line that works out a value (`1 + 2`, or just a name) shows the value. A
+// call that gives nothing (like cmd_print) shows nothing.
+func (in *Interpreter) RunInteractive(program *ast.Program) *report.Error {
+	if err := in.defineFirst(program.Statements); err != nil {
+		return err
+	}
+	for _, statement := range program.Statements {
+		err := in.runInteractiveStatement(statement)
+		if err != nil && err.Failure {
+			return unhandled(err)
+		}
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (in *Interpreter) runInteractiveStatement(statement ast.Statement) *report.Error {
+	s, isExpression := statement.(*ast.ExpressionStatement)
+	if !isExpression {
+		_, err := in.execute(statement)
+		return err
+	}
+	if attempt, isAttempt := s.Expression.(*ast.AttemptExpression); isAttempt && attempt.Handler != nil {
+		_, err := in.execute(statement)
+		return err
+	}
+	value, err := in.eval(s.Expression)
+	if err != nil {
+		return err
+	}
+	_, isCall := s.Expression.(*ast.CallExpression)
+	if _, isNull := value.(Null); !isCall || !isNull {
+		fmt.Fprintln(in.out, ShowQuoted(value))
+	}
+	return nil
+}
+
+// ShowVariables lists the script's variables and their values, for the
+// REPL's :vars.
+func (in *Interpreter) ShowVariables() string {
+	names := in.variables.Names()
+	sort.Strings(names)
+	var b strings.Builder
+	for _, name := range names {
+		value, _ := in.variables.Get(name)
+		fmt.Fprintf(&b, "%s = %s\n", name, ShowQuoted(value))
+	}
+	if b.Len() == 0 {
+		return "(no variables yet)\n"
+	}
+	return b.String()
 }

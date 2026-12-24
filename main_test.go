@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"bytes"
 	"flag"
 	"io"
@@ -9,6 +10,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"ezlang/interpreter"
 )
 
 var update = flag.Bool("update", false, "rewrite the .out files with the actual output")
@@ -92,5 +95,67 @@ func TestNoWarnings(t *testing.T) {
 	runSource("unused = 1\ncmd_print \"ok\"", &output, &output, runOptions{})
 	if output.String() != "ok\n" {
 		t.Errorf("with warnings off, want only the output, got:\n%s", output.String())
+	}
+}
+
+func TestREPL(t *testing.T) {
+	typed := strings.Join([]string{
+		`x = 5`,
+		`x + 1`,          // a value on its own is shown
+		`"text"`,         // with quotes, so it's clear it's text
+		`cmd_print "hi"`, // gives nothing, so nothing extra is shown
+		`define double(n) {`,
+		`    output n * 2`,
+		`}`,
+		`double(x)`,
+		`numbers = [1,`,
+		`  2]`,
+		`cmd_print numbers`,
+		`y = nope`, // an error doesn't end the REPL
+		`:vars`,
+		`help math_abs`,
+		`:quit`,
+		`cmd_print "never runs"`,
+	}, "\n")
+
+	var out, errOut bytes.Buffer
+	in := interpreter.New(&out)
+	repl(in, &plainLines{reader: bufio.NewReader(strings.NewReader(typed))}, &out, &errOut)
+
+	want := strings.Join([]string{
+		`6`,
+		`"text"`,
+		`hi`,
+		`10`,
+		`[1, 2]`,
+		`double = <function double>`,
+		`numbers = [1, 2]`,
+		`x = 5`,
+		`math_abs x`,
+	}, "\n")
+	if !strings.HasPrefix(out.String(), want) {
+		t.Errorf("output:\n%s\nwant it to start with:\n%s", out.String(), want)
+	}
+	if strings.Contains(out.String(), "never runs") {
+		t.Error(":quit should end the REPL")
+	}
+	if !strings.Contains(errOut.String(), "'nope' isn't defined") {
+		t.Errorf("errors:\n%s", errOut.String())
+	}
+}
+
+func TestNeedsMore(t *testing.T) {
+	tests := map[string]bool{
+		"x = 1":           false,
+		"if x {":          true,
+		"f(1,":            true,
+		"total = 1 +":     true,
+		"if x { f 1 }":    false,
+		`cmd_print "a {"`: false, // a { inside text doesn't count
+	}
+	for source, want := range tests {
+		if got := needsMore(source); got != want {
+			t.Errorf("needsMore(%q) = %v, want %v", source, got, want)
+		}
 	}
 }

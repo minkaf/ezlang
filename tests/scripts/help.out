@@ -1,0 +1,41 @@
+list_add list, item
+  Adds an item at the end of the list.
+  Also called: list_append, list_push
+
+  list  the list
+  item  the item
+
+Example:
+  numbers = [1, 2]
+  list_add numbers, 3
+  cmd_print numbers
+The stack_ family (help and a name shows more):
+  stack_is_empty  Whether the stack has no items: true or false
+  stack_new       Makes a new, empty stack: a pile where the last item put on is the first taken off
+  stack_peek      The top item, without taking it off
+  stack_put       Puts an item on top of the stack
+  stack_size      How many items are on the stack
+  stack_take      Takes the top item off the stack and gives it back
+repeat runs code again and again. Every loop starts with it:
+  repeat 3 times { ... }
+  repeat while x < 10 { ... }
+  repeat until done { ... }
+  repeat forever { ... }
+  repeat for count from 1 to 10 { ... }        (also: down to, by)
+  repeat for each item in things { ... }
+Inside, round is the round number (from 0), stop leaves the loop, and skip goes to the next round.
+number_from text
+  Reads a number from text: number_from("42") is 42. It can fail (the text might not be a number), so it needs attempt.
+  Can fail, so it needs attempt: attempt number_from(...) else value
+
+  text  text with a number in it, like "42" or "3.5"
+
+Example:
+  age = attempt number_from("42") else 0
+  cmd_print age + 1
+define greet(name aka person_name, times = 1)
+  Your own function, defined on line 6.
+data_group Point { x = 0; y = 0 }
+  Your own data group, defined on line 8. Make one with: make Point with ...
+There's no help for 'list_ad'. Did you mean 'list_add'? Type help on its own to see what there is.
+me

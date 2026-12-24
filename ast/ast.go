@@ -626,3 +626,13 @@ func (e *AttemptExpression) String() string {
 	}
 	return text + ")"
 }
+
+// HelpStatement is `help` or `help cmd_print` (design.md §10). Topic is the
+// name written after help, or "" for the overview.
+type HelpStatement struct {
+	Range
+	Topic string
+}
+
+func (s *HelpStatement) statementNode() {}
+func (s *HelpStatement) String() string { return strings.TrimSpace("help " + s.Topic) }

@@ -564,6 +564,9 @@ programs is the `program_` family (`program_run "git status"`).
 - `copy_of value` makes an independent copy.
 - `help name` / `help family` (e.g. `help cmd`) shows explanation, every parameter
   name with its aliases and meaning, and a runnable example.
+- `help` alone shows the overview. `help` also explains keywords (`help repeat`),
+  your own functions and data groups (`help greet`), and suggests a name for a
+  typo. `help` is a contextual word: a variable called `help` still works.
 
 ### Every builtin has
 
@@ -685,6 +688,18 @@ Details:
 - The first builtin that can fail is `number_from(text)`.
 
 ---
+
+### The REPL
+
+`ezlang` with no file starts the REPL: type code, see what it does.
+
+- A line that works out a value shows it (`1 + 2` shows `3`; text with quotes).
+  A call that gives nothing (like `cmd_print`) shows nothing extra.
+- Code with an open `(`, `[` or `{`, or a line ending in a comma or an operator,
+  goes on to the next line (prompt `...`).
+- An error shows and the REPL carries on. Warnings aren't shown there.
+- Commands: `:vars`, `:tokens code`, `:ast code`, `:help`, `:quit` (also `exit`,
+  `quit`, Ctrl+D). At a terminal, lines can be edited, with history (arrow keys).
 
 ## 13. Platform
 

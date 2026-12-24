@@ -109,12 +109,12 @@ func stringBuiltins() []*Builtin {
 			Params: []Param{
 				textParam,
 				{Name: "find", Doc: "the text to replace"},
-				{Name: "replace_with", Aliases: []string{"new"}, Doc: "what to put instead"},
+				{Name: "new", Aliases: []string{"replace_with"}, Doc: "what to put instead"},
 			},
 			Example: `cmd_print string_replace("hello", find = "l", replace_with = "L")`,
 			Run: func(in *Interpreter, args []Value) (Value, error) {
 				var texts [3]string
-				for i, name := range []string{"text", "find", "replace_with"} {
+				for i, name := range []string{"text", "find", "new"} {
 					text, err := asText("string_replace", name, args[i])
 					if err != nil {
 						return nil, err

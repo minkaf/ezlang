@@ -101,7 +101,12 @@ func operatorTypeError(e *ast.InfixExpression, left, right Value) *report.Error 
 			hint = fmt.Sprintf(`to join them as text, write "${%s}${%s}"`, e.Left, e.Right)
 		}
 	case e.Operator == "+" && rightIsText:
-		hint = fmt.Sprintf(`to join them as text, write "${%s}${%s}"`, e.Left, e.Right)
+		// 5 + " apples": put the 5 into the text instead.
+		if text, isLiteral := e.Right.(*ast.StringLiteral); isLiteral {
+			hint = fmt.Sprintf(`to put it into the text, write "${%s}%s"`, e.Left, escapeText(text.Value))
+		} else {
+			hint = fmt.Sprintf(`to join them as text, write "${%s}${%s}"`, e.Left, e.Right)
+		}
 	case e.Operator == "-" && leftIsFunction:
 		// `y = math_abs -5` reads as "math_abs minus 5" (design.md §7).
 		if name, isName := e.Left.(*ast.Identifier); isName {

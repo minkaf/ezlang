@@ -2,6 +2,7 @@ package interpreter
 
 import (
 	"bytes"
+	"math"
 	"testing"
 
 	"ezlang/parser"
@@ -42,6 +43,13 @@ func TestShowNumbers(t *testing.T) {
 		{Number{IsDecimal: true, Float: 3.5}, "3.5"},
 		{Number{IsDecimal: true, Float: 3.0}, "3"}, // whole numbers print without .0
 		{Number{IsDecimal: true, Float: 0.1}, "0.1"},
+		{Number{IsDecimal: true, Float: 0.1 + 0.2}, "0.3"}, // rounded to 15 digits
+		{Number{IsDecimal: true, Float: 1.0 / 3}, "0.333333333333333"},
+		{Number{IsDecimal: true, Float: -1.5}, "-1.5"},
+		{Number{IsDecimal: true, Float: math.Copysign(0, -1)}, "0"}, // not "-0"
+		{Number{IsDecimal: true, Float: 1e21}, "1e+21"},
+		{Number{IsDecimal: true, Float: 0.0000001}, "1e-07"},
+		{Number{IsDecimal: true, Float: 123456.789}, "123456.789"},
 	}
 	for _, test := range tests {
 		if got := Show(test.value); got != test.want {

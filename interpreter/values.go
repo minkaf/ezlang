@@ -2,6 +2,7 @@ package interpreter
 
 import (
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 )
@@ -44,8 +45,7 @@ func Show(value Value) string {
 	switch v := value.(type) {
 	case Number:
 		if v.IsDecimal {
-			// 'f' with -1 gives the shortest exact form: 3.5, and 3 (not 3.0).
-			return strconv.FormatFloat(v.Float, 'f', -1, 64)
+			return showDecimal(v.Float)
 		}
 		return strconv.FormatInt(v.Int, 10)
 	case String:
@@ -81,4 +81,20 @@ func aType(value Value) string {
 		return "an " + name
 	}
 	return "a " + name
+}
+
+// showDecimal rounds to 15 significant digits, so 0.1 + 0.2 shows as 0.3
+// instead of 0.30000000000000004 (design.md §4). A decimal holds about 16
+// digits, and the last ones are mostly rounding noise. == still compares the
+// exact value.
+func showDecimal(f float64) string {
+	rounded, _ := strconv.ParseFloat(strconv.FormatFloat(f, 'g', 15, 64), 64)
+	if rounded == 0 {
+		return "0" // not "-0"
+	}
+	if size := math.Abs(rounded); size >= 1e21 || size < 1e-6 {
+		return strconv.FormatFloat(rounded, 'g', -1, 64) // 1e+21, not 22 digits
+	}
+	// 'f' with -1 gives the shortest form: 3.5, and 3 (not 3.0).
+	return strconv.FormatFloat(rounded, 'f', -1, 64)
 }

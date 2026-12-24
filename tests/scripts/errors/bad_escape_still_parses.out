@@ -1,4 +1,4 @@
 error on line 1:
     cmd_print "a\qb" + 1
                 ^^
-unknown escape '\q' in text. Known escapes: \n \t \" \\
+unknown escape '\q' in text. Known escapes: \n \t \" \\ \$

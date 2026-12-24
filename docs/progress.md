@@ -39,6 +39,16 @@ Each step should be something actually useful that week.
 7. GUI (`window_`)
 8. everything else
 
+## Decisions to review
+
+Made by Claude while the user was busy (since 2026-12-24). Each one is written
+into design.md; overturn any of them by editing design.md and saying so.
+
+- Decimals print rounded to 15 significant digits (`0.1 + 0.2` shows `0.3`).
+  design.md §3.
+- `cmd_print (1 + 2) * 3` stays an error with a hint (`name(` is always a
+  call, spaces don't matter). design.md §7 rule 4.
+
 ## Notes
 
 - The unused-variable warning (design.md §5) moved from slice 2 to slice 5:

@@ -84,6 +84,10 @@ message = "age = ${age}"          -- any expression inside ${ }
 ### Numbers
 
 - One number type for the user. `7 / 2` is `3.5`. Whole numbers print without `.0`.
+- Decimals print rounded to 15 significant digits, so `0.1 + 0.2` shows `0.3`
+  (not `0.30000000000000004`). `==` still compares the exact value, so
+  `0.1 + 0.2 == 0.3` is `false`: compare decimals with a tolerance
+  (`math_abs(a - b) < 0.000001`). Very big or tiny decimals print like `1e+21`.
 - Underneath, integers and decimals are kept separate, so big integers stay exact
   (important for algorithms).
 - Dividing by zero is an error.
@@ -643,16 +647,10 @@ Order: tier 1 first (most of the learning value), tier 3 last and optional.
 
 ## 16. Open questions
 
-1. **How should `0.1 + 0.2` print?** As designed, it shows `0.30000000000000004`:
-   the exact stored value, and the same as Python and JavaScript. Honest, but
-   it confuses beginners. Option: show decimals rounded to 15 significant
-   digits (`0.3`), while `==` still compares the real value (so
-   `0.1 + 0.2 == 0.3` stays `false`, which then looks even stranger).
-2. **Should `cmd_print (1 + 2) * 3` print 9?** As designed, `name(` always starts a
-   call (§7 rule 4), with or without a space, so this line is
-   `cmd_print(1 + 2) * 3`, an error with a hint. Option: a space before `(`
-   makes it a call without parens, so the line prints 9. Cost: `f (x)` and
-   `f(x)` then mean different things when there is more after the `)`.
+None right now. Add new ones here.
 
-Settled (kept for history): `round` starts at 0; a missing dictionary key
+Settled (kept for history): decimals print rounded to 15 digits (beginners
+expect `0.3`, and Python-style `0.30000000000000004` explains nothing);
+`cmd_print (1 + 2) * 3` stays a call on `(1 + 2)`, with a hint, because
+space-sensitive parsing would make `f (x)` and `f(x)` differ; `round` starts at 0; a missing dictionary key
 gives `null`; the keyword is `data_group`; the unused-variable warning is on by default.

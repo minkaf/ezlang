@@ -22,6 +22,14 @@ Too busy? Say "take it back" and Claude will do it.
 
 ## Open
 
+(nothing open right now)
+
+---
+
+## Done
+
+(Tasks 3 and 4: the user was busy and said "take it back", so Claude did them.)
+
 ### 3. The `\$` escape (v1 item, lexer, easy)
 
 `"${x}"` puts a value in the text. Sometimes you want the characters `${`
@@ -58,10 +66,6 @@ It should say `write "${5} apples"`.
   (`*ast.StringLiteral`). Do the same for the right side.
 - **Watch out:** `escapeText` exists for a reason. What should the hint be
   for `5 + " say \"hi\""`?
-
----
-
-## Done
 
 ### 2. "Did you mean...?" for unknown names (v1 item, interpreter, medium)
 

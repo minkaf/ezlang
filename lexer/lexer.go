@@ -229,9 +229,11 @@ func (l *Lexer) stringPiece(start Position, closed, interrupted TokenType) Token
 				text = append(text, '"')
 			case '\\':
 				text = append(text, '\\')
+			case '$': // so "\${x}" can show the characters ${x}
+				text = append(text, '$')
 			default:
 				if badEscape == nil {
-					message := fmt.Sprintf(`unknown escape '\%c' in text. Known escapes: \n \t \" \\`, escaped)
+					message := fmt.Sprintf(`unknown escape '\%c' in text. Known escapes: \n \t \" \\ \$`, escaped)
 					token := l.makeToken(ILLEGAL, message, escapeStart)
 					badEscape = &token
 				}

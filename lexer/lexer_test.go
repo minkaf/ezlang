@@ -81,7 +81,7 @@ func TestTokens(t *testing.T) {
 			name:  "unknown escape, and the lexer carries on after the string",
 			input: `"a\qb" x`,
 			want: []string{
-				`ILLEGAL "unknown escape '\\q' in text. Known escapes: \\n \\t \\\" \\\\"`, `STRING "ab"`, `IDENT "x"`, `EOF ""`,
+				`ILLEGAL "unknown escape '\\q' in text. Known escapes: \\n \\t \\\" \\\\ \\$"`, `STRING "ab"`, `IDENT "x"`, `EOF ""`,
 			},
 		},
 		{
@@ -119,6 +119,11 @@ func TestTokens(t *testing.T) {
 			want: []string{
 				`STRING_START "a"`, `STRING_START "b"`, `IDENT "x"`, `STRING_END ""`, `STRING_END ""`, `EOF ""`,
 			},
+		},
+		{
+			name:  "an escaped dollar doesn't start an interpolation",
+			input: `"\${x}"`,
+			want:  []string{`STRING "${x}"`, `EOF ""`},
 		},
 		{
 			name:  "a lone $ is just text",

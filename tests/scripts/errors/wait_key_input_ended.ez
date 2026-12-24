@@ -1,0 +1,2 @@
+key = cmd_wait_key()
+cmd_print key

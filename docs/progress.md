@@ -87,6 +87,9 @@ into design.md; overturn any of them by editing design.md and saying so.
   (not a failure); `cmd_size()` gives `Size { width, height }`. design.md §10.
 - `help` is contextual and also explains keywords and your own functions; the
   REPL shows the value of a value-only line and hides warnings. design.md §10, §13.
+- Keys: `cmd_read_key()` (null if none, doesn't wait) and `cmd_wait_key()`; keys
+  are text names (`"up"`, `"space"`, `"a"`); after the first, `cmd_ask` can't be
+  used at a terminal (ask first, then play). design.md §10.
 - Modules: `use "path.ez"` gives a name from the file name, and its things are
   reached with a dot (`my_tools.draw_board`), chosen by the user over a prefix
   because of names with `_`. Paths are from the file with the use; a module runs

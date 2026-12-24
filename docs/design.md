@@ -620,6 +620,8 @@ programs is the `program_` family (`program_run "git status"`).
 | `cmd_wait seconds`                                       | pause                                     |
 | `cmd_size()`                                             | terminal width and height                 |
 | `cmd_beep()`                                             | beep                                      |
+| `cmd_read_key()`                                         | the key pressed since the last look, or `null` (doesn't wait) |
+| `cmd_wait_key()`                                         | wait for a key                            |
 
 - Colors: names (`"red"`) or hex (`"#ff8800"`). Hex uses 24-bit color, with a
   fallback for terminals that only support basic colors.
@@ -638,7 +640,16 @@ programs is the `program_` family (`program_run "git status"`).
   `attempt`. `cmd_ask_number` asks again until a number is typed.
 - When the program ends (also by an error or Ctrl+C), a hidden cursor is shown
   again and colors are reset.
-- Later (v2): `cmd_read_key` for real-time terminal games (raw input differs per OS).
+- Keys, for real-time terminal games: `cmd_read_key()` gives the key pressed
+  since the last look (or `null` if none: it doesn't wait, so a game loop keeps
+  going), `cmd_wait_key()` waits for one. Keys are text: `"a"`, `"A"`, `"7"`,
+  `"space"`, `"enter"`, `"escape"`, `"tab"`, `"backspace"`, `"up"`, `"down"`,
+  `"left"`, `"right"`, `"ctrl+a"`. The first of them switches the keyboard to
+  key-by-key reading (until the program ends); Ctrl+C still ends the program
+  cleanly. After that, `cmd_ask` can't be used at a terminal (they'd fight
+  over the keyboard): ask first, then play.
+- When the input isn't a terminal (a file, a test), keys are read from it in
+  order, and `cmd_read_key` gives `null` only when it has ended.
 
 ### math_ and string_ (v1)
 

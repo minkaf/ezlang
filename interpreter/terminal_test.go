@@ -1,6 +1,7 @@
 package interpreter
 
 import (
+	"bufio"
 	"bytes"
 	"strings"
 	"testing"
@@ -45,5 +46,29 @@ func TestTerminalOutput(t *testing.T) {
 		if got := runOnTerminal(t, test.code, test.trueColor); got != test.want {
 			t.Errorf("%s\ngot:  %s\nwant: %s", test.code, got, test.want)
 		}
+	}
+}
+
+func TestReadKey(t *testing.T) {
+	typed := "wA \r\x1b[A\x1b[D\x1bOB\x1b\x7f\x01é"
+	want := []string{"w", "A", "space", "enter", "up", "left", "down", "escape", "backspace", "ctrl+a", "é"}
+	input := bufio.NewReader(strings.NewReader(typed))
+	for _, expected := range want {
+		key, err := readKey(input)
+		if err != nil || key != expected {
+			t.Fatalf("got %q (%v), want %q", key, err, expected)
+		}
+	}
+	if _, err := readKey(input); err == nil {
+		t.Error("want the end of the input")
+	}
+}
+
+func TestNewLineWriter(t *testing.T) {
+	var out bytes.Buffer
+	w := &newLineWriter{to: &out}
+	_, _ = w.Write([]byte("a\nb\n"))
+	if out.String() != "a\r\nb\r\n" {
+		t.Errorf("got %q", out.String())
 	}
 }

@@ -65,9 +65,17 @@ type Interpreter struct {
 	NoColor      bool
 	TerminalSize func() (width, height int, ok bool)
 
-	inputReader  *bufio.Reader // reads Input line by line
-	cursorHidden bool          // so RestoreTerminal can show it again
-	sizeGroup    *DataGroup    // the data group of what cmd_size gives
+	inputReader *bufio.Reader // reads Input line by line
+	keyboard    *keyReader    // for cmd_read_key and cmd_wait_key, once one is used (keys.go)
+
+	// RawMode switches the terminal to key-by-key reading and gives what
+	// switches it back (nil if it can't). OnInterrupt is what Ctrl+C does then
+	// (raw mode turns it into a key). Both are set up by main.
+	RawMode      func() (restore func())
+	OnInterrupt  func()
+	rawRestore   func()
+	cursorHidden bool       // so RestoreTerminal can show it again
+	sizeGroup    *DataGroup // the data group of what cmd_size gives
 
 	// Trace, when set, gets a line for each statement before it runs, and one
 	// for each variable that changes (--trace).

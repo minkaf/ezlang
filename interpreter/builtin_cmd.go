@@ -189,6 +189,37 @@ func cmdBuiltins() []*Builtin {
 			},
 		},
 		{
+			Name: "cmd_read_key",
+			Doc: "The key pressed since the last look, as text (\"a\", \"space\", \"up\", ...), or null if none was. " +
+				"It doesn't wait, so a game can keep going. After the first key, cmd_ask can't be used.",
+			Example: "key = cmd_read_key()\nif key == \"q\" { cmd_print \"bye\" }",
+			Run: func(in *Interpreter, args []Value) (Value, error) {
+				if err := in.startKeys("cmd_read_key"); err != nil {
+					return nil, err
+				}
+				if key, pressed, _ := in.keyboard.nextKey(false); pressed {
+					return String{Text: key}, nil
+				}
+				return Null{}, nil
+			},
+		},
+		{
+			Name: "cmd_wait_key",
+			Doc: "Waits for a key to be pressed, and gives it as text: \"a\", \"A\", \"7\", \"space\", \"enter\", " +
+				"\"escape\", \"tab\", \"backspace\", \"up\", \"down\", \"left\", \"right\", \"ctrl+a\" ...",
+			Example: "cmd_print \"Press a key\"\nkey = cmd_wait_key()\ncmd_print \"You pressed ${key}\"",
+			Run: func(in *Interpreter, args []Value) (Value, error) {
+				if err := in.startKeys("cmd_wait_key"); err != nil {
+					return nil, err
+				}
+				key, pressed, _ := in.keyboard.nextKey(true)
+				if !pressed {
+					return nil, fmt.Errorf("cmd_wait_key: the input ended, so no key can come")
+				}
+				return String{Text: key}, nil
+			},
+		},
+		{
 			Name:    "cmd_beep",
 			Doc:     "Makes the terminal beep (if its sound is on).",
 			Example: "cmd_beep()",
@@ -259,6 +290,10 @@ func (in *Interpreter) ask(builtin string, question Value) (string, error) {
 	}
 	fmt.Fprint(in.out, text)
 
+	if in.keyboard != nil && in.keyboard.keys != nil {
+		return "", fmt.Errorf("%s can't be used after cmd_read_key or cmd_wait_key: they read the keyboard key by key now. "+
+			"Ask your questions before the game starts", builtin)
+	}
 	if in.Input == nil {
 		return "", fmt.Errorf("%s: this program has no input to read from", builtin)
 	}
@@ -279,6 +314,13 @@ func (in *Interpreter) ask(builtin string, question Value) (string, error) {
 // RestoreTerminal puts the terminal back the way it was: the cursor shown,
 // colors reset. main calls it when the program ends, even on Ctrl+C.
 func (in *Interpreter) RestoreTerminal() {
+	if in.rawRestore != nil { // the keyboard back to reading whole lines
+		in.rawRestore()
+		in.rawRestore = nil
+		if lines, isWrapped := in.out.(*newLineWriter); isWrapped {
+			in.out = lines.to
+		}
+	}
 	if in.cursorHidden {
 		in.control("\x1b[?25h")
 		in.cursorHidden = false

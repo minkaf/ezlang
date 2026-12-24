@@ -22,6 +22,29 @@ func setUpTerminal(in *interpreter.Interpreter, terminal *os.File) {
 		return width, height, err == nil
 	}
 
+	// Key-by-key reading, for cmd_read_key (only when the keyboard is a
+	// terminal too). Raw mode turns Ctrl+C into a key, so the interpreter
+	// calls OnInterrupt for it, which puts everything back and stops.
+	if isTerminal(os.Stdin) {
+		keyboard := int(os.Stdin.Fd())
+		var rawState *term.State
+		in.RawMode = func() func() {
+			state, err := term.MakeRaw(keyboard)
+			if err != nil {
+				return nil
+			}
+			rawState = state
+			return func() { _ = term.Restore(keyboard, state) }
+		}
+		in.OnInterrupt = func() {
+			if rawState != nil {
+				_ = term.Restore(keyboard, rawState)
+			}
+			_, _ = terminal.WriteString("\x1b[0m\x1b[?25h\r\n") // colors off, cursor back
+			os.Exit(130)
+		}
+	}
+
 	stop := make(chan os.Signal, 1)
 	signal.Notify(stop, os.Interrupt)
 	go func() {

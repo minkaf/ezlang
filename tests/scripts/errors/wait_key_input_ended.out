@@ -1,0 +1,4 @@
+error on line 1:
+    key = cmd_wait_key()
+          ^^^^^^^^^^^^^^
+cmd_wait_key: the input ended, so no key can come

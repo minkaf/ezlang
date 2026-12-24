@@ -1,0 +1,11 @@
+-- Keys come from keys.in here (not a terminal): in order, then null.
+name = cmd_ask("Name?")
+cmd_print "Hi ${name}"
+cmd_print cmd_wait_key()
+repeat forever {
+    key = cmd_read_key()
+    if key == null {
+        stop
+    }
+    cmd_print key
+}

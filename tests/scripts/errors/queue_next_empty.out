@@ -1,0 +1,10 @@
+warning on line 2:
+    next = queue_next(line)
+    ^^^^
+'next' is set here, but never used
+hint: if it's a typo, fix the name; if it isn't needed, remove it
+
+error on line 2:
+    next = queue_next(line)
+           ^^^^^^^^^^^^^^^^
+the queue is empty, nobody is next (check with queue_is_empty first)

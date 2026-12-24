@@ -1,0 +1,29 @@
+plates = stack_new()
+stack_put plates, "red"
+stack_put plates, "green"
+stack_push plates, "blue"        -- an alias
+cmd_print plates
+cmd_print stack_peek(plates)
+top = stack_take(plates)
+cmd_print "took ${top}, left ${plates}"
+cmd_print stack_size(plates)
+
+line = queue_new()
+queue_join line, "Ana"
+queue_join line, "Bo"
+enqueue line, "Cy"               -- an alias
+cmd_print line
+cmd_print queue_peek(line)
+next = queue_next(line)
+cmd_print "${next} is served, waiting: ${line}"
+
+-- the classic loop
+repeat until queue_is_empty(line) {
+    cmd_print "serving ${queue_next(line)}"
+}
+cmd_print queue_size(line)
+
+-- undo with a stack: last in, first out
+undo = stack_new()
+repeat for each action in ["type", "bold", "delete"] { stack_put undo, action }
+repeat until stack_is_empty(undo) { cmd_print "undo ${stack_take(undo)}" }

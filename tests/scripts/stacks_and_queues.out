@@ -1,0 +1,13 @@
+stack ["red", "green", "blue"]
+blue
+took blue, left stack ["red", "green"]
+2
+queue ["Ana", "Bo", "Cy"]
+Ana
+Ana is served, waiting: queue ["Bo", "Cy"]
+serving Bo
+serving Cy
+0
+undo delete
+undo bold
+undo type

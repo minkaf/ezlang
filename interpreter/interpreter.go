@@ -44,7 +44,7 @@ func New(out io.Writer) *Interpreter {
 		random:    rand.New(rand.NewPCG(uint64(time.Now().UnixNano()), 0)),
 	}
 	for _, family := range [][]*Builtin{
-		cmdBuiltins(), listBuiltins(), dictBuiltins(), mathBuiltins(), stringBuiltins(), generalBuiltins(),
+		cmdBuiltins(), listBuiltins(), dictBuiltins(), stackBuiltins(), mathBuiltins(), stringBuiltins(), generalBuiltins(),
 	} {
 		for _, b := range family {
 			in.Register(b)

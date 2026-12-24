@@ -85,6 +85,7 @@ interpreter/
   suggest.go            "did you mean ...?" (closest name)
   builtin_<family>.go   one file per prefix family (cmd, list, dict, stack, ...)
   builtin_general.go    builtins without a family (copy_of)
+  builtin_stack.go      stack_ and queue_ (two small families, one file)
   help.go
 tests/scripts/          .ez programs with expected output (the main test suite)
 examples/               small demo programs

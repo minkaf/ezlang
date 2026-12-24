@@ -398,7 +398,12 @@ queue_join line, "Ana"         -- aliases: queue_push, enqueue
 next = queue_next(line)        -- aliases: queue_pop, dequeue
 ```
 
-Taking from an empty stack/queue is an error: "the stack 'plates' is empty, nothing to take".
+Taking from (or peeking at) an empty stack or queue is an error: "the stack is
+empty, nothing to take" (the call is underlined, so the name shows).
+Also: `stack_size`, `stack_is_empty`, `queue_peek`, `queue_size`,
+`queue_is_empty` (`repeat until queue_is_empty(line) { ... }`).
+Shown as `stack ["red", "blue"]` (the top last) and `queue ["Ana", "Bo"]` (the
+next one first).
 
 ### data_group (struct)
 

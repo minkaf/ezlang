@@ -1,0 +1,2 @@
+plates = stack_new()
+top = stack_take(plates)

@@ -333,6 +333,12 @@ func equalInside(a, b Value, depth int) bool {
 		return true
 	case *DataGroup:
 		return x == b
+	case *Stack:
+		y, isStack := b.(*Stack)
+		return isStack && equalInside(&List{Items: x.Items}, &List{Items: y.Items}, depth+1)
+	case *Queue:
+		y, isQueue := b.(*Queue)
+		return isQueue && equalInside(&List{Items: x.Items}, &List{Items: y.Items}, depth+1)
 	case Number:
 		y, isNumber := b.(Number)
 		if !isNumber {

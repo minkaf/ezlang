@@ -1,0 +1,12 @@
+-- things that contain themselves are shown with ... instead of going on forever
+a = [1]
+list_add a, a
+cmd_print a
+d = {"name": "loop"}
+d["self"] = d
+cmd_print d
+s = stack_new()
+stack_put s, s
+cmd_print s
+c = copy_of(a)
+cmd_print c

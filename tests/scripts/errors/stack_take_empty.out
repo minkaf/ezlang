@@ -1,0 +1,10 @@
+warning on line 2:
+    top = stack_take(plates)
+    ^^^
+'top' is set here, but never used
+hint: if it's a typo, fix the name; if it isn't needed, remove it
+
+error on line 2:
+    top = stack_take(plates)
+          ^^^^^^^^^^^^^^^^^^
+the stack is empty, nothing to take (check with stack_is_empty first)

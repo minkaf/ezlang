@@ -91,19 +91,11 @@ func show(value Value, quoted bool, open map[Value]bool) string {
 	case *Function:
 		return "<function " + v.Name + ">"
 	case *List:
-		if open[v] {
-			return "[...]"
-		}
-		if open == nil {
-			open = map[Value]bool{}
-		}
-		open[v] = true
-		defer delete(open, v)
-		var items []string
-		for _, item := range v.Items {
-			items = append(items, show(item, true, open))
-		}
-		return "[" + strings.Join(items, ", ") + "]"
+		return showItems(v, v.Items, open)
+	case *Stack:
+		return "stack " + showItems(v, v.Items, open) // the top is shown last
+	case *Queue:
+		return "queue " + showItems(v, v.Items, open) // the next one is shown first
 	case *DataGroup:
 		return "<data group " + v.Name + ">"
 	case *Data:
@@ -287,4 +279,37 @@ func isFunction(value Value) bool {
 		return true
 	}
 	return false
+}
+
+// Stack is a pile: the last item put on is the first taken off, like plates.
+// Items[len-1] is the top. Queue is a line: the first to join is the first
+// out, like at a shop. Items[0] is next. Both are shared like List.
+type Stack struct {
+	Items []Value
+}
+
+type Queue struct {
+	Items []Value
+}
+
+func (*Stack) TypeName() string { return "stack" }
+func (*Queue) TypeName() string { return "queue" }
+
+// showItems shows the items of a list, stack or queue as [1, "two"]. owner
+// is the list (or stack, or queue) itself: if it's already being shown
+// further out, it contains itself, and is shown as [...].
+func showItems(owner Value, items []Value, open map[Value]bool) string {
+	if open[owner] {
+		return "[...]"
+	}
+	if open == nil {
+		open = map[Value]bool{}
+	}
+	open[owner] = true
+	defer delete(open, owner)
+	var parts []string
+	for _, item := range items {
+		parts = append(parts, show(item, true, open))
+	}
+	return "[" + strings.Join(parts, ", ") + "]"
 }

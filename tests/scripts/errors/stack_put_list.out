@@ -1,0 +1,4 @@
+error on line 1:
+    stack_put [1], 2
+    ^^^^^^^^^^^^^^^^
+stack_put needs a stack (made with stack_new()) for stack, but got a list

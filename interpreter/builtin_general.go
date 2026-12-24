@@ -47,6 +47,26 @@ func copyInside(value Value, copied map[Value]Value) Value {
 			dict.Set(key, copyInside(v.values[i], copied))
 		}
 		return dict
+	case *Stack:
+		if done, found := copied[v]; found {
+			return done
+		}
+		stack := &Stack{}
+		copied[v] = stack
+		for _, item := range v.Items {
+			stack.Items = append(stack.Items, copyInside(item, copied))
+		}
+		return stack
+	case *Queue:
+		if done, found := copied[v]; found {
+			return done
+		}
+		queue := &Queue{}
+		copied[v] = queue
+		for _, item := range v.Items {
+			queue.Items = append(queue.Items, copyInside(item, copied))
+		}
+		return queue
 	case *Data:
 		if done, found := copied[v]; found {
 			return done

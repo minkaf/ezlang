@@ -1,0 +1,2 @@
+line = queue_new()
+next = queue_next(line)

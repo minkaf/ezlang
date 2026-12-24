@@ -8,21 +8,21 @@ What's built and what comes next. The language itself is described in
 Each slice works end to end before the next starts: one slice per commit, with
 its tests.
 
-| #   | Slice                                                                 | Status |
-| --- | --------------------------------------------------------------------- | ------ |
-| 1   | numbers, strings, `cmd_print`, comments                               | done   |
-| 2   | variables, arithmetic, comparisons, `${}` interpolation, error format | done   |
-| 3   | `if` / `else if` / `else`, booleans, `null`                           | done   |
-| 4   | `repeat` (all forms), `stop` / `skip`                                 | next   |
-| 5   | `define` / `output`, arrow form, calls with and without parens, the unused-variable warning | |
-| 6   | named arguments, `aka`, `@alias`, `with`                              |        |
-| 7   | lists and dictionaries                                                |        |
-| 8   | `data_group` and `make ... with`                                      |        |
-| 9   | stacks and queues                                                     |        |
-| 10  | `keep` / `transform` / `sort` / `find` / `max of` / `min of` / `sum of` |        |
-| 11  | error handling: `can_fail`, `fail`, `attempt`, `handle`, `attempt ... else` |   |
-| 12  | the full `cmd_` ANSI family, `cmd_ask`                                |        |
-| 13  | `help` and the REPL                                                   |        |
+| #   | Slice                                                                                       | Status |
+| --- | ------------------------------------------------------------------------------------------- | ------ |
+| 1   | numbers, strings, `cmd_print`, comments                                                     | done   |
+| 2   | variables, arithmetic, comparisons, `${}` interpolation, error format                       | done   |
+| 3   | `if` / `else if` / `else`, booleans, `null`                                                 | done   |
+| 4   | `repeat` (all forms), `stop` / `skip`                                                       | next   |
+| 5   | `define` / `output`, arrow form, calls with and without parens, the unused-variable warning |        |
+| 6   | named arguments, `aka`, `@alias`, `with`                                                    |        |
+| 7   | lists and dictionaries                                                                      |        |
+| 8   | `data_group` and `make ... with`                                                            |        |
+| 9   | stacks and queues                                                                           |        |
+| 10  | `keep` / `transform` / `sort` / `find` / `max of` / `min of` / `sum of`                     |        |
+| 11  | error handling: `can_fail`, `fail`, `attempt`, `handle`, `attempt ... else`                 |        |
+| 12  | the full `cmd_` ANSI family, `cmd_ask`                                                      |        |
+| 13  | `help` and the REPL                                                                         |        |
 
 Small tasks for the user: `docs/your_turn.md`.
 
@@ -53,6 +53,9 @@ into design.md; overturn any of them by editing design.md and saying so.
 - `not` binds looser than comparisons (`not a == b` is `not (a == b)`), like
   Python. design.md §3.
 - Keywords are a token type each (`IF`, `ELSE`, ...), as in the book.
+- Loops: `from 10 to 1` runs zero times instead of being an error; `by` must be
+  positive (`down to` gives the direction); from/to/by are worked out once;
+  `round` can't be assigned in a loop and is restored after it. design.md §6.
 
 ## Notes
 

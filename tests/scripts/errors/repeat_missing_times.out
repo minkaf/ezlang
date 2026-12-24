@@ -1,0 +1,5 @@
+error on line 1:
+    repeat 3 {
+             ^
+expected 'times', but found '{'
+hint: write repeat N times { ... }

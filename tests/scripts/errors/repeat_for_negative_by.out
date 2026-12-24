@@ -1,0 +1,5 @@
+error on line 1:
+    repeat for i from 10 to 1 by -1 { }
+                                 ^^
+by needs a number bigger than 0, but got -1
+hint: to count down, write: from 10 down to 1

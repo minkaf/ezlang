@@ -216,6 +216,17 @@ repeat for each name, score in scores { ... }  -- dictionaries: key, value
 - `stop` exits the loop. `skip` jumps to the next round.
 - Inside any loop, `round` holds the current round number, starting at 0
   (matching list indexing). In nested loops, `round` is the innermost loop's.
+- `round` can't be assigned inside a loop. When the loop ends, `round` goes back
+  to what it was before, so a variable of your own called `round` survives.
+- `repeat N times` needs a whole number, 0 or more (`3.0` counts as whole).
+- `from`, `to` and `by` are worked out once, before the first round. `to` is
+  included. If the start is already past the end, the loop runs zero times
+  (no error), so `from 0 to size - 1` just works when `size` is 0.
+- `by` must be bigger than 0; `down to` says the direction. With decimals, the
+  end is still included despite rounding (`from 0 to 0.3 by 0.1` gives 4 rounds).
+- The counter keeps its last value after the loop (blocks don't make a scope).
+- `repeat for each letter in "text"` goes through the letters.
+- `stop` or `skip` outside a loop is an error when parsing.
 
 ---
 

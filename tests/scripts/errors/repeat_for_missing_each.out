@@ -1,0 +1,5 @@
+error on line 1:
+    repeat for x in "abc" {
+               ^
+to go through each item, the word each is needed
+hint: write repeat for each x in ...

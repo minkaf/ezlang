@@ -38,6 +38,45 @@ func writeTree(b *strings.Builder, node Node, depth int) {
 			fmt.Fprintf(b, "%s  Else\n", indent)
 			writeTree(b, n.Else, depth+2)
 		}
+	case *RepeatTimes:
+		fmt.Fprintf(b, "%sRepeat times, line %d\n", indent, line)
+		writeTree(b, n.Count, depth+1)
+		writeBody(b, n.Body, depth)
+	case *RepeatForever:
+		fmt.Fprintf(b, "%sRepeat forever, line %d\n", indent, line)
+		writeBody(b, n.Body, depth)
+	case *RepeatWhile:
+		keyword := "while"
+		if n.Until {
+			keyword = "until"
+		}
+		fmt.Fprintf(b, "%sRepeat %s, line %d\n", indent, keyword, line)
+		writeTree(b, n.Condition, depth+1)
+		writeBody(b, n.Body, depth)
+	case *RepeatCount:
+		direction := "up"
+		if n.Down {
+			direction = "down"
+		}
+		fmt.Fprintf(b, "%sRepeat for %s, counting %s, line %d\n", indent, n.Variable.Name, direction, line)
+		writeTree(b, n.From, depth+1)
+		writeTree(b, n.To, depth+1)
+		if n.By != nil {
+			writeTree(b, n.By, depth+1)
+		}
+		writeBody(b, n.Body, depth)
+	case *RepeatEach:
+		names := n.Item.Name
+		if n.Key != nil {
+			names = n.Key.Name + ", " + n.Item.Name
+		}
+		fmt.Fprintf(b, "%sRepeat for each %s, line %d\n", indent, names, line)
+		writeTree(b, n.Collection, depth+1)
+		writeBody(b, n.Body, depth)
+	case *StopStatement:
+		fmt.Fprintf(b, "%sStop, line %d\n", indent, line)
+	case *SkipStatement:
+		fmt.Fprintf(b, "%sSkip, line %d\n", indent, line)
 	case *Block:
 		for _, s := range n.Statements {
 			writeTree(b, s, depth)
@@ -90,4 +129,10 @@ func writeTree(b *strings.Builder, node Node, depth int) {
 	default:
 		fmt.Fprintf(b, "%s%T (Tree doesn't know how to draw this yet)\n", indent, node)
 	}
+}
+
+// writeBody draws a loop's block under a "Body" heading.
+func writeBody(b *strings.Builder, body *Block, depth int) {
+	fmt.Fprintf(b, "%s  Body\n", strings.Repeat("  ", depth))
+	writeTree(b, body, depth+2)
 }

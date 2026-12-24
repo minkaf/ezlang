@@ -1,0 +1,29 @@
+repeat 3 times {
+    cmd_print "hi, round ${round}"
+}
+
+repeat 0 times { cmd_print "never" }
+
+n = 2
+repeat n * 2 times { cmd_print "n * 2 times: ${round}" }
+
+-- times can even be a variable called times
+times = 2
+repeat times times { cmd_print "times times" }
+
+count = 0
+repeat while count < 3 {
+    count = count + 1
+}
+cmd_print "while: ${count}"
+
+repeat until count == 0 {
+    count = count - 1
+}
+cmd_print "until: ${count}"
+
+repeat forever {
+    count = count + 1
+    if count == 5 { stop }
+}
+cmd_print "forever stopped at ${count}"

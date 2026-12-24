@@ -1,0 +1,4 @@
+error on line 1:
+    repeat "3" times { }
+           ^^^
+repeat ... times needs a whole number, but got a string

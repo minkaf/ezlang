@@ -1,0 +1,4 @@
+error on line 1:
+    repeat for i from 1 to "ten" { }
+                           ^^^^^
+to needs a number, but got a string

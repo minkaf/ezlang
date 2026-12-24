@@ -1,0 +1,4 @@
+error on line 1:
+    repeat 2.5 times { }
+           ^^^
+repeat ... times needs a whole number, but got 2.5

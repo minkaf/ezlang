@@ -1,0 +1,4 @@
+error on line 1:
+    repeat for each x in 5 { }
+                         ^
+repeat for each needs a list, a dictionary or a string, but got a number

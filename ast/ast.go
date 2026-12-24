@@ -246,3 +246,100 @@ func (s *IfStatement) String() string {
 	}
 	return text
 }
+
+// --- Loops (design.md §6). Every loop starts with `repeat`. ---
+
+// RepeatTimes is `repeat 3 times { ... }`.
+type RepeatTimes struct {
+	Range
+	Count Expression
+	Body  *Block
+}
+
+func (s *RepeatTimes) statementNode() {}
+func (s *RepeatTimes) String() string {
+	return "repeat " + s.Count.String() + " times " + s.Body.String()
+}
+
+// RepeatForever is `repeat forever { ... }`. Only `stop` ends it.
+type RepeatForever struct {
+	Range
+	Body *Block
+}
+
+func (s *RepeatForever) statementNode() {}
+func (s *RepeatForever) String() string { return "repeat forever " + s.Body.String() }
+
+// RepeatWhile is `repeat while x { ... }`, or `repeat until x { ... }` when
+// Until is true (then it runs as long as the condition is false).
+type RepeatWhile struct {
+	Range
+	Until     bool
+	Condition Expression
+	Body      *Block
+}
+
+func (s *RepeatWhile) statementNode() {}
+func (s *RepeatWhile) String() string {
+	keyword := "while"
+	if s.Until {
+		keyword = "until"
+	}
+	return "repeat " + keyword + " " + s.Condition.String() + " " + s.Body.String()
+}
+
+// RepeatCount is `repeat for count from 1 to 10 by 2 { ... }`. Down is true
+// for `from 10 down to 1`. By is nil when not given (a step of 1).
+type RepeatCount struct {
+	Range
+	Variable *Identifier
+	From     Expression
+	To       Expression
+	Down     bool
+	By       Expression
+	Body     *Block
+}
+
+func (s *RepeatCount) statementNode() {}
+func (s *RepeatCount) String() string {
+	text := "repeat for " + s.Variable.Name + " from " + s.From.String()
+	if s.Down {
+		text += " down"
+	}
+	text += " to " + s.To.String()
+	if s.By != nil {
+		text += " by " + s.By.String()
+	}
+	return text + " " + s.Body.String()
+}
+
+// RepeatEach is `repeat for each item in things { ... }`, or with two names
+// `repeat for each name, score in scores { ... }` (Key is nil with one name).
+type RepeatEach struct {
+	Range
+	Key        *Identifier
+	Item       *Identifier
+	Collection Expression
+	Body       *Block
+}
+
+func (s *RepeatEach) statementNode() {}
+func (s *RepeatEach) String() string {
+	names := s.Item.Name
+	if s.Key != nil {
+		names = s.Key.Name + ", " + s.Item.Name
+	}
+	return "repeat for each " + names + " in " + s.Collection.String() + " " + s.Body.String()
+}
+
+// StopStatement is `stop`: leave the loop now.
+type StopStatement struct{ Range }
+
+func (s *StopStatement) statementNode() {}
+func (s *StopStatement) String() string { return "stop" }
+
+// SkipStatement is `skip`: go straight to the next round of the loop.
+type SkipStatement struct{ Range }
+
+func (s *SkipStatement) statementNode() {}
+func (s *SkipStatement) String() string { return "skip" }

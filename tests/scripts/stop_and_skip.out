@@ -1,0 +1,12 @@
+1
+3
+5
+7
+outer 0, inner 0
+outer 0, inner 1
+back in the outer loop, round 0
+outer 1, inner 0
+outer 1, inner 1
+back in the outer loop, round 1
+0
+my own round

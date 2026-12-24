@@ -55,6 +55,20 @@ func TestParse(t *testing.T) {
 		{"nested ifs", "if a {\n  if b {\n    f 1\n  }\n  f 2\n}", `if a { if b { f(1) }; f(2) }`},
 		{"several statements in a block", "if a {\n x = 1\n f x\n}", `if a { x = 1; f(x) }`},
 		{"a statement after an if", "if a { f 1 }\nf 2", "if a { f(1) }\nf(2)"},
+
+		{"repeat times", `repeat 3 times { f 1 }`, `repeat 3 times { f(1) }`},
+		{"repeat times with an expression", `repeat n * 2 times { }`, `repeat (n * 2) times { }`},
+		{"times can be a variable", `repeat times times { }`, `repeat times times { }`},
+		{"repeat forever", "repeat forever {\n  stop\n}", `repeat forever { stop }`},
+		{"repeat while", `repeat while x < 3 { skip }`, `repeat while (x < 3) { skip }`},
+		{"repeat until", `repeat until done { }`, `repeat until done { }`},
+		{"repeat for", `repeat for i from 1 to 10 { }`, `repeat for i from 1 to 10 { }`},
+		{"repeat for down by", `repeat for i from n down to 0 by 2 { }`, `repeat for i from n down to 0 by 2 { }`},
+		{"repeat for with expressions", `repeat for i from a + 1 to b - 1 { }`, `repeat for i from (a + 1) to (b - 1) { }`},
+		{"repeat for each", `repeat for each x in things { f x }`, `repeat for each x in things { f(x) }`},
+		{"repeat for each with two names", `repeat for each k, v in d { }`, `repeat for each k, v in d { }`},
+		{"stop inside an if inside a loop", "repeat forever {\n  if a { stop }\n}", `repeat forever { if a { stop } }`},
+		{"loop brace on the next line", "repeat 2 times\n{\n  f 1\n}", `repeat 2 times { f(1) }`},
 	}
 
 	for _, test := range tests {
@@ -100,6 +114,16 @@ func TestParseErrors(t *testing.T) {
 		{"keyword as a variable", `repeat = 5`, "'repeat' is a keyword, so it can't be used as a variable name"},
 		{"keyword where a value goes", `x = if`, "expected a value, but found the keyword 'if'"},
 		{"else without a block", `if a { } else f 1`, "expected '{' or 'if' after else"},
+		{"repeat without times", `repeat 3 { }`, "expected 'times', but found '{'"},
+		{"repeat with nothing", `repeat { }`, "repeat needs to know how long to go on"},
+		{"stop outside a loop", `stop`, "stop only works inside a repeat loop"},
+		{"skip outside a loop", `if a { skip }`, "skip only works inside a repeat loop"},
+		{"for without each", `repeat for x in xs { }`, "to go through each item, the word each is needed"},
+		{"for without from", `repeat for i 1 to 10 { }`, "expected 'from', but found the number 1"},
+		{"for without to", `repeat for i from 1 10 { }`, "expected 'to', but found the number 10"},
+		{"each without in", `repeat for each x of xs { }`, "expected 'in', but found the name 'of'"},
+		{"each with a keyword as the name", `repeat for each if in xs { }`, "expected a name for each item, but found the keyword 'if'"},
+		{"while without a block", `repeat while x`, "expected '{' after the repeat while condition"},
 	}
 
 	for _, test := range tests {

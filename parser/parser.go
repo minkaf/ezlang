@@ -40,6 +40,9 @@ type Parser struct {
 
 	// How many { } blocks we're inside. At 0, a } doesn't end anything.
 	blockDepth int
+	// How many loops we're inside, so `stop` and `skip` outside a loop are
+	// caught while parsing.
+	loopDepth int
 }
 
 // Parse is the usual way in: source text to a tree, plus any syntax errors.
@@ -97,21 +100,25 @@ func (p *Parser) parseStatements() []ast.Statement {
 // --- Statements ---
 
 func (p *Parser) parseStatement() ast.Statement {
+	if lexer.IsKeyword(p.current.Type) && p.next.Type == lexer.ASSIGN {
+		p.fail(tokenRange(p.current),
+			fmt.Sprintf("'%s' is a keyword, so it can't be used as a variable name", p.current.Literal),
+			"pick another name")
+		return nil
+	}
 	switch p.current.Type {
 	case lexer.IF:
 		return p.parseIf()
+	case lexer.REPEAT:
+		return p.parseRepeat()
+	case lexer.STOP, lexer.SKIP:
+		return p.parseStopOrSkip()
 	case lexer.ELSE:
 		p.fail(tokenRange(p.current), "this else doesn't belong to an if",
 			"else comes right after the } of an if: if ... { ... } else { ... }")
 		return nil
 	case lexer.RBRACE:
 		p.fail(tokenRange(p.current), "this } doesn't close anything", "remove it, or add the { it belongs to")
-		return nil
-	}
-	if lexer.IsKeyword(p.current.Type) && p.next.Type == lexer.ASSIGN {
-		p.fail(tokenRange(p.current),
-			fmt.Sprintf("'%s' is a keyword, so it can't be used as a variable name", p.current.Literal),
-			"pick another name")
 		return nil
 	}
 	if p.current.Type == lexer.IDENT && p.next.Type == lexer.ASSIGN {

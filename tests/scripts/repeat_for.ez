@@ -1,0 +1,18 @@
+repeat for i from 1 to 3 { cmd_print i }
+repeat for i from 3 down to 1 { cmd_print "down ${i}" }
+repeat for i from 0 to 10 by 5 { cmd_print "by 5: ${i}" }
+repeat for i from 10 down to 0 by 4 { cmd_print "down by 4: ${i}" }
+
+-- the counter keeps its last value after the loop
+cmd_print "i after the loop: ${i}"
+
+-- start already past the end: zero rounds, no error
+repeat for i from 0 to -1 { cmd_print "never" }
+
+-- decimals: the end is included even with rounding errors
+repeat for x from 0 to 0.3 by 0.1 { cmd_print x }
+
+-- round counts from 0, the counter from wherever it starts
+repeat for i from 10 to 12 { cmd_print "round ${round}, i ${i}" }
+
+repeat for each letter in "héllo" { cmd_print letter }

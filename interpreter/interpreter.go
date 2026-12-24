@@ -18,6 +18,9 @@ type Interpreter struct {
 	builtins  map[string]*Builtin // by name and by every alias
 	variables *Environment
 
+	// How many loops are running right now. Used for `round`.
+	loopDepth int
+
 	// Trace, when set, gets a line for each statement before it runs, and one
 	// for each variable that changes (--trace).
 	Trace io.Writer
@@ -34,19 +37,33 @@ func New(out io.Writer) *Interpreter {
 
 // Run runs a whole program, stopping at the first runtime error.
 func (in *Interpreter) Run(program *ast.Program) *report.Error {
-	return in.executeAll(program.Statements)
+	_, err := in.executeAll(program.Statements)
+	return err
 }
 
-func (in *Interpreter) executeAll(statements []ast.Statement) *report.Error {
+// flow says how a statement finished: normally, or by jumping out with
+// `stop` or `skip`. The jump travels up through ifs until a loop handles it.
+type flow int
+
+const (
+	flowNormal flow = iota
+	flowStop        // `stop`: leave the loop
+	flowSkip        // `skip`: go to the next round
+)
+
+// executeAll runs statements in order. It ends early on an error, or on a
+// stop/skip (which it passes up to the loop).
+func (in *Interpreter) executeAll(statements []ast.Statement) (flow, *report.Error) {
 	for _, statement := range statements {
-		if err := in.execute(statement); err != nil {
-			return err
+		jump, err := in.execute(statement)
+		if err != nil || jump != flowNormal {
+			return jump, err
 		}
 	}
-	return nil
+	return flowNormal, nil
 }
 
-func (in *Interpreter) execute(statement ast.Statement) *report.Error {
+func (in *Interpreter) execute(statement ast.Statement) (flow, *report.Error) {
 	if in.Trace != nil {
 		fmt.Fprintf(in.Trace, "[trace] line %d: %s\n", statement.NodeRange().Start.Line, traceText(statement))
 	}
@@ -55,7 +72,7 @@ func (in *Interpreter) execute(statement ast.Statement) *report.Error {
 	case *ast.IfStatement:
 		isTrue, err := in.evalCondition("if", s.Condition)
 		if err != nil {
-			return err
+			return flowNormal, err
 		}
 		if isTrue {
 			return in.executeAll(s.Then.Statements)
@@ -66,52 +83,91 @@ func (in *Interpreter) execute(statement ast.Statement) *report.Error {
 		case *ast.IfStatement:
 			return in.execute(otherwise)
 		}
-		return nil
+		return flowNormal, nil
+
+	case *ast.RepeatTimes:
+		return in.repeatTimes(s)
+	case *ast.RepeatForever:
+		return in.runRounds(s.Body, func(int64) (bool, *report.Error) { return true, nil })
+	case *ast.RepeatWhile:
+		return in.repeatWhile(s)
+	case *ast.RepeatCount:
+		return in.repeatCount(s)
+	case *ast.RepeatEach:
+		return in.repeatEach(s)
+	case *ast.StopStatement:
+		return flowStop, nil
+	case *ast.SkipStatement:
+		return flowSkip, nil
 
 	case *ast.ExpressionStatement:
 		value, err := in.eval(s.Expression)
 		if err != nil {
-			return err
+			return flowNormal, err
 		}
 		// A name on its own line does nothing. Say so instead of silently
 		// doing nothing. (The parser already rejects other values on their
 		// own, like `count + 1`.)
 		if name, isName := s.Expression.(*ast.Identifier); isName {
 			if _, isFunction := value.(*Builtin); isFunction {
-				return errorAt(s, fmt.Sprintf("%s is a function, but nothing is calling it", name.Name),
+				return flowNormal, errorAt(s, fmt.Sprintf("%s is a function, but nothing is calling it", name.Name),
 					fmt.Sprintf("to call it, write %s(...)", name.Name))
 			}
-			return errorAt(s, fmt.Sprintf("'%s' on its own line doesn't do anything", name.Name),
+			return flowNormal, errorAt(s, fmt.Sprintf("'%s' on its own line doesn't do anything", name.Name),
 				fmt.Sprintf("to show it, write cmd_print %s", name.Name))
 		}
-		return nil
+		return flowNormal, nil
 
 	case *ast.AssignStatement:
-		name := s.Name.Name
-		if _, isBuiltin := in.builtins[name]; isBuiltin {
-			return errorAt(s.Name, fmt.Sprintf("'%s' is a builtin function, so it can't be used as a variable name", name),
-				"pick another name")
-		}
 		value, err := in.eval(s.Value)
 		if err != nil {
-			return err
+			return flowNormal, err
 		}
-		in.variables.Set(name, value)
-		if in.Trace != nil {
-			fmt.Fprintf(in.Trace, "[trace]   %s = %s\n", name, ShowQuoted(value))
-		}
-		return nil
+		return flowNormal, in.setVariable(s.Name, value)
 	}
 	panic(fmt.Sprintf("execute doesn't know the statement %T", statement))
 }
 
-// traceText is how --trace shows a statement: an if only shows its first
-// line, because the statements inside are traced one by one as they run.
+// setVariable stores a value in a variable, for `x = ...` and for loop
+// variables. Some names can't be used: builtins, and `round` inside a loop.
+func (in *Interpreter) setVariable(name *ast.Identifier, value Value) *report.Error {
+	if _, isBuiltin := in.builtins[name.Name]; isBuiltin {
+		return errorAt(name, fmt.Sprintf("'%s' is a builtin function, so it can't be used as a variable name", name.Name),
+			"pick another name")
+	}
+	if name.Name == "round" && in.loopDepth > 0 {
+		return errorAt(name, "inside a loop, round is set by the loop itself, so it can't be changed",
+			"use another name for your own counter")
+	}
+	in.variables.Set(name.Name, value)
+	if in.Trace != nil {
+		fmt.Fprintf(in.Trace, "[trace]   %s = %s\n", name.Name, ShowQuoted(value))
+	}
+	return nil
+}
+
+// traceText is how --trace shows a statement. Ifs and loops only show their
+// first line: the statements inside are traced one by one as they run.
 func traceText(statement ast.Statement) string {
-	if s, isIf := statement.(*ast.IfStatement); isIf {
+	switch s := statement.(type) {
+	case *ast.IfStatement:
 		return "if " + s.Condition.String()
+	case *ast.RepeatTimes:
+		return withoutBody(s, s.Body)
+	case *ast.RepeatForever:
+		return withoutBody(s, s.Body)
+	case *ast.RepeatWhile:
+		return withoutBody(s, s.Body)
+	case *ast.RepeatCount:
+		return withoutBody(s, s.Body)
+	case *ast.RepeatEach:
+		return withoutBody(s, s.Body)
 	}
 	return statement.String()
+}
+
+func withoutBody(statement ast.Statement, body *ast.Block) string {
+	return strings.TrimSuffix(statement.String(), " "+body.String())
 }
 
 // evalCondition works out the condition of an if (and later, of loops). It

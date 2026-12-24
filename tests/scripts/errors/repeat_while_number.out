@@ -1,0 +1,5 @@
+error on line 1:
+    repeat while 1 { }
+                 ^
+repeat while needs true or false, but got a number
+hint: compare it to get true or false, like: repeat while 1 > 0

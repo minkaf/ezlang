@@ -1,0 +1,4 @@
+error on line 1:
+    repeat -1 times { }
+           ^^
+can't repeat a negative number of times (-1)

@@ -1,0 +1,20 @@
+repeat for i from 1 to 10 {
+    if i % 2 == 0 { skip }
+    if i > 7 { stop }
+    cmd_print i
+}
+
+-- stop only leaves the innermost loop; round is the innermost loop's
+repeat 2 times {
+    outer = round
+    repeat forever {
+        cmd_print "outer ${outer}, inner ${round}"
+        if round == 1 { stop }
+    }
+    cmd_print "back in the outer loop, round ${round}"
+}
+
+-- a variable called round survives loops
+round = "my own round"
+repeat 1 times { cmd_print round }
+cmd_print round

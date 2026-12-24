@@ -29,3 +29,7 @@ func (e *Environment) Names() []string {
 	}
 	return names
 }
+
+func (e *Environment) Delete(name string) {
+	delete(e.values, name)
+}

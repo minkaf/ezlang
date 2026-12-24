@@ -1,0 +1,2 @@
+use "../../modules/broken_syntax.ez"
+x = broken_syntax.make

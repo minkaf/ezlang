@@ -57,9 +57,10 @@ func moduleName(path string) (name, problem, hint string) {
 		return "", fmt.Sprintf("the module would be called %q, but that can't be a name in ezlang", name),
 			fmt.Sprintf("rename the file to %s.ez (names are letters, digits and _)", string(suggestion))
 	}
-	if lexer.IsKeyword(lexer.New(name).NextToken().Type) {
+	if token := lexer.New(name).NextToken(); lexer.IsKeyword(token.Type) {
+		_, why := keywordAsName(token)
 		return "", fmt.Sprintf("the module would be called %q, but that's a keyword", name),
-			fmt.Sprintf("rename the file, for example to my_%s.ez", name)
+			fmt.Sprintf("%s; rename the file, for example to my_%s.ez", why, name)
 	}
 	return name, "", ""
 }

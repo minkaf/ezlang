@@ -1,0 +1,5 @@
+error on line 1:
+    define make(width, height) {
+           ^^^^
+'make' is a keyword, so it can't be a name
+hint: make is for making data from a data_group (make Player with ...). Pick another name, like create

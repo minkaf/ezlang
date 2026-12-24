@@ -120,9 +120,8 @@ func (p *Parser) parseStatements() []ast.Statement {
 
 func (p *Parser) parseStatement() ast.Statement {
 	if lexer.IsKeyword(p.current.Type) && p.next.Type == lexer.ASSIGN {
-		p.fail(tokenRange(p.current),
-			fmt.Sprintf("'%s' is a keyword, so it can't be used as a variable name", p.current.Literal),
-			"pick another name")
+		message, hint := keywordAsName(p.current)
+		p.fail(tokenRange(p.current), message, hint)
 		return nil
 	}
 	switch p.current.Type {

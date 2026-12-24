@@ -205,6 +205,10 @@ func (p *Parser) expectWord(word, hint string) bool {
 
 // expectName reads a name (for a loop variable), or explains what's wrong.
 func (p *Parser) expectName(what, hint string) *ast.Identifier {
+	if lexer.IsKeyword(p.current.Type) {
+		p.failWithHint(keywordAsName(p.current))
+		return nil
+	}
 	if p.current.Type != lexer.IDENT {
 		p.failWithHint(fmt.Sprintf("expected %s, but found %s", what, describe(p.current)), hint)
 		return nil

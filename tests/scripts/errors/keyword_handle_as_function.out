@@ -1,0 +1,5 @@
+error on line 1:
+    define handle(request) -> "hi"
+           ^^^^^^
+'handle' is a keyword, so it can't be a name
+hint: handle is for failures (attempt ... handle problem { ... }). Pick another name, like answer

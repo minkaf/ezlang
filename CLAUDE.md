@@ -78,6 +78,7 @@ parser/                 Pratt parser; collects many errors, doesn't stop at the 
   pseudocode.go         the pseudocode expressions and (p) -> functions
   failures.go           fail and attempt, and where they're allowed
   modules.go            use, and the name a module gets
+  keywords.go           what each keyword is for, for the error when one is used as a name
 report/                 the one error type (parser + interpreter) and its formatting
 format/                 ezlang fmt: prints the tree back in the one style, checked by parsing again
 check/                  checks before running: unused variables (warning), functions defined

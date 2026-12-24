@@ -1,5 +1,5 @@
 error on line 1:
     repeat = 3
     ^^^^^^
-'repeat' is a keyword, so it can't be used as a variable name
-hint: pick another name
+'repeat' is a keyword, so it can't be a name
+hint: repeat starts a loop. Pick another name, like again

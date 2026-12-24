@@ -85,7 +85,8 @@ help repeat          a keyword
 
 ## Editor support
 
-Neovim: [editors/nvim](editors/nvim) has syntax highlighting, `--` comments,
+Neovim: [editors/nvim](editors/nvim) has syntax highlighting (comments in a
+muted gray: change it with `highlight ezlangComment guifg=...`), `--` comments,
 the 4-space style, and `:EzlangFmt` (runs `ezlang fmt` on the file). Add the
 folder to Neovim, for example with lazy.nvim:
 

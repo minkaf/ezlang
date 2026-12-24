@@ -5,7 +5,6 @@ endif
 
 " --- Comments and text ---
 syn keyword ezlangTodo TODO FIXME NOTE contained
-syn match ezlangComment "--.*$" contains=ezlangTodo,@Spell
 
 syn match ezlangEscape "\\[nt\"\\$]" contained
 syn match ezlangBadEscape "\\[^nt\"\\$]" contained
@@ -47,8 +46,15 @@ syn keyword ezlangSpecial round
 
 syn match ezlangOperator "->\|==\|!=\|<=\|>=\|//\|[-+*/%^<>=]"
 
+" Comments come last: when two patterns match at the same place, the last one
+" wins, and a comment's -- must not be taken for two minus signs.
+syn match ezlangComment "--.*$" contains=ezlangTodo,@Spell
+
 " --- Colors: linked to the usual groups, so every colorscheme works ---
-hi def link ezlangComment               Comment
+" Comments are a muted gray, whatever the colorscheme. To change it, in your
+" config: highlight ezlangComment guifg=#5c6370 (or: highlight link
+" ezlangComment Comment, for the colorscheme's own comment color).
+hi def ezlangComment                    ctermfg=244 guifg=#7f848e
 hi def link ezlangTodo                  Todo
 hi def link ezlangString                String
 hi def link ezlangEscape                SpecialChar

@@ -517,7 +517,7 @@ programs is the `program_` family (`program_run "git status"`).
 
 | Function                                                 | What it does                              |
 | -------------------------------------------------------- | ----------------------------------------- |
-| `cmd_print text, color=, background=, bold=, underline=` | print styled text                         |
+| `cmd_print text, color=, background=, bold=, underline=, new_line=` | print styled text (`new_line = false`: stay on the line) |
 | `cmd_print_rainbow text`                                 | print in rainbow colors                   |
 | `cmd_ask question`                                       | read a line of input                      |
 | `cmd_ask_number question`                                | keep asking until a valid number is typed |

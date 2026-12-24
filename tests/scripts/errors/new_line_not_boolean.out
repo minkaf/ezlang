@@ -1,0 +1,4 @@
+error on line 1:
+    cmd_print "hi", new_line = "no"
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cmd_print needs true or false for new_line, but got a string

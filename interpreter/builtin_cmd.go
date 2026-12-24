@@ -19,22 +19,32 @@ func cmdBuiltins() []*Builtin {
 	return []*Builtin{
 		{
 			Name: "cmd_print",
-			Doc:  "Shows a value in the cmd window (the terminal), then moves to the next line. It can add color and style.",
+			Doc: "Shows a value in the cmd window (the terminal), then moves to the next line " +
+				"(new_line = false stays on the same line). It can add color and style.",
 			Params: []Param{
 				{Name: "text", Aliases: []string{"text_to_show"}, Doc: "what to show; any value works"},
 				{Name: "color", Doc: `the text color: a name like "red", or hex like "#ff8800"`, Default: Null{}},
 				{Name: "background", Doc: "the color behind the text", Default: Null{}},
 				{Name: "bold", Doc: "true for thick letters", Default: Boolean{Value: false}},
 				{Name: "underline", Doc: "true to draw a line under the text", Default: Boolean{Value: false}},
+				// Last, so adding it didn't change what plain (unnamed) values mean.
+				{Name: "new_line", Doc: "false to stay on the same line, so the next print carries on there", Default: Boolean{Value: true}},
 			},
-			Example: "cmd_print \"hello world\"\ncmd_print \"careful!\", color = \"red\", bold = true",
+			Example: "cmd_print \"hello world\"\ncmd_print \"careful!\", color = \"red\", bold = true\n" +
+				"cmd_print \"Loading\", new_line = false\ncmd_print \"...done\"",
 			Run: func(in *Interpreter, args []Value) (Value, error) {
 				style, err := in.style(args[1], args[2], args[3], args[4])
 				if err != nil {
 					return nil, err
 				}
+				newLine, isBoolean := args[5].(Boolean)
+				if !isBoolean {
+					return nil, wrongType("cmd_print", "new_line", "true or false", args[5])
+				}
 				in.writeStyled(Show(args[0]), style)
-				fmt.Fprintln(in.out)
+				if newLine.Value {
+					fmt.Fprintln(in.out)
+				}
 				return Null{}, nil
 			},
 		},

@@ -1,0 +1,10 @@
+-- new_line = false stays on the same line, so the next print carries on there
+cmd_print "Loading", new_line = false
+repeat 3 times { cmd_print ".", new_line = false }
+cmd_print " done"
+
+-- drawing a row, one cell at a time
+repeat for x from 1 to 5 {
+    if x % 2 == 0 { cmd_print "#", new_line = false } else { cmd_print ".", new_line = false }
+}
+cmd_print ""

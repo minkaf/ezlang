@@ -190,13 +190,16 @@ func imageBuiltins() []*Builtin {
 		{
 			Name: "image_resize",
 			Doc: "Makes the image bigger or smaller. Give the width, the height, or both; " +
-				"with only one, the other follows, so the picture keeps its shape.",
+				"with only one, the other follows, so the picture keeps its shape. " +
+				"smooth = false keeps pixel art sharp.",
 			Params: []Param{
 				imageParam,
 				{Name: "width", Doc: "the new width in pixels", Default: Null{}},
 				{Name: "height", Doc: "the new height in pixels", Default: Null{}},
+				{Name: "smooth", Doc: "true blends pixels (for photos); false copies the nearest one (for pixel art)", Default: Boolean{Value: true}},
 			},
-			Example: "canvas = image_new(100, 50)\nimage_resize canvas, width = 20\ncmd_print image_size(canvas)",
+			Example: "canvas = image_new(100, 50)\nimage_resize canvas, width = 20\ncmd_print image_size(canvas)\n" +
+				"sprite = image_new(8, 8)\nimage_resize sprite, width = 64, smooth = false",
 			Run: func(in *Interpreter, args []Value) (Value, error) {
 				img, err := asImage("image_resize", args[0])
 				if err != nil {
@@ -224,7 +227,15 @@ func imageBuiltins() []*Builtin {
 				if noWidth {
 					width = max(1, int(math.Round(float64(height)*float64(img.width())/float64(img.height()))))
 				}
-				img.pixels = resized(img.pixels, width, height)
+				smooth, isBoolean := args[3].(Boolean)
+				if !isBoolean {
+					return nil, wrongType("image_resize", "smooth", "true or false", args[3])
+				}
+				if smooth.Value {
+					img.pixels = resized(img.pixels, width, height)
+				} else {
+					img.pixels = resizedSharp(img.pixels, width, height)
+				}
 				return Null{}, nil
 			},
 		},
@@ -597,6 +608,21 @@ func turnedClockwise(src *image.NRGBA) *image.NRGBA {
 	for y := range h {
 		for x := range w {
 			dst.SetNRGBA(h-1-y, x, src.NRGBAAt(x, y))
+		}
+	}
+	return dst
+}
+
+// resizedSharp makes a resized copy where every new pixel is the nearest old
+// one, with no blending: pixel art stays sharp (an 8 by 8 sprite made 64 by
+// 64 is made of clean 8 by 8 blocks).
+func resizedSharp(src *image.NRGBA, width, height int) *image.NRGBA {
+	dst := image.NewNRGBA(image.Rect(0, 0, width, height))
+	sw, sh := src.Bounds().Dx(), src.Bounds().Dy()
+	for y := range height {
+		sy := y * sh / height
+		for x := range width {
+			dst.SetNRGBA(x, y, src.NRGBAAt(x*sw/width, sy))
 		}
 	}
 	return dst

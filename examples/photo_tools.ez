@@ -1,0 +1,58 @@
+-- Makes four versions of a picture (small, gray, mirrored, turned), puts them
+-- side by side on one sheet, and shows it in the terminal.
+--     ezlang examples/photo_tools.ez               with a sample picture
+--     ezlang examples/photo_tools.ez cat.jpg       with yours: also saves every
+--                                                  version next to it
+use "lib/sample_picture.ez"
+
+file = null
+picture = null
+if list_size(program_args()) > 0 {
+    file = program_args()[0]
+    picture = attempt image_load(file) handle problem {
+        cmd_print "Couldn't load it: ${problem.message}", color = "red"
+        cmd_print "Using a sample picture instead."
+        file = null
+    }
+}
+if picture == null {
+    picture = sample_picture.create(160, 100)
+}
+size = image_size(picture)
+cmd_print "The picture is ${size.width} by ${size.height} pixels."
+
+-- Four versions, each made from a copy, so the picture itself stays as it is.
+thumbnail = copy_of(picture)
+image_resize thumbnail, width = 80
+
+gray = copy_of(thumbnail)
+image_grayscale gray
+
+mirrored = copy_of(thumbnail)
+image_flip mirrored, "horizontal"
+
+turned = copy_of(thumbnail)
+image_rotate turned, 180
+
+-- A sheet with the four in a row, with a border around each.
+versions = [thumbnail, gray, mirrored, turned]
+small = image_size(thumbnail)
+gap = 4
+sheet = image_new(4 * small.width + 5 * gap, small.height + 2 * gap, color = "#1e1e1e")
+repeat for each version in versions {
+    x = gap + round * (small.width + gap)
+    image_draw_rectangle sheet, x = x - 1, y = gap - 1, width = small.width + 2, height = small.height + 2, color = "#888888", filled = false
+    image_paste sheet, version, x = x, y = gap
+}
+image_show sheet
+
+-- With your own picture, save the versions next to it.
+if file != null {
+    folder = "${file}_versions"
+    attempt file_make_folder folder
+    names = ["small.png", "gray.png", "mirrored.png", "turned.png", "sheet.png"]
+    repeat for each version in versions + [sheet] {
+        attempt image_save version, "${folder}/${names[round]}"
+    }
+    cmd_print "Saved ${list_size(names)} pictures in ${folder}."
+}

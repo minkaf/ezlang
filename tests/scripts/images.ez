@@ -72,3 +72,13 @@ image_show again
 -- failures
 cmd_print attempt image_load("nowhere.png") else "no such file"
 cmd_print attempt image_load("tests/scripts/images.ez") else "not a picture"
+
+-- smooth = false copies the nearest pixel: a 2 by 1 checker made 8 by 4
+-- stays pure black and white, with no gray in between
+checker = image_new(2, 1, color = "white")
+image_set_pixel checker, x = 0, y = 0, color = "black"
+sharp = copy_of(checker)
+image_resize sharp, width = 8, height = 4, smooth = false
+cmd_print [image_get_pixel(sharp, x = 3, y = 2), image_get_pixel(sharp, x = 4, y = 2)]
+image_resize checker, width = 8, height = 4
+cmd_print image_get_pixel(checker, x = 4, y = 2) != "#ffffff"

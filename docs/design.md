@@ -717,6 +717,7 @@ text = json_write({"name": "Ana"}, pretty = true)
 picture = attempt image_load("cat.jpg")
 size = image_size(picture)                 -- size.width, size.height
 image_resize picture, width = 200          -- the height follows, to keep its shape
+image_resize sprite, width = 64, smooth = false   -- sharp: for pixel art
 image_grayscale picture
 attempt image_save picture, "cat_small.png"
 image_show picture                         -- draw it in the terminal
@@ -735,6 +736,9 @@ cmd_print image_get_pixel(canvas, x = 10, y = 5)   -- "#dc322f"
   hex text (`"#ff8800"`, or `"#ff880080"` when not fully opaque).
 - `image_load` and `image_save` can fail. They understand PNG, JPEG and GIF
   (the first frame), by the file's name; JPEG takes `quality` (1 to 100).
+- `image_resize` blends pixels (`smooth = true`, the default): shrinking
+  averages, growing blends neighbours, which looks right for photos.
+  `smooth = false` copies the nearest pixel instead, which keeps pixel art sharp.
 - `image_show` draws the image in the terminal, two pixels per character,
   shrunk to fit (`width` in characters, at most the terminal's width).
 - Only Go's standard library is used, so there's nothing extra to install.

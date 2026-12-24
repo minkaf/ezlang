@@ -1,0 +1,26 @@
+-- A colorful sample picture, for examples/photo_tools.ez.
+
+-- create draws stripes of color, a dark band on the right, and two circles.
+define create(width, height) {
+    picture = image_new(width, height)
+    colors = ["#e06c75", "#e5c07b", "#98c379", "#56b6c2", "#61afef", "#c678dd"]
+    stripe = height / list_size(colors)
+    repeat for each color in colors {
+        image_draw_rectangle picture, x = 0, y = math_floor(round * stripe), width = width, height = math_ceil(stripe), color = color
+    }
+    image_draw_rectangle picture, x = width - width // 5, y = 0, width = width // 5, height = height, color = "#282c34"
+    -- a white circle on the left, and a small one on the dark band
+    circle picture, width // 4, height // 2, height // 3, "white"
+    circle picture, width - width // 10, height // 4, height // 10, "#e5c07b"
+    output picture
+}
+
+define circle(picture, middle_x, middle_y, radius, color) {
+    repeat for y from middle_y - radius to middle_y + radius {
+        repeat for x from middle_x - radius to middle_x + radius {
+            if (x - middle_x) ^ 2 + (y - middle_y) ^ 2 <= radius ^ 2 {
+                image_set_pixel picture, x = x, y = y, color = color
+            }
+        }
+    }
+}

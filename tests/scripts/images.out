@@ -25,3 +25,5 @@ Size { width: 2, height: 2 }
 (an image of 2 by 2 pixels: image_show draws it only in a terminal with colors)
 no such file
 not a picture
+["#000000", "#ffffff"]
+true

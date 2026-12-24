@@ -23,6 +23,9 @@ import (
 	"ezlang/report"
 )
 
+// version is the release this is. Change it when making a release.
+const version = "0.1.0"
+
 func main() {
 	// A program made with `ezlang build` carries a script: it runs that.
 	if script, found := embeddedScript(); found {
@@ -47,12 +50,17 @@ func run(args []string, out, errOut io.Writer) int {
 	showTree := flags.Bool("ast", false, "show the parsed tree instead of running")
 	trace := flags.Bool("trace", false, "show each statement as it runs")
 	noWarnings := flags.Bool("no-warnings", false, "don't show warnings (like variables that are never used)")
+	showVersion := flags.Bool("version", false, "show which version of ezlang this is")
 	flags.Usage = func() {
 		fmt.Fprintln(errOut, "usage: ezlang [--tokens | --ast | --trace] file.ez")
 		flags.PrintDefaults()
 	}
 	if err := flags.Parse(args); err != nil {
 		return 2
+	}
+	if *showVersion {
+		fmt.Fprintln(out, "ezlang", version)
+		return 0
 	}
 
 	if flags.NArg() == 0 {

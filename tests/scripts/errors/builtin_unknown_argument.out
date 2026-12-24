@@ -1,0 +1,5 @@
+error on line 1:
+    cmd_print txt = "hi"
+              ^^^
+cmd_print has no parameter called 'txt'
+hint: did you mean 'text'?

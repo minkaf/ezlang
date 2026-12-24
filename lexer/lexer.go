@@ -101,6 +101,8 @@ func (l *Lexer) NextToken() Token {
 		return l.makeToken(STAR, "*", start)
 	case '%':
 		return l.makeToken(PERCENT, "%", start)
+	case '@':
+		return l.makeToken(AT, "@", start)
 	case '^':
 		return l.makeToken(CARET, "^", start)
 	case '/':

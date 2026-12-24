@@ -1,0 +1,5 @@
+error on line 2:
+    greet nmae = "Ana"
+          ^^^^
+greet has no parameter called 'nmae'
+hint: did you mean 'name'?

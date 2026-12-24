@@ -1,0 +1,5 @@
+error on line 3:
+    @alias hi
+           ^^
+'hi' is already defined on line 1
+hint: give one of them another name, or remove one

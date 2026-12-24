@@ -117,12 +117,21 @@ type StringLiteral struct {
 func (e *StringLiteral) expressionNode() {}
 func (e *StringLiteral) String() string  { return strconv.Quote(e.Value) }
 
-// CallExpression is `name(a, b)` or `name a, b`. Both look the same in the tree.
+// CallExpression is `name(a, b)` or `name a, b`. Both look the same in the
+// tree. Named holds the `b = 2` arguments, which always come after the others.
 type CallExpression struct {
 	Range
 	Function   Expression
 	Arguments  []Expression
+	Named      []*NamedArgument
 	UsesParens bool // false for `cmd_print "hi"`; kept for the future formatter
+	UsesWith   bool // `add with a = 1`; kept for the future formatter
+}
+
+// NamedArgument is `b = 2` in a call.
+type NamedArgument struct {
+	Name  *Identifier
+	Value Expression
 }
 
 func (e *CallExpression) expressionNode() {}
@@ -130,6 +139,9 @@ func (e *CallExpression) String() string {
 	var args []string
 	for _, a := range e.Arguments {
 		args = append(args, a.String())
+	}
+	for _, n := range e.Named {
+		args = append(args, n.Name.Name+" = "+n.Value.String())
 	}
 	return e.Function.String() + "(" + strings.Join(args, ", ") + ")"
 }
@@ -346,18 +358,23 @@ func (s *SkipStatement) String() string { return "skip" }
 
 // --- Functions (design.md §7) ---
 
-// Parameter is one name in `define greet(name, times = 1)`. Default is nil
-// when the parameter must be given.
+// Parameter is one name in `define greet(name aka person_name, times = 1)`.
+// Aliases holds the `aka` names. Default is nil when the parameter must be given.
 type Parameter struct {
 	Name    *Identifier
+	Aliases []*Identifier
 	Default Expression
 }
 
 func (p *Parameter) String() string {
-	if p.Default != nil {
-		return p.Name.Name + " = " + p.Default.String()
+	text := p.Name.Name
+	for _, alias := range p.Aliases {
+		text += " aka " + alias.Name
 	}
-	return p.Name.Name
+	if p.Default != nil {
+		text += " = " + p.Default.String()
+	}
+	return text
 }
 
 // DefineStatement is `define name(params) { ... }`, or the one-line form
@@ -365,6 +382,7 @@ func (p *Parameter) String() string {
 type DefineStatement struct {
 	Range
 	Name       *Identifier
+	Aliases    []*Identifier // from `@alias` lines above the define
 	Parameters []*Parameter
 	Body       *Block
 	Arrow      Expression
@@ -376,7 +394,15 @@ func (s *DefineStatement) String() string {
 	for _, p := range s.Parameters {
 		params = append(params, p.String())
 	}
-	text := "define " + s.Name.Name + "(" + strings.Join(params, ", ") + ")"
+	text := ""
+	if len(s.Aliases) > 0 {
+		var names []string
+		for _, alias := range s.Aliases {
+			names = append(names, alias.Name)
+		}
+		text = "@alias " + strings.Join(names, ", ") + "; "
+	}
+	text += "define " + s.Name.Name + "(" + strings.Join(params, ", ") + ")"
 	if s.Arrow != nil {
 		return text + " -> " + s.Arrow.String()
 	}

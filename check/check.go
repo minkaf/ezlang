@@ -50,15 +50,18 @@ func (c *checker) statements(statements []ast.Statement) {
 	defined := map[string]*ast.DefineStatement{}
 	for _, statement := range statements {
 		if define, isDefine := statement.(*ast.DefineStatement); isDefine {
-			if first, seen := defined[define.Name.Name]; seen {
-				c.errors = append(c.errors, &report.Error{
-					Message: fmt.Sprintf("'%s' is already defined on line %d", define.Name.Name, first.Start.Line),
-					Hint:    "give one of them another name, or remove one",
-					Start:   define.Name.Start,
-					End:     define.Name.End,
-				})
+			// The name and every @alias count.
+			for _, name := range append([]*ast.Identifier{define.Name}, define.Aliases...) {
+				if first, seen := defined[name.Name]; seen {
+					c.errors = append(c.errors, &report.Error{
+						Message: fmt.Sprintf("'%s' is already defined on line %d", name.Name, first.Start.Line),
+						Hint:    "give one of them another name, or remove one",
+						Start:   name.Start,
+						End:     name.End,
+					})
+				}
+				defined[name.Name] = define
 			}
-			defined[define.Name.Name] = define
 		}
 		c.statement(statement)
 	}
@@ -145,6 +148,9 @@ func (c *checker) expression(expression ast.Expression) {
 		c.expression(e.Function)
 		for _, argument := range e.Arguments {
 			c.expression(argument)
+		}
+		for _, argument := range e.Named {
+			c.expression(argument.Value)
 		}
 	default:
 		panic(fmt.Sprintf("check doesn't know the expression %T", expression))

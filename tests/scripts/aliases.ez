@@ -1,0 +1,13 @@
+@alias say_hi, greet_person
+@alias say_hello
+define greet(name) {
+    cmd_print "hello ${name}"
+}
+
+greet "Ana"
+say_hi "Bo"
+greet_person "Cy"
+say_hello "Di"
+
+-- error messages always use the main name
+cmd_print say_hi

@@ -170,8 +170,8 @@ func TestTokens(t *testing.T) {
 		},
 		{
 			name:  "unknown character",
-			input: `@`,
-			want:  []string{`ILLEGAL "'@' isn't something ezlang understands"`, `EOF ""`},
+			input: `~`,
+			want:  []string{`ILLEGAL "'~' isn't something ezlang understands"`, `EOF ""`},
 		},
 	}
 

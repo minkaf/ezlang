@@ -1,0 +1,2 @@
+define greet(name aka person_name) { }
+greet name = "Ana", person_name = "Bo"

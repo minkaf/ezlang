@@ -1,0 +1,25 @@
+define describe(name, age, city = "nowhere") {
+    cmd_print "${name}, ${age}, from ${city}"
+}
+
+describe "Ana", 20
+describe name = "Bo", age = 30              -- named, without parens
+describe age = 40, name = "Cy"              -- any order
+describe "Di", city = "Oslo", age = 50      -- positional first, then named
+describe with name = "Ed", age = 60         -- the optional with
+describe(name = "Fa", age = 70)             -- with parens
+describe with
+    name = "Gu",
+    age = 80,
+    city = "Lima"
+
+-- aka: other names for a parameter; all of them work in calls and in the body
+define greet(name aka person_name, times aka how_many_times = 1) {
+    repeat how_many_times times { cmd_print "hi ${person_name}" }
+}
+greet person_name = "Ana", how_many_times = 2
+greet "Bo", times = 1
+
+-- builtins take names too
+cmd_print text = "named text"
+cmd_print text_to_show = "and its long name"

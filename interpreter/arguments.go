@@ -3,33 +3,113 @@ package interpreter
 import (
 	"fmt"
 	"strconv"
+	"strings"
+
+	"ezlang/ast"
 )
 
+// namedValue is a `name = value` given in a call.
+type namedValue struct {
+	name  *ast.Identifier
+	value Value
+}
+
+// argumentProblem is a mistake in the values given to a call. where is the
+// part of the call to underline; nil means the whole call.
+type argumentProblem struct {
+	message string
+	hint    string
+	where   ast.Node
+}
+
 // matchArguments checks the values given in a call against the parameters the
-// function expects, fills in defaults, and returns exactly one value per
-// parameter, in order. A parameter with a default written in ezlang code
+// function expects, and returns exactly one value per parameter, in order.
+// Values can be given by position, then by name (any name or `aka` alias of
+// the parameter), in any order (design.md §7).
+//
+// Defaults are filled in. A parameter with a default written in ezlang code
 // (defaultCode) is left nil: the caller works it out, because that needs the
 // function's environment.
 //
-// This is the one place argument rules live, for builtins and (later) user
-// functions alike. For now it only handles positional arguments; named
-// arguments and aka aliases come in slice 6.
-func matchArguments(functionName string, params []Param, args []Value) ([]Value, error) {
-	if len(args) > len(params) {
-		return nil, fmt.Errorf("%s takes %s, but was given %d",
-			functionName, countOf(len(params), "value"), len(args))
+// This is the one place argument rules live, for builtins and functions made
+// with define alike.
+func matchArguments(functionName string, params []Param, positional []Value, named []namedValue) ([]Value, *argumentProblem) {
+	if len(positional) > len(params) {
+		return nil, &argumentProblem{message: fmt.Sprintf("%s takes %s, but was given %d",
+			functionName, countOf(len(params), "value"), len(positional))}
 	}
 
 	matched := make([]Value, len(params))
-	copy(matched, args)
+	given := make([]bool, len(params))
+	for i, value := range positional {
+		matched[i], given[i] = value, true
+	}
 
-	for i := len(args); i < len(params); i++ {
-		if !params[i].optional() {
-			return nil, fmt.Errorf("%s needs %s", functionName, params[i].explicitName())
+	for _, n := range named {
+		i := findParam(params, n.name.Name)
+		if i < 0 {
+			return nil, unknownParameter(functionName, params, n.name)
 		}
-		matched[i] = params[i].Default // nil for a defaultCode one
+		if given[i] {
+			message := fmt.Sprintf("%s is given twice", params[i].explicitName())
+			if i < len(positional) {
+				message = fmt.Sprintf("%s is already given: it's the %s value", params[i].explicitName(), ordinal(i+1))
+			}
+			return nil, &argumentProblem{message: message, hint: "give each value only once", where: n.name}
+		}
+		matched[i], given[i] = n.value, true
+	}
+
+	for i, param := range params {
+		if given[i] {
+			continue
+		}
+		if !param.optional() {
+			return nil, &argumentProblem{message: fmt.Sprintf("%s needs %s", functionName, param.explicitName())}
+		}
+		matched[i] = param.Default // nil for a defaultCode one
 	}
 	return matched, nil
+}
+
+// findParam returns the index of the parameter called name (or with name as
+// an alias), or -1.
+func findParam(params []Param, name string) int {
+	for i, param := range params {
+		if param.Name == name {
+			return i
+		}
+		for _, alias := range param.Aliases {
+			if alias == name {
+				return i
+			}
+		}
+	}
+	return -1
+}
+
+// unknownParameter explains a named value that matches no parameter, with
+// the closest real name if there is one.
+func unknownParameter(functionName string, params []Param, name *ast.Identifier) *argumentProblem {
+	var names, explicit []string
+	for _, param := range params {
+		names = append(names, param.Name)
+		names = append(names, param.Aliases...)
+		explicit = append(explicit, param.explicitName())
+	}
+
+	hint := fmt.Sprintf("%s takes no values", functionName)
+	switch suggestion := closest(name.Name, names); {
+	case suggestion != "":
+		hint = fmt.Sprintf("did you mean '%s'?", suggestion)
+	case len(params) > 0:
+		hint = fmt.Sprintf("%s takes: %s", functionName, strings.Join(explicit, ", "))
+	}
+	return &argumentProblem{
+		message: fmt.Sprintf("%s has no parameter called '%s'", functionName, name.Name),
+		hint:    hint,
+		where:   name,
+	}
 }
 
 // countOf gives "no values", "1 value", "3 values".
@@ -41,4 +121,20 @@ func countOf(n int, thing string) string {
 		return "1 " + thing
 	}
 	return strconv.Itoa(n) + " " + thing + "s"
+}
+
+// ordinal gives "1st", "2nd", "3rd", "4th", ... "11th", "21st".
+func ordinal(n int) string {
+	suffix := "th"
+	switch {
+	case n%100 >= 11 && n%100 <= 13:
+		// 11th, 12th, 13th
+	case n%10 == 1:
+		suffix = "st"
+	case n%10 == 2:
+		suffix = "nd"
+	case n%10 == 3:
+		suffix = "rd"
+	}
+	return strconv.Itoa(n) + suffix
 }

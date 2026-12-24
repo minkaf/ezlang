@@ -1,0 +1,5 @@
+error on line 2:
+    greet name = "Ana", person_name = "Bo"
+                        ^^^^^^^^^^^
+person_name (or name) is given twice
+hint: give each value only once

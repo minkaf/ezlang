@@ -61,6 +61,8 @@ into design.md; overturn any of them by editing design.md and saying so.
   without parens is also allowed after `output` and `->`. design.md §7.
 - The unused-variable warning: set somewhere, read nowhere in the program;
   loop counters and parameters are exempt; `--no-warnings` hides it. design.md §5.
+- Every `aka` name of a parameter is also a variable inside the body; after
+  `with`, all values must be named. design.md §7.
 
 ## Notes
 

@@ -75,8 +75,15 @@ func writeTree(b *strings.Builder, node Node, depth int) {
 		writeBody(b, n.Body, depth)
 	case *DefineStatement:
 		fmt.Fprintf(b, "%sDefine %s, line %d\n", indent, n.Name.Name, line)
+		for _, alias := range n.Aliases {
+			fmt.Fprintf(b, "%s  Alias %s\n", indent, alias.Name)
+		}
 		for _, p := range n.Parameters {
-			fmt.Fprintf(b, "%s  Parameter %s\n", indent, p.Name.Name)
+			names := p.Name.Name
+			for _, alias := range p.Aliases {
+				names += " aka " + alias.Name
+			}
+			fmt.Fprintf(b, "%s  Parameter %s\n", indent, names)
 			if p.Default != nil {
 				writeTree(b, p.Default, depth+2)
 			}
@@ -134,6 +141,10 @@ func writeTree(b *strings.Builder, node Node, depth int) {
 		writeTree(b, n.Function, depth+1)
 		for _, a := range n.Arguments {
 			writeTree(b, a, depth+1)
+		}
+		for _, named := range n.Named {
+			fmt.Fprintf(b, "%s  Named %s\n", indent, named.Name.Name)
+			writeTree(b, named.Value, depth+2)
 		}
 	case *Identifier:
 		fmt.Fprintf(b, "%sName %s\n", indent, n.Name)

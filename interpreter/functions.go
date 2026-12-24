@@ -17,16 +17,26 @@ const maxCallDepth = 10_000
 
 // define makes the function for a `define` and stores it under its name.
 func (in *Interpreter) define(s *ast.DefineStatement) *report.Error {
-	name := s.Name.Name
-	if _, isBuiltin := in.builtins[name]; isBuiltin {
-		return errorAt(s.Name, fmt.Sprintf("'%s' is a builtin function, so it can't be defined again", name),
-			"pick another name")
+	// The function is stored under its name and every @alias (design.md §7).
+	names := append([]*ast.Identifier{s.Name}, s.Aliases...)
+	for _, name := range names {
+		if _, isBuiltin := in.builtins[name.Name]; isBuiltin {
+			return errorAt(name, fmt.Sprintf("'%s' is a builtin function, so it can't be defined again", name.Name),
+				"pick another name")
+		}
 	}
-	function := &Function{Name: name, Define: s, Env: in.variables}
+
+	function := &Function{Name: s.Name.Name, Define: s, Env: in.variables}
 	for _, p := range s.Parameters {
-		function.Params = append(function.Params, Param{Name: p.Name.Name, defaultCode: p.Default})
+		param := Param{Name: p.Name.Name, defaultCode: p.Default}
+		for _, alias := range p.Aliases {
+			param.Aliases = append(param.Aliases, alias.Name)
+		}
+		function.Params = append(function.Params, param)
 	}
-	in.variables.SetLocal(name, function)
+	for _, name := range names {
+		in.variables.SetLocal(name.Name, function)
+	}
 	return nil
 }
 
@@ -40,27 +50,40 @@ func (in *Interpreter) call(call *ast.CallExpression) (Value, *report.Error) {
 			fmt.Sprintf("%s is %s, not a function, so it can't be called", call.Function, aType(value)), "")
 	}
 
-	var args []Value
+	var positional []Value
 	for _, argument := range call.Arguments {
 		value, err := in.eval(argument)
 		if err != nil {
 			return nil, err
 		}
-		args = append(args, value)
+		positional = append(positional, value)
+	}
+	var named []namedValue
+	for _, argument := range call.Named {
+		value, err := in.eval(argument.Value)
+		if err != nil {
+			return nil, err
+		}
+		named = append(named, namedValue{name: argument.Name, value: value})
+	}
+
+	name := functionName(value)
+	matched, problem := matchArguments(name, parametersOf(value), positional, named)
+	if problem != nil {
+		var where ast.Node = call
+		if problem.where != nil {
+			where = problem.where
+		}
+		return nil, errorAt(where, problem.message, problem.hint)
 	}
 
 	if function, isUserFunction := value.(*Function); isUserFunction {
-		return in.callFunction(function, args, call)
+		return in.callFunction(function, matched, call)
 	}
-
 	builtin := value.(*Builtin)
-	matched, problem := matchArguments(builtin.Name, builtin.Params, args)
-	if problem != nil {
-		return nil, errorAt(call, problem.Error(), "")
-	}
-	result, problem := builtin.Run(in, matched)
-	if problem != nil {
-		return nil, errorAt(call, problem.Error(), "")
+	result, failure := builtin.Run(in, matched)
+	if failure != nil {
+		return nil, errorAt(call, failure.Error(), "")
 	}
 	if result == nil {
 		return Null{}, nil
@@ -68,15 +91,12 @@ func (in *Interpreter) call(call *ast.CallExpression) (Value, *report.Error) {
 	return result, nil
 }
 
-// callFunction runs a function made with define.
-func (in *Interpreter) callFunction(function *Function, args []Value, call *ast.CallExpression) (Value, *report.Error) {
+// callFunction runs a function made with define. matched has one value per
+// parameter (from matchArguments), nil where the default must be worked out.
+func (in *Interpreter) callFunction(function *Function, matched []Value, call *ast.CallExpression) (Value, *report.Error) {
 	if in.callDepth >= maxCallDepth {
 		return nil, errorAt(call, fmt.Sprintf("'%s' called itself too many times (%d calls deep)", function.Name, maxCallDepth),
 			"is a stopping condition missing? A function that calls itself needs an if that stops it")
-	}
-	matched, problem := matchArguments(function.Name, function.Params, args)
-	if problem != nil {
-		return nil, errorAt(call, problem.Error(), "")
 	}
 
 	// The call's own variables live in a new environment, inside the one the
@@ -100,7 +120,12 @@ func (in *Interpreter) callFunction(function *Function, args []Value, call *ast.
 				return nil, in.inside(err, function, call)
 			}
 		}
+		// Every name of the parameter works inside the function: name and
+		// person_name in `define greet(name aka person_name)`.
 		env.SetLocal(p.Name.Name, value)
+		for _, alias := range p.Aliases {
+			env.SetLocal(alias.Name, value)
+		}
 	}
 	if in.Trace != nil {
 		fmt.Fprintf(in.Trace, "[trace] calling %s(%s)\n", function.Name, showArguments(env, function))
@@ -167,4 +192,16 @@ func parametersOf(function Value) []Param {
 		return f.Params
 	}
 	return nil
+}
+
+// functionName is the main name of a builtin or of a function made with
+// define, for error messages (never an alias: design.md §7).
+func functionName(function Value) string {
+	switch f := function.(type) {
+	case *Builtin:
+		return f.Name
+	case *Function:
+		return f.Name
+	}
+	return ""
 }

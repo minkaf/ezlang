@@ -1,0 +1,5 @@
+error on line 2:
+    greet "Ana", name = "Bo"
+                 ^^^^
+name is already given: it's the 1st value
+hint: give each value only once

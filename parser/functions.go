@@ -83,13 +83,24 @@ func (p *Parser) parseParameters() ([]*ast.Parameter, bool) {
 		if name == nil {
 			return nil, false
 		}
-		if seen[name.Name] {
-			p.fail(name.Range, fmt.Sprintf("the parameter '%s' appears twice", name.Name), "give each parameter its own name")
-			return nil, false
-		}
-		seen[name.Name] = true
-
 		parameter := &ast.Parameter{Name: name}
+		// `name aka person_name`: other names for the same parameter.
+		for p.current.Type == lexer.AKA {
+			p.advance()
+			alias := p.expectName("another name after aka", "for example: define greet(name aka person_name)")
+			if alias == nil {
+				return nil, false
+			}
+			parameter.Aliases = append(parameter.Aliases, alias)
+		}
+		for _, n := range append([]*ast.Identifier{name}, parameter.Aliases...) {
+			if seen[n.Name] {
+				p.fail(n.Range, fmt.Sprintf("the parameter name '%s' appears twice", n.Name), "give each parameter its own name")
+				return nil, false
+			}
+			seen[n.Name] = true
+		}
+
 		if p.current.Type == lexer.ASSIGN {
 			p.advance()
 			if parameter.Default = p.parseExpression(LOWEST); parameter.Default == nil {
@@ -136,4 +147,56 @@ func (p *Parser) parseOutput() ast.Statement {
 	}
 	statement.End = statement.Value.NodeRange().End
 	return statement
+}
+
+// parseAttributes parses `@alias` lines and the define they belong to:
+//
+//	@alias greet_person, say_hi
+//	@alias say_hello
+//	define greet(name) { ... }
+//
+// The aliases are other names for the same function (design.md §7).
+func (p *Parser) parseAttributes() ast.Statement {
+	start := p.current.Start
+	var aliases []*ast.Identifier
+
+	for p.current.Type == lexer.AT {
+		p.advance() // the @
+		if p.current.Type != lexer.IDENT || p.current.Literal != "alias" {
+			p.failWithHint(fmt.Sprintf("unknown attribute: expected alias after @, but found %s", describe(p.current)),
+				"the only attribute so far is @alias, for other names of a function: @alias say_hi")
+			return nil
+		}
+		p.advance() // the alias
+		for {
+			alias := p.expectName("a name after @alias", "for example: @alias say_hi, greet_person")
+			if alias == nil {
+				return nil
+			}
+			aliases = append(aliases, alias)
+			if p.current.Type != lexer.COMMA {
+				break
+			}
+			p.advance()
+		}
+		if !p.atEndOfStatement() {
+			p.failUnexpected("',' or the end of the line")
+			return nil
+		}
+		p.skipNewlines()
+	}
+
+	if p.current.Type != lexer.DEFINE {
+		p.failWithHint(fmt.Sprintf("@alias must be right above a define, but found %s", describe(p.current)),
+			"put the @alias line just above the define it's for")
+		return nil
+	}
+	statement := p.parseDefine()
+	if statement == nil {
+		return nil
+	}
+	define := statement.(*ast.DefineStatement)
+	define.Aliases = aliases
+	define.Start = start
+	return define
 }

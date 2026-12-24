@@ -37,6 +37,7 @@ const (
 	PERCENT       TokenType = "PERCENT"       // %
 	CARET         TokenType = "CARET"         // ^
 	ARROW         TokenType = "ARROW"         // -> (one-line function: define add(a, b) -> a + b)
+	AT            TokenType = "AT"            // @ (attributes: @alias greet_person)
 	EQUAL         TokenType = "EQUAL"         // ==
 	NOT_EQUAL     TokenType = "NOT_EQUAL"     // !=
 	LESS          TokenType = "LESS"          // <

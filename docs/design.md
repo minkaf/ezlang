@@ -312,6 +312,13 @@ Rules:
 7. Unknown argument names suggest the closest match.
 8. Error messages use the long, explicit parameter name:
    `window_draw_pixel needs pixel_x_coordinate (or x)`.
+- Every name of a parameter (`name aka person_name`) works in a call and as a
+  variable inside the body. They start with the same value; changing one inside
+  the body doesn't change the other.
+- After `with`, every value must have a name. `with` and the values may be
+  split over lines.
+- `@alias` lines go directly above a `define`; `@alias` is the only attribute
+  so far.
 
 ### Recursion
 

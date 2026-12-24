@@ -80,6 +80,14 @@ func TestParse(t *testing.T) {
 		{"parameters over several lines", "define f(\n  a,\n  b\n) { }", `define f(a, b) { }`},
 		{"output inside a loop inside a define", "define f() {\n  repeat forever { output 1 }\n}", `define f() { repeat forever { output 1 } }`},
 		{"nested define", "define outer() {\n  define inner() -> 1\n  output inner()\n}", `define outer() { define inner() -> 1; output inner() }`},
+
+		{"named arguments", `add a=10, b=20`, `add(a = 10, b = 20)`},
+		{"named arguments in parens", `x = add(1, b = 2)`, `x = add(1, b = 2)`},
+		{"with", `add with a = 1, b = 2`, `add(a = 1, b = 2)`},
+		{"with over several lines", "window_open with\n    title = \"Game\",\n    width = 800", `window_open(title = "Game", width = 800)`},
+		{"named comparison is still a comparison", `f(a == 1)`, `f((a == 1))`},
+		{"aka", `define greet(name aka person_name, times aka how_many_times = 1) { }`, `define greet(name aka person_name, times aka how_many_times = 1) { }`},
+		{"alias", "@alias say_hi, greet_person\n@alias hello\ndefine greet() { }", `@alias say_hi, greet_person, hello; define greet() { }`},
 	}
 
 	for _, test := range tests {
@@ -107,7 +115,7 @@ func TestParseErrors(t *testing.T) {
 		{"missing value after comma", `cmd_print 1,`, "expected a value, but found the end of the file"},
 		{"unclosed text", `cmd_print "abc`, `this text is missing its closing "`},
 		{"number too big", `cmd_print 99999999999999999999`, "this number is too big"},
-		{"stray character", `cmd_print 1 @`, "'@' isn't something ezlang understands"},
+		{"stray character", `cmd_print 1 ~`, "'~' isn't something ezlang understands"},
 		{"a value on its own line", `count + 1`, "this line works out a value, but doesn't do anything with it"},
 		{"chained comparison", `x = 1 < y < 10`, "can't compare twice in a row"},
 		{"empty interpolation", `x = "a ${} b"`, "this ${ } is empty"},
@@ -138,10 +146,16 @@ func TestParseErrors(t *testing.T) {
 		{"output outside a define", `output 5`, "output only works inside a define"},
 		{"define without parens", `define greet { }`, "expected '(' after greet, but found '{'"},
 		{"define without a body", `define greet()`, "expected '{' or '->' after define greet(...)"},
-		{"repeated parameter", `define f(a, a) { }`, "the parameter 'a' appears twice"},
+		{"repeated parameter", `define f(a, a) { }`, "the parameter name 'a' appears twice"},
 		{"required after default", `define f(a = 1, b) { }`, "'b' has no default, so it can't come after a parameter that has one"},
 		{"stop in a define inside a loop", "repeat forever {\n  define f() { stop }\n}", "stop only works inside a repeat loop"},
 		{"keyword as a parameter", `define f(if) { }`, "expected a parameter name, but found the keyword 'if'"},
+		{"plain value after a named one", `f(a = 1, 2)`, "a value without a name can't come after named ones"},
+		{"plain value after with", `f with 1`, "a value without a name can't come after named ones"},
+		{"aka without a name", `define f(a aka) { }`, "expected another name after aka, but found ')'"},
+		{"aka name repeated", `define f(a aka b, b) { }`, "the parameter name 'b' appears twice"},
+		{"unknown attribute", "@inline\ndefine f() { }", "unknown attribute: expected alias after @"},
+		{"alias without a define", "@alias g\nx = 1", "@alias must be right above a define"},
 	}
 
 	for _, test := range tests {

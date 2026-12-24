@@ -1,0 +1,5 @@
+error on line 2:
+    hello(x = 1)
+          ^
+hello has no parameter called 'x'
+hint: hello takes no values

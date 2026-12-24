@@ -117,6 +117,8 @@ func (p *Parser) parseStatement() ast.Statement {
 		return p.parseStopOrSkip()
 	case lexer.DEFINE:
 		return p.parseDefine()
+	case lexer.AT:
+		return p.parseAttributes()
 	case lexer.OUTPUT:
 		return p.parseOutput()
 	case lexer.ELSE:
@@ -322,14 +324,23 @@ func (p *Parser) checkLineDoesSomething(expression ast.Expression) bool {
 func (p *Parser) parseCallWithoutParens() *ast.CallExpression {
 	name := &ast.Identifier{Range: tokenRange(p.current), Name: p.current.Literal}
 	p.advance()
+	call := &ast.CallExpression{Function: name}
+	call.Start = name.Start
 
-	var arguments []ast.Expression
+	// `window_open with title = "Game"`: with may come first, and then every
+	// value must have a name. The values may start on the next line.
+	if p.current.Type == lexer.WITH {
+		call.UsesWith = true
+		p.advance()
+		p.skipNewlines()
+	}
+
 	for {
-		argument := p.parseExpression(LOWEST)
+		argumentEnd, argument := p.parseArgument(call)
 		if argument == nil {
 			return nil
 		}
-		arguments = append(arguments, argument)
+		call.End = argumentEnd
 
 		if p.current.Type == lexer.COMMA {
 			p.advance()
@@ -337,7 +348,7 @@ func (p *Parser) parseCallWithoutParens() *ast.CallExpression {
 			continue
 		}
 		if p.atEndOfStatement() || p.atEndOfBlock() {
-			break
+			return call
 		}
 
 		// `cmd_print list_size numbers`: another call without parens inside
@@ -351,13 +362,6 @@ func (p *Parser) parseCallWithoutParens() *ast.CallExpression {
 		}
 		p.failUnexpected("',' or the end of the line")
 		return nil
-	}
-
-	last := arguments[len(arguments)-1]
-	return &ast.CallExpression{
-		Range:     ast.Range{Start: name.Start, End: last.NodeRange().End},
-		Function:  name,
-		Arguments: arguments,
 	}
 }
 
@@ -552,18 +556,17 @@ func (p *Parser) parseNumber() ast.Expression {
 func (p *Parser) parseCallWithParens(function ast.Expression) ast.Expression {
 	openParen := p.current
 	p.advance()
+	call := &ast.CallExpression{Function: function, UsesParens: true}
+	call.Start = function.NodeRange().Start
 
-	var arguments []ast.Expression
 	for p.current.Type != lexer.RPAREN {
 		if p.current.Type == lexer.EOF {
 			p.fail(tokenRange(openParen), "this ( is never closed", "add a ) where the call ends")
 			return nil
 		}
-		argument := p.parseExpression(LOWEST)
-		if argument == nil {
+		if _, argument := p.parseArgument(call); argument == nil {
 			return nil
 		}
-		arguments = append(arguments, argument)
 
 		if p.current.Type == lexer.COMMA {
 			p.advance()
@@ -575,14 +578,45 @@ func (p *Parser) parseCallWithParens(function ast.Expression) ast.Expression {
 		}
 	}
 
-	closeParen := p.current
-	p.advance()
-	return &ast.CallExpression{
-		Range:      ast.Range{Start: function.NodeRange().Start, End: closeParen.End},
-		Function:   function,
-		Arguments:  arguments,
-		UsesParens: true,
+	call.End = p.current.End
+	p.advance() // the )
+	return call
+}
+
+// parseArgument parses one value given to a call, either plain (`5`) or
+// named (`times = 5`), and adds it to the call. It returns where the
+// argument ends and its value (nil after an error).
+func (p *Parser) parseArgument(call *ast.CallExpression) (lexer.Position, ast.Expression) {
+	if p.current.Type == lexer.IDENT && p.next.Type == lexer.ASSIGN {
+		name := &ast.Identifier{Range: tokenRange(p.current), Name: p.current.Literal}
+		p.advance() // the name
+		p.advance() // the =
+		value := p.parseExpression(LOWEST)
+		if value == nil {
+			return lexer.Position{}, nil
+		}
+		call.Named = append(call.Named, &ast.NamedArgument{Name: name, Value: value})
+		return value.NodeRange().End, value
 	}
+
+	start := p.current
+	value := p.parseExpression(LOWEST)
+	if value == nil {
+		return lexer.Position{}, nil
+	}
+	// Plain values come first (design.md §7 rule 2): in `f(a = 1, 2)` it's
+	// unclear which parameter the 2 is for.
+	if len(call.Named) > 0 || call.UsesWith {
+		hint := "put the values without names first, or give this one a name too: name = value"
+		if call.UsesWith && len(call.Named) == 0 {
+			hint = "after with, give each value its name: name = value"
+		}
+		p.fail(ast.Range{Start: start.Start, End: value.NodeRange().End},
+			"a value without a name can't come after named ones", hint)
+		return lexer.Position{}, nil
+	}
+	call.Arguments = append(call.Arguments, value)
+	return value.NodeRange().End, value
 }
 
 func precedenceOf(t lexer.TokenType) int {
@@ -611,7 +645,8 @@ func precedenceOf(t lexer.TokenType) int {
 // call with parens.
 func startsExpression(t lexer.TokenType) bool {
 	switch t {
-	case lexer.NUMBER, lexer.STRING, lexer.STRING_START, lexer.IDENT, lexer.TRUE, lexer.FALSE, lexer.NULL, lexer.NOT:
+	case lexer.NUMBER, lexer.STRING, lexer.STRING_START, lexer.IDENT, lexer.TRUE, lexer.FALSE, lexer.NULL, lexer.NOT,
+		lexer.WITH: // `add with a = 1`
 		return true
 	}
 	return false

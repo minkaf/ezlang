@@ -1,0 +1,4 @@
+@alias hi
+define greet() { }
+@alias hi
+define wave() { }

@@ -1007,6 +1007,58 @@ The GUI library choice must respect "no cgo" where possible.
   The formatter is done: see §2 (`ezlang fmt`). A Neovim/Vim syntax file is in
   `editors/nvim`; tree-sitter and the LSP are still to come.
 
+### On hold: GUI (window_ and form_)
+
+Discussed and put on hold (2026-12-24): first the families we have get more
+complete. When we come back to it, this is where the discussion ended.
+
+- **Two families**, because games and widget apps are programmed in opposite
+  ways. Games redraw everything in a loop; widget apps show things once and
+  wait for a click.
+  - `window_` for games and drawing, in a game loop (like the terminal games
+    with `cmd_read_key`):
+    ```
+    window = window_open(width = 320, height = 240, title = "Snake", scale = 2)
+    repeat until window_closed(window) {
+        key = window_read_key(window)
+        window_clear window, "black"
+        window_draw_rectangle window, x = 10, y = 10, width = 8, height = 8, color = "green"
+        window_draw_image window, sprite, x = 50, y = 50     -- any image_ value
+        window_show window                                    -- the frame; waits for the next
+    }
+    ```
+    Maybe later: a few widgets drawn every frame, like
+    `if window_button(window, "Start", x = 100, y = 80) { ... }`.
+  - `form_` for widget apps: show a form, wait, get the answers (like
+    `cmd_ask`). An app that stays open is a loop: each round, the form is
+    shown again with the new state, and `answer.button` says what was pressed.
+    The window stays open between rounds.
+    ```
+    todos = []
+    repeat forever {
+        answer = form_ask("To-do", [
+            form_list("todos", todos),
+            form_text("new", label = "New item"),
+            form_button("Add"),
+            form_button("Quit"),
+        ])
+        if answer.button == "Quit" {
+            stop
+        }
+        list_add todos, answer["new"]
+    }
+    ```
+- **No callbacks** (`on_click`): they need concurrency, which isn't designed.
+  So these are out of reach for now: a window that changes while it waits
+  (a clock, a progress bar, a message arriving) and free layouts.
+- **Where it runs:** a native window needs cgo on Linux (and maybe more), which
+  breaks rule 4 and building for other OSes, and could make the Linux ezlang
+  need X11 libraries even for scripts without a window. The likely start: a
+  browser tab served by ezlang itself (pure Go, works on every OS, builds for
+  any OS), with the same `window_` and `form_` names, so a native window can
+  come later behind them.
+- Order when we come back: `window_`, then `form_`, then maybe `window_button`.
+
 ### Learning low-level things: three tiers
 
 From safe and predictable to real and risky.

@@ -38,8 +38,10 @@ Each step should be something actually useful that week.
 6. media: ~~`image_`~~ done (load, save, pixels, resize, crop, rotate, flip, shapes, show);
    `audio_` and `video_` set aside for now (they would need ffmpeg)
 7. editor support: ~~Neovim/Vim highlighting~~ done (editors/nvim); tree-sitter, LSP
-8. GUI (`window_`)
-9. everything else
+8. making the families we have more complete (now): `file_` metadata and
+   paths, then `cmd_` for real TUI programs
+9. GUI (`window_` for games, `form_` for apps): on hold, see design.md §15
+10. everything else
 
 ## Decisions to review
 

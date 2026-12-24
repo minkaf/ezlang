@@ -131,6 +131,23 @@ func writeTree(b *strings.Builder, node Node, depth int) {
 	case *FieldExpression:
 		fmt.Fprintf(b, "%sData %s of\n", indent, n.Field.Name)
 		writeTree(b, n.Left, depth+1)
+	case *EachExpression:
+		if n.Item == nil {
+			fmt.Fprintf(b, "%s%s\n", indent, n.Kind)
+			writeTree(b, n.Collection, depth+1)
+			break
+		}
+		fmt.Fprintf(b, "%s%s each %s in\n", indent, n.Kind, n.Item.Name)
+		writeTree(b, n.Collection, depth+1)
+		fmt.Fprintf(b, "%s  %s\n", indent, n.ClauseWord())
+		writeTree(b, n.Clause, depth+2)
+	case *FunctionLiteral:
+		fmt.Fprintf(b, "%sFunction without a name\n", indent)
+		for _, p := range n.Define.Parameters {
+			fmt.Fprintf(b, "%s  Parameter %s\n", indent, p.Name.Name)
+		}
+		fmt.Fprintf(b, "%s  Gives\n", indent)
+		writeTree(b, n.Define.Arrow, depth+2)
 	case *ListLiteral:
 		fmt.Fprintf(b, "%sList\n", indent)
 		for _, item := range n.Items {

@@ -19,8 +19,8 @@ its tests.
 | 7   | lists and dictionaries                                                                      | done   |
 | 8   | `data_group` and `make ... with`                                                            | done   |
 | 9   | stacks and queues                                                                           | done   |
-| 10  | `keep` / `transform` / `sort` / `find` / `max of` / `min of` / `sum of`                     | next   |
-| 11  | error handling: `can_fail`, `fail`, `attempt`, `handle`, `attempt ... else`                 |        |
+| 10  | `keep` / `transform` / `sort` / `find` / `max of` / `min of` / `sum of`                     | done   |
+| 11  | error handling: `can_fail`, `fail`, `attempt`, `handle`, `attempt ... else`                 | next   |
 | 12  | the full `cmd_` ANSI family, `cmd_ask`                                                      |        |
 | 13  | `help` and the REPL                                                                         |        |
 
@@ -74,6 +74,9 @@ into design.md; overturn any of them by editing design.md and saying so.
   rounds halves away from zero; `string_split` without `at` cuts at spaces).
 - Data groups: fields can't be added after make; defaults per make; the type
   in errors is the group name; data groups are made before the code runs. design.md §8.
+- Pseudocode expressions: `max of`/`min of` an empty list is an error; the
+  short forms bind tightly (`sum of xs + 1`); `sort` + a value is always the
+  pseudocode sort; they also work on text and dictionaries. design.md §9.
 
 ## Notes
 

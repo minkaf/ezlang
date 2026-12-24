@@ -1,0 +1,5 @@
+error on line 2:
+    sort numbers
+    ^^^^^^^^^^^^
+this line works out a value, but doesn't do anything with it
+hint: sort makes a new list; keep it (sorted = sort ...), or sort the list itself with list_sort

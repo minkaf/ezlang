@@ -172,6 +172,14 @@ func (c *checker) expression(expression ast.Expression) {
 		}
 	case *ast.FieldExpression:
 		c.expression(e.Left)
+	case *ast.EachExpression:
+		// The item's name is like a loop counter: not checked.
+		c.expression(e.Collection)
+		if e.Clause != nil {
+			c.expression(e.Clause)
+		}
+	case *ast.FunctionLiteral:
+		c.expression(e.Define.Arrow)
 	case *ast.PrefixExpression:
 		c.expression(e.Right)
 	case *ast.InfixExpression:

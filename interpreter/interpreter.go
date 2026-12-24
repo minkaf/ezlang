@@ -27,6 +27,10 @@ type Interpreter struct {
 	// The value of the `output` that is ending the current function.
 	outputValue Value
 
+	// The call of the builtin that is running, so a function it calls (with
+	// callValue) can say where it was called from.
+	builtinCall *ast.CallExpression
+
 	// For math_random. Each interpreter has its own, so there's no global state.
 	random *rand.Rand
 
@@ -296,6 +300,10 @@ func (in *Interpreter) eval(expression ast.Expression) (Value, *report.Error) {
 		return in.evalIndex(e)
 	case *ast.MakeExpression:
 		return in.evalMake(e)
+	case *ast.EachExpression:
+		return in.evalEach(e)
+	case *ast.FunctionLiteral:
+		return in.evalFunctionLiteral(e)
 	case *ast.FieldExpression:
 		return in.evalField(e)
 	}

@@ -175,14 +175,7 @@ func (in *Interpreter) defineDataGroup(s *ast.DataGroupStatement) *report.Error 
 		return errorAt(s.Name, fmt.Sprintf("'%s' is a builtin function, so it can't be a data group's name", name),
 			"pick another name")
 	}
-	group := &DataGroup{Name: name, Define: s, Env: in.variables}
-	for _, f := range s.Fields {
-		field := Param{Name: f.Name.Name, defaultCode: f.Default}
-		for _, alias := range f.Aliases {
-			field.Aliases = append(field.Aliases, alias.Name)
-		}
-		group.Fields = append(group.Fields, field)
-	}
+	group := &DataGroup{Name: name, Define: s, Env: in.variables, Fields: paramsOf(s.Fields)}
 	in.variables.SetLocal(name, group)
 	return nil
 }

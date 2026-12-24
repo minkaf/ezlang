@@ -1,0 +1,24 @@
+define is_adult(person) -> person.age >= 18
+data_group Person { name; age }
+people = [make Person with name = "Ana", age = 20, make Person with name = "Bo", age = 15]
+
+adults = list_keep people, where = is_adult
+cmd_print adults
+cmd_print list_filter(people, where = (p) -> p.age < 18)
+
+define double(n) -> n * 2
+cmd_print list_transform([1, 2, 3], into = double)
+cmd_print list_map([1, 2, 3], into = (n) -> n + 100)
+
+-- functions without a name are values like any other
+add = (a, b) -> a + b
+cmd_print add(2, 3)
+five = () -> 5
+cmd_print five()
+
+-- they remember where they were made
+define make_adder(amount) {
+    output (n) -> n + amount
+}
+add_ten = make_adder(10)
+cmd_print add_ten(5)

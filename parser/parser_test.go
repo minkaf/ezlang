@@ -100,6 +100,20 @@ func TestParse(t *testing.T) {
 		{"make in a list", `team = [make P with a = 1, make P with a = 2]`, `team = [(make P with a = 1), (make P with a = 2)]`},
 		{"make inside a call", `list_add team, make P with a = 1, b = 2`, `list_add(team, (make P with a = 1, b = 2))`},
 		{"make then a plain value", `f(make P with a = 1, 2)`, `f((make P with a = 1), 2)`},
+
+		{"keep", `adults = keep each p in people where p.age >= 18`, `adults = (keep each p in people where (p.age >= 18))`},
+		{"transform", `doubled = transform each n in numbers into n * 2`, `doubled = (transform each n in numbers into (n * 2))`},
+		{"find", `found = find each p in people where p.name == "Ana"`, `found = (find each p in people where (p.name == "Ana"))`},
+		{"sort by", `s = sort each p in people by p.name`, `s = (sort each p in people by p.name)`},
+		{"max of by", `oldest = max of each p in people by p.age`, `oldest = (max of each p in people by p.age)`},
+		{"short forms", `x = max of numbers; y = sort numbers; z = sum of [1, 2]`, "x = (max of numbers)\ny = (sort numbers)\nz = (sum of [1, 2])"},
+		{"short form binds tightly", `x = sum of numbers + 1`, `x = ((sum of numbers) + 1)`},
+		{"pseudocode inside a call", `cmd_print keep each n in ns where n > 1`, `cmd_print((keep each n in ns where (n > 1)))`},
+		{"max is still a name", `max = 5; cmd_print max + 1`, "max = 5\ncmd_print((max + 1))"},
+		{"function literal", `f = (p) -> p.age >= 18`, `f = ((p) -> (p.age >= 18))`},
+		{"function literal with two parameters", `f = (a, b) -> a + b`, `f = ((a, b) -> (a + b))`},
+		{"function literal without parameters", `f = () -> 5`, `f = (() -> 5)`},
+		{"function literal as an argument", `adults = list_keep people, where = (p) -> p.age >= 18`, `adults = list_keep(people, where = ((p) -> (p.age >= 18)))`},
 	}
 
 	for _, test := range tests {
@@ -172,6 +186,12 @@ func TestParseErrors(t *testing.T) {
 		{"data group without braces", `data_group Player name`, "expected '{' after data_group Player"},
 		{"data group field twice", `data_group P { a; a }`, "the data name 'a' appears twice"},
 		{"dot without a name", `x = a.5`, "expected a name after the dot"},
+		{"keep without where", `x = keep each p in people`, "expected 'where', but found the end of the file"},
+		{"transform with where", `x = transform each n in ns where n > 1`, "expected 'into', but found the name 'where'"},
+		{"each without in", `x = keep each p of people where p`, "expected 'in', but found the name 'of'"},
+		{"sort on its own line", `sort numbers`, "this line works out a value, but doesn't do anything with it"},
+		{"group of several", `x = (1, 2)`, "( ) groups one value, but here are several"},
+		{"function literal with a non-name", `f = (1) -> 2`, "the parameters of a (...) -> function must be names"},
 	}
 
 	for _, test := range tests {

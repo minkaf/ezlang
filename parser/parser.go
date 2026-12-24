@@ -304,6 +304,9 @@ func (p *Parser) nextIsBareListOrDict() bool {
 // allowed: at the start of a statement or right after = (design.md §7).
 // `cmd_print "hi"`: a name followed by a value on the same line is a call.
 func (p *Parser) parseValueOrBareCall() ast.Expression {
+	if p.atPseudocode() { // `sorted = sort numbers` is not a call to sort
+		return p.parseExpression(LOWEST)
+	}
 	if p.current.Type == lexer.IDENT && (startsExpression(p.next.Type) || p.nextIsBareListOrDict()) {
 		call := p.parseCallWithoutParens()
 		if call == nil {
@@ -323,6 +326,14 @@ func (p *Parser) checkLineDoesSomething(expression ast.Expression) bool {
 	switch e := expression.(type) {
 	case *ast.CallExpression, *ast.Identifier:
 		return true
+	case *ast.EachExpression:
+		// `sort numbers` on its own: maybe list_sort (in place) was meant.
+		hint := "it makes something new; keep it with a name: result = ..."
+		if e.Kind == "sort" {
+			hint = "sort makes a new list; keep it (sorted = sort ...), or sort the list itself with list_sort"
+		}
+		p.fail(e.Range, "this line works out a value, but doesn't do anything with it", hint)
+		return false
 	case *ast.InfixExpression:
 		// `cmd_print -5` reads as "cmd_print minus 5" (design.md §7), so
 		// explain how to pass a negative number.
@@ -469,6 +480,9 @@ func (p *Parser) parsePrefix() ast.Expression {
 	case lexer.STRING_START:
 		return p.parseInterpolatedString()
 	case lexer.IDENT:
+		if p.atPseudocode() {
+			return p.parseEach()
+		}
 		p.advance()
 		return &ast.Identifier{Range: tokenRange(token), Name: token.Literal}
 	case lexer.TRUE, lexer.FALSE:
@@ -506,18 +520,43 @@ func (p *Parser) parsePrefix() ast.Expression {
 }
 
 // parseGroup parses `(1 + 2)`. The parens only change the grouping, so no
-// node is made for them.
+// node is made for them. It also spots a function without a name,
+// `(a, b) -> a + b`: that starts like a group, and the -> after the ) says
+// which it is.
 func (p *Parser) parseGroup() ast.Expression {
 	openParen := p.current
 	p.advance()
-	inner := p.parseExpression(LOWEST)
-	if inner == nil {
-		return nil
+	if p.current.Type == lexer.RPAREN && p.next.Type == lexer.ARROW {
+		p.advance() // the ), of `() -> ...`
+		return p.parseFunctionLiteral(openParen, nil)
 	}
+
+	var items []ast.Expression
+	for {
+		item := p.parseExpression(LOWEST)
+		if item == nil {
+			return nil
+		}
+		items = append(items, item)
+		if p.current.Type != lexer.COMMA {
+			break
+		}
+		p.advance()
+	}
+
 	switch p.current.Type {
 	case lexer.RPAREN:
+		closeParen := p.current
 		p.advance()
-		return inner
+		if p.current.Type == lexer.ARROW {
+			return p.parseFunctionLiteral(openParen, items)
+		}
+		if len(items) > 1 {
+			p.fail(ast.Range{Start: openParen.Start, End: closeParen.End}, "( ) groups one value, but here are several",
+				"for a function without a name, add -> after the ): (a, b) -> a + b")
+			return nil
+		}
+		return items[0]
 	case lexer.EOF:
 		p.fail(tokenRange(openParen), "this ( is never closed", "add a ) where the group ends")
 	default:

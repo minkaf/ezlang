@@ -524,3 +524,63 @@ type FieldExpression struct {
 
 func (e *FieldExpression) expressionNode() {}
 func (e *FieldExpression) String() string  { return e.Left.String() + "." + e.Field.Name }
+
+// --- Pseudocode expressions (design.md §9) ---
+
+// EachExpression is one of the pseudocode expressions:
+//
+//	keep each p in people where p.age >= 18     Kind "keep", Clause = the where
+//	transform each n in numbers into n * 2      Kind "transform", Clause = the into
+//	find each p in people where p.name == "Ana" Kind "find"
+//	sort each p in people by p.name             Kind "sort", Clause = the by
+//	max of each p in people by p.age            Kind "max" (also "min", "sum")
+//	max of numbers                              Item and Clause are nil
+//	sort numbers                                Item and Clause are nil
+type EachExpression struct {
+	Range
+	Kind       string
+	Item       *Identifier
+	Collection Expression
+	Clause     Expression
+}
+
+func (e *EachExpression) expressionNode() {}
+func (e *EachExpression) String() string {
+	of := ""
+	if e.Kind == "max" || e.Kind == "min" || e.Kind == "sum" {
+		of = " of"
+	}
+	if e.Item == nil {
+		return "(" + e.Kind + of + " " + e.Collection.String() + ")"
+	}
+	return "(" + e.Kind + of + " each " + e.Item.Name + " in " + e.Collection.String() +
+		" " + e.ClauseWord() + " " + e.Clause.String() + ")"
+}
+
+// ClauseWord is the word before the clause: where, into or by.
+func (e *EachExpression) ClauseWord() string {
+	switch e.Kind {
+	case "keep", "find":
+		return "where"
+	case "transform":
+		return "into"
+	}
+	return "by"
+}
+
+// FunctionLiteral is a function without a name, written where it's used:
+// `(p) -> p.age >= 18`. Define holds it as a one-line define, so it runs
+// exactly like `define f(p) -> p.age >= 18`.
+type FunctionLiteral struct {
+	Range
+	Define *DefineStatement
+}
+
+func (e *FunctionLiteral) expressionNode() {}
+func (e *FunctionLiteral) String() string {
+	var params []string
+	for _, p := range e.Define.Parameters {
+		params = append(params, p.String())
+	}
+	return "((" + strings.Join(params, ", ") + ") -> " + e.Define.Arrow.String() + ")"
+}

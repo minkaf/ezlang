@@ -246,6 +246,70 @@ func listBuiltins() []*Builtin {
 			},
 		},
 		{
+			Name:    "list_keep",
+			Aliases: []string{"list_filter"},
+			Doc: "A new list with only the items for which the function gives true. " +
+				"The same as: keep each item in list where ...",
+			Params: []Param{
+				listParam,
+				{Name: "where", Aliases: []string{"condition"}, Doc: "a function that gets an item and gives true (keep it) or false"},
+			},
+			Example: "evens = list_keep [1, 2, 3, 4], where = (n) -> n % 2 == 0\ncmd_print evens",
+			Run: func(in *Interpreter, args []Value) (Value, error) {
+				list, err := asList("list_keep", "list", args[0])
+				if err != nil {
+					return nil, err
+				}
+				if !isFunction(args[1]) {
+					return nil, wrongType("list_keep", "where", "a function", args[1])
+				}
+				kept := &List{}
+				for _, item := range append([]Value(nil), list.Items...) {
+					result, err := in.callValue(args[1], []Value{item})
+					if err != nil {
+						return nil, err
+					}
+					keep, isBoolean := result.(Boolean)
+					if !isBoolean {
+						return nil, fmt.Errorf("list_keep: the where function must give true or false, but gave %s", aType(result))
+					}
+					if keep.Value {
+						kept.Items = append(kept.Items, item)
+					}
+				}
+				return kept, nil
+			},
+		},
+		{
+			Name:    "list_transform",
+			Aliases: []string{"list_map"},
+			Doc: "A new list with what the function gives for each item. " +
+				"The same as: transform each item in list into ...",
+			Params: []Param{
+				listParam,
+				{Name: "into", Doc: "a function that gets an item and gives the new one"},
+			},
+			Example: "doubled = list_transform [1, 2, 3], into = (n) -> n * 2\ncmd_print doubled",
+			Run: func(in *Interpreter, args []Value) (Value, error) {
+				list, err := asList("list_transform", "list", args[0])
+				if err != nil {
+					return nil, err
+				}
+				if !isFunction(args[1]) {
+					return nil, wrongType("list_transform", "into", "a function", args[1])
+				}
+				changed := &List{}
+				for _, item := range append([]Value(nil), list.Items...) {
+					result, err := in.callValue(args[1], []Value{item})
+					if err != nil {
+						return nil, err
+					}
+					changed.Items = append(changed.Items, result)
+				}
+				return changed, nil
+			},
+		},
+		{
 			Name: "list_slice",
 			Doc:  "A new list with the items from one position to another, both included. The list itself doesn't change.",
 			Params: []Param{

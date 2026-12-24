@@ -1,0 +1,11 @@
+warning on line 1:
+    x = list_transform([1, "a"], into = (n) -> n * 2)
+    ^
+'x' is set here, but never used
+hint: if it's a typo, fix the name; if it isn't needed, remove it
+
+error on line 1:
+    x = list_transform([1, "a"], into = (n) -> n * 2)
+                                               ^^^^^
+* needs two numbers, but got a string and a number
+this happened inside the function on line 1, called on line 1

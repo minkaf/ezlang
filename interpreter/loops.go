@@ -164,22 +164,15 @@ func (in *Interpreter) repeatEach(s *ast.RepeatEach) (flow, *report.Error) {
 		return flowNormal, err
 	}
 
-	var items, values []Value // values is only for a dictionary with two names
-	switch c := collection.(type) {
-	case *List:
-		items = append([]Value(nil), c.Items...)
-	case *Dict:
-		items, values = c.Keys(), c.Values()
-	case String:
-		for _, letter := range c.Text { // letters, not bytes: "héllo" has 5
-			items = append(items, String{Text: string(letter)})
-		}
-	default:
-		return flowNormal, errorAt(s.Collection,
-			"repeat for each needs a list, a dictionary or a string, but got "+aType(collection), "")
+	items, err := itemsOf(collection, s.Collection, "repeat for each")
+	if err != nil {
+		return flowNormal, err
 	}
-
-	_, isDict := collection.(*Dict)
+	var values []Value // only for a dictionary with two names
+	dict, isDict := collection.(*Dict)
+	if isDict {
+		values = dict.Values()
+	}
 	if s.Key != nil && !isDict {
 		return flowNormal, errorAt(s.Key, "two names (like key, value) only work with dictionaries",
 			fmt.Sprintf("use one name: repeat for each %s in ... (round gives the position)", s.Item.Name))

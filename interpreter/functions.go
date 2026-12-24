@@ -1,6 +1,7 @@
 package interpreter
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
@@ -26,14 +27,7 @@ func (in *Interpreter) define(s *ast.DefineStatement) *report.Error {
 		}
 	}
 
-	function := &Function{Name: s.Name.Name, Define: s, Env: in.variables}
-	for _, p := range s.Parameters {
-		param := Param{Name: p.Name.Name, defaultCode: p.Default}
-		for _, alias := range p.Aliases {
-			param.Aliases = append(param.Aliases, alias.Name)
-		}
-		function.Params = append(function.Params, param)
-	}
+	function := &Function{Name: s.Name.Name, Define: s, Env: in.variables, Params: paramsOf(s.Parameters)}
 	for _, name := range names {
 		in.variables.SetLocal(name.Name, function)
 	}
@@ -81,8 +75,17 @@ func (in *Interpreter) call(call *ast.CallExpression) (Value, *report.Error) {
 		return in.callFunction(function, matched, call)
 	}
 	builtin := value.(*Builtin)
+	savedCall := in.builtinCall
+	in.builtinCall = call
 	result, failure := builtin.Run(in, matched)
+	in.builtinCall = savedCall
 	if failure != nil {
+		// An error inside a function the builtin called (like the `where` of
+		// list_keep) already says where it happened.
+		var inside *report.Error
+		if errors.As(failure, &inside) {
+			return nil, inside
+		}
 		return nil, errorAt(call, failure.Error(), "")
 	}
 	if result == nil {
@@ -204,4 +207,39 @@ func functionName(function Value) string {
 		return f.Name
 	}
 	return ""
+}
+
+// paramsOf turns the parameters written in code (of a define, a (p) ->
+// function, or the fields of a data_group) into Params for matchArguments.
+func paramsOf(parameters []*ast.Parameter) []Param {
+	var params []Param
+	for _, p := range parameters {
+		param := Param{Name: p.Name.Name, defaultCode: p.Default}
+		for _, alias := range p.Aliases {
+			param.Aliases = append(param.Aliases, alias.Name)
+		}
+		params = append(params, param)
+	}
+	return params
+}
+
+// callValue calls a function from inside a builtin, like list_keep calling
+// the function given as `where`. Errors come back as *report.Error (inside
+// the error interface), so they keep their position in the code.
+func (in *Interpreter) callValue(function Value, args []Value) (Value, error) {
+	matched, problem := matchArguments(functionName(function), parametersOf(function), args, nil, "parameter")
+	if problem != nil {
+		return nil, errors.New(problem.message)
+	}
+	switch f := function.(type) {
+	case *Function:
+		result, err := in.callFunction(f, matched, in.builtinCall)
+		if err != nil {
+			return nil, err
+		}
+		return result, nil
+	case *Builtin:
+		return f.Run(in, matched)
+	}
+	panic(fmt.Sprintf("callValue was given %T, which isn't a function", function))
 }

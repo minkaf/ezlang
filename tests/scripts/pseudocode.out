@@ -1,0 +1,26 @@
+warning on line 47:
+    x = keep each person in people where person.age > 30
+    ^
+'x' is set here, but never used
+hint: if it's a typo, fix the name; if it isn't needed, remove it
+
+Ana, Cy
+[2, 4, 6]
+oldest Cy, youngest Bo
+77
+["Ana", "Bo", "Cy"]
+[15, 20, 42]
+Person { name: "Bo", age: 15 }
+null
+8
+3
+16
+17
+[3, 5, 8]
+[5, 3, 8]
+["apple", "pear"]
+0
+["b", "n", "n"]
+["Ana"]
+outside
+4

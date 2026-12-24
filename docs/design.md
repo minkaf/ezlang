@@ -469,6 +469,22 @@ Two numbers: `math_max 3, 7`, `math_min 3, 7`.
 Kept to a small set on purpose: `keep`, `transform`, `max of`, `min of`, `sum of`,
 `sort`, `find`. Everything else lives in prefix families.
 
+- They work on lists, text (its letters) and dictionaries (their keys), like
+  `repeat for each`.
+- `max of each p in people by p.age` gives the person (the first one on a tie).
+  `max of` / `min of` an empty list is an error; `sum of` an empty list is 0;
+  `find` gives `null` when nothing matches.
+- `sort` is stable: items with the same key keep their order. It makes a new
+  list; `list_sort` sorts in place. `sort numbers` alone on a line is an error
+  that says so.
+- The short forms bind tightly: `sum of numbers + 1` is `(sum of numbers) + 1`.
+  The `where` / `into` / `by` part goes to the end.
+- The item's name only exists inside the expression.
+- `sort` followed by a value is the pseudocode `sort`, so a function you named
+  `sort` needs parens to be called.
+- A function without a name: `(a, b) -> a + b`, or `() -> 5`. It's a value
+  like any other and remembers where it was made.
+
 ---
 
 ## 10. Builtins

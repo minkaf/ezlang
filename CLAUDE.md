@@ -68,6 +68,7 @@ parser/                 Pratt parser; collects many errors, doesn't stop at the 
   loops.go              the repeat forms
   functions.go          define, parameters, output
   data.go               list and dictionary literals, positions x[i]
+  pseudocode.go         the pseudocode expressions and (p) -> functions
 report/                 the one error type (parser + interpreter) and its formatting
 check/                  checks before running: unused variables (warning), functions defined twice
 interpreter/
@@ -82,6 +83,7 @@ interpreter/
   loops.go              the repeat loops; runRounds handles round, stop and skip for all of them
   functions.go          calls (builtins and define), closures, the recursion limit
   data.go               lists and dictionaries in code: [1, 2], {"a": 1}, x[i], x[i] = v
+  pseudocode.go         keep, transform, find, sort, max of, min of, sum of; (p) -> functions
   suggest.go            "did you mean ...?" (closest name)
   builtin_<family>.go   one file per prefix family (cmd, list, dict, stack, ...)
   builtin_general.go    builtins without a family (copy_of)

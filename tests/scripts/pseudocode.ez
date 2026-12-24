@@ -1,0 +1,52 @@
+data_group Person { name; age }
+people = [
+    make Person with name = "Ana", age = 20,
+    make Person with name = "Bo", age = 15,
+    make Person with name = "Cy", age = 42,
+]
+
+adults = keep each person in people where person.age >= 18
+cmd_print list_join(transform each p in adults into p.name, between = ", ")
+
+doubled = transform each number in [1, 2, 3] into number * 2
+cmd_print doubled
+
+oldest = max of each person in people by person.age
+youngest = min of each person in people by person.age
+cmd_print "oldest ${oldest.name}, youngest ${youngest.name}"
+
+cmd_print sum of each person in people by person.age
+by_name = sort each person in people by person.name
+cmd_print transform each p in by_name into p.name
+by_age = sort each person in people by person.age
+cmd_print transform each p in by_age into p.age
+
+found = find each person in people where person.name == "Bo"
+cmd_print found
+nobody = find each person in people where person.age > 100
+cmd_print nobody
+
+-- the short forms
+numbers = [5, 3, 8]
+cmd_print max of numbers
+cmd_print min of numbers
+cmd_print sum of numbers
+cmd_print sum of numbers + 1          -- (sum of numbers) + 1
+cmd_print sort numbers
+cmd_print numbers                     -- unchanged: sort makes a new list
+cmd_print sort ["pear", "apple"]
+cmd_print sum of []
+
+-- text and dictionaries work too
+cmd_print keep each letter in "banana" where letter != "a"
+ages = {"Ana": 20, "Bo": 15}
+cmd_print keep each name in ages where ages[name] > 18
+
+-- the item's name only exists inside
+person = "outside"
+x = keep each person in people where person.age > 30
+cmd_print person
+
+-- max is still a fine variable name
+max = 3
+cmd_print max + 1

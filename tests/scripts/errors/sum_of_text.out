@@ -1,0 +1,10 @@
+warning on line 1:
+    x = sum of ["a", "b"]
+    ^
+'x' is set here, but never used
+hint: if it's a typo, fix the name; if it isn't needed, remove it
+
+error on line 1:
+    x = sum of ["a", "b"]
+               ^^^^^^^^^^
+sum of needs numbers, but got a string

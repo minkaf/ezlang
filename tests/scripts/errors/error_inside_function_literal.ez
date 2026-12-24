@@ -1,0 +1,1 @@
+x = list_transform([1, "a"], into = (n) -> n * 2)

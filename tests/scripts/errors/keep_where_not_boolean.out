@@ -1,0 +1,11 @@
+warning on line 2:
+    x = keep each n in numbers where n
+    ^
+'x' is set here, but never used
+hint: if it's a typo, fix the name; if it isn't needed, remove it
+
+error on line 2:
+    x = keep each n in numbers where n
+                                     ^
+where needs true or false, but got a number
+hint: compare something, like: where n > 0

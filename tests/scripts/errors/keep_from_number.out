@@ -1,0 +1,10 @@
+warning on line 1:
+    x = keep each n in 5 where n > 1
+    ^
+'x' is set here, but never used
+hint: if it's a typo, fix the name; if it isn't needed, remove it
+
+error on line 1:
+    x = keep each n in 5 where n > 1
+                       ^
+keep each needs a list, a dictionary or a string, but got a number

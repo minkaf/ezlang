@@ -42,7 +42,7 @@ func TestScripts(t *testing.T) {
 	}
 
 	for _, script := range scripts {
-		name := strings.TrimSuffix(strings.TrimPrefix(script, "tests/scripts/"), ".ez")
+		name := strings.TrimSuffix(strings.TrimPrefix(filepath.ToSlash(script), "tests/scripts/"), ".ez")
 		t.Run(name, func(t *testing.T) {
 			source, err := os.ReadFile(script)
 			if err != nil {

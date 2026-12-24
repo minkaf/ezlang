@@ -1,0 +1,4 @@
+# Keep text files with \n line endings on every OS. On Windows, Git would
+# otherwise check them out with \r\n, and the expected test output (.out
+# files) would no longer match what ezlang prints.
+* text=auto eol=lf

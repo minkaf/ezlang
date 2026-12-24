@@ -77,6 +77,7 @@ parser/                 Pratt parser; collects many errors, doesn't stop at the 
   data.go               list and dictionary literals, positions x[i]
   pseudocode.go         the pseudocode expressions and (p) -> functions
   failures.go           fail and attempt, and where they're allowed
+  modules.go            use, and the name a module gets
 report/                 the one error type (parser + interpreter) and its formatting
 format/                 ezlang fmt: prints the tree back in the one style, checked by parsing again
 check/                  checks before running: unused variables (warning), functions defined
@@ -95,6 +96,7 @@ interpreter/
   data.go               lists and dictionaries in code: [1, 2], {"a": 1}, x[i], x[i] = v
   pseudocode.go         keep, transform, find, sort, max of, min of, sum of; (p) -> functions
   failures.go           can_fail, fail, attempt (else / handle), problem values
+  modules.go            use: finding, loading (once) and reading modules
   suggest.go            "did you mean ...?" (closest name)
   builtin_<family>.go   one file per prefix family (cmd, list, dict, stack, ...)
   color.go              color names and hex for cmd_print, 24-bit or the 16 basic colors
@@ -104,6 +106,7 @@ interpreter/
   builtin_program.go    program_: run other programs (no shell), program_args, program_env
   help.go               help: builtins, families, keywords, your own functions
 tests/scripts/          .ez programs with expected output (the main test suite)
+tests/modules/          files that tests/scripts use as modules (not run on their own)
 examples/               small demo programs
 docs/design.md          the language spec (what the language is; no progress tracking)
 docs/progress.md        which slices are done, what's next, the rough plan after v1

@@ -140,6 +140,8 @@ func (p *Parser) parseStatement() ast.Statement {
 		return p.parseDataGroup()
 	case lexer.FAIL:
 		return p.parseFail()
+	case lexer.USE:
+		return p.parseUse()
 	case lexer.OUTPUT:
 		return p.parseOutput()
 	case lexer.ELSE:
@@ -325,16 +327,58 @@ func (p *Parser) parseValueOrBareCall() ast.Expression {
 	if p.atPseudocode() { // `sorted = sort numbers` is not a call to sort
 		return p.parseExpression(LOWEST)
 	}
+	return p.parseBareCall(LOWEST)
+}
+
+// parseBareCall parses a call without parens if one starts here, and
+// otherwise an expression (binding tighter than precedence). The function
+// can be a name (`cmd_print "hi"`) or a module's function
+// (`my_tools.draw_board 8`): for that, the dotted name is read first, and a
+// value right after it on the line makes it a call.
+func (p *Parser) parseBareCall(precedence int) ast.Expression {
 	if p.current.Type == lexer.IDENT && (startsExpression(p.next.Type) || p.nextIsBareListOrDict()) {
-		call := p.parseCallWithoutParens()
-		if call == nil {
-			// Not `return call`: a nil *CallExpression inside an ast.Expression
-			// isn't == nil in Go, and callers would think it worked.
-			return nil
-		}
-		return call
+		name := &ast.Identifier{Range: tokenRange(p.current), Name: p.current.Literal}
+		p.advance()
+		return asExpression(p.parseCallWithoutParens(name))
 	}
-	return p.parseExpression(LOWEST)
+	if p.current.Type == lexer.IDENT && p.next.Type == lexer.DOT {
+		// Only the dotted name (my_tools.draw_board), so that what comes
+		// next decides: a value makes it a call, anything else carries on.
+		var left ast.Expression = &ast.Identifier{Range: tokenRange(p.current), Name: p.current.Literal}
+		p.advance()
+		for p.current.Type == lexer.DOT {
+			if left = p.parseFieldAccess(left); left == nil {
+				return nil
+			}
+		}
+		if p.startsArgumentAfter(left.NodeRange().End) {
+			return asExpression(p.parseCallWithoutParens(left))
+		}
+		return p.continueExpression(left, precedence)
+	}
+	return p.parseExpression(precedence)
+}
+
+// startsArgumentAfter says whether current starts a value given to a call
+// without parens, right after end: like nextIsBareListOrDict, for current.
+func (p *Parser) startsArgumentAfter(end lexer.Position) bool {
+	switch p.current.Type {
+	case lexer.LBRACKET:
+		return p.current.Start.Offset > end.Offset
+	case lexer.LBRACE:
+		return true
+	}
+	return startsExpression(p.current.Type)
+}
+
+// asExpression turns a call into an Expression, keeping nil as nil: a nil
+// *CallExpression inside an ast.Expression isn't == nil in Go, and callers
+// would think it worked.
+func asExpression(call *ast.CallExpression) ast.Expression {
+	if call == nil {
+		return nil
+	}
+	return call
 }
 
 // checkLineDoesSomething rejects lines like `count + 1` that work out a
@@ -385,11 +429,11 @@ func (p *Parser) checkLineDoesSomething(expression ast.Expression) bool {
 	return false
 }
 
-func (p *Parser) parseCallWithoutParens() *ast.CallExpression {
-	name := &ast.Identifier{Range: tokenRange(p.current), Name: p.current.Literal}
-	p.advance()
-	call := &ast.CallExpression{Function: name}
-	call.Start = name.Start
+// parseCallWithoutParens parses the values after the function in a call
+// without parens: `cmd_print "a", "b"`. The function has been read already.
+func (p *Parser) parseCallWithoutParens(function ast.Expression) *ast.CallExpression {
+	call := &ast.CallExpression{Function: function}
+	call.Start = function.NodeRange().Start
 
 	// `window_open with title = "Game"`: with may come first, and then every
 	// value must have a name. The values may start on the next line.
@@ -419,11 +463,14 @@ func (p *Parser) parseCallWithoutParens() *ast.CallExpression {
 		// `cmd_print list_size numbers`: another call without parens inside
 		// this one. Not allowed, because it's unclear which values belong to
 		// which function.
-		if inner, isName := argument.(*ast.Identifier); isName && startsExpression(p.current.Type) {
-			p.fail(inner.Range,
-				fmt.Sprintf("to use '%s' inside another call, it needs parens", inner.Name),
-				fmt.Sprintf("write %s(...)", inner.Name))
-			return nil
+		switch argument.(type) {
+		case *ast.Identifier, *ast.FieldExpression: // list_size, or my_tools.size
+			if startsExpression(p.current.Type) {
+				p.fail(argument.NodeRange(),
+					fmt.Sprintf("to use '%s' inside another call, it needs parens", argument),
+					fmt.Sprintf("write %s(...)", argument))
+				return nil
+			}
 		}
 		p.failUnexpected("',' or the end of the line")
 		return nil
@@ -433,8 +480,12 @@ func (p *Parser) parseCallWithoutParens() *ast.CallExpression {
 // --- Expressions ---
 
 func (p *Parser) parseExpression(precedence int) ast.Expression {
-	left := p.parsePrefix()
+	return p.continueExpression(p.parsePrefix(), precedence)
+}
 
+// continueExpression goes on from left: the operators, calls, positions and
+// .fields after it, as long as they bind tighter than precedence.
+func (p *Parser) continueExpression(left ast.Expression, precedence int) ast.Expression {
 	for left != nil && precedence < precedenceOf(p.current.Type) {
 		switch p.current.Type {
 		case lexer.LPAREN:
@@ -878,6 +929,8 @@ func (p *Parser) atHelp() bool {
 	switch {
 	case p.next.Type == lexer.NEWLINE, p.next.Type == lexer.EOF, p.next.Type == lexer.SEMICOLON, p.next.Type == lexer.RBRACE:
 		return true
+	case p.next.Type == lexer.IDENT && p.afterNext.Type == lexer.DOT:
+		return true // help my_tools.draw_board
 	case p.next.Type == lexer.IDENT, p.next.Type == lexer.STRING, lexer.IsKeyword(p.next.Type):
 		switch p.afterNext.Type {
 		case lexer.NEWLINE, lexer.EOF, lexer.SEMICOLON, lexer.RBRACE:
@@ -894,6 +947,12 @@ func (p *Parser) parseHelp() ast.Statement {
 		statement.Topic = p.current.Literal
 		statement.End = p.current.End
 		p.advance()
+		for p.current.Type == lexer.DOT && p.next.Type == lexer.IDENT { // help my_tools.draw_board
+			statement.Topic += "." + p.next.Literal
+			statement.End = p.next.End
+			p.advance()
+			p.advance()
+		}
 	}
 	return statement
 }

@@ -1,0 +1,5 @@
+error in tests/modules/cycle_b.ez on line 1:
+    use "cycle_a.ez"
+    ^^^^^^^^^^^^^^^^
+tests/modules/cycle_a.ez is already being loaded: two files use each other
+hint: files can't use each other; move what they share into a third file that both use

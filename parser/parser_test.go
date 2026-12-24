@@ -123,6 +123,16 @@ func TestParse(t *testing.T) {
 		{"attempt binds tightly", `x = attempt read(t) + 1`, `x = ((attempt read(t)) + 1)`},
 		{"attempt a call without parens", `attempt write "a.txt", text else null`, `(attempt write("a.txt", text) else null)`},
 		{"attempt a call without parens, with handle", "x = attempt read t handle p {\n  f p\n}", `x = (attempt read(t) handle p { f(p) })`},
+
+		{"use", `use "tools/my_tools.ez"`, `use "tools/my_tools.ez"`},
+		{"a module's function", `my_tools.draw_board(8)`, `my_tools.draw_board(8)`},
+		{"a module's function without parens", `my_tools.draw_board 8, 9`, `my_tools.draw_board(8, 9)`},
+		{"a module's function after =", `x = my_tools.area 3, 4`, `x = my_tools.area(3, 4)`},
+		{"a module's variable in an expression", `x = my_tools.size + 1`, `x = (my_tools.size + 1)`},
+		{"a module's function with a list", `my_tools.draw [1, 2]`, `my_tools.draw([1, 2])`},
+		{"make from a module", `p = make my_tools.Point with x = 1`, `p = (make my_tools.Point with x = 1)`},
+		{"attempt a module's function without parens", `attempt my_tools.save x else null`, `(attempt my_tools.save(x) else null)`},
+		{"help for a module's function", `help my_tools.draw_board`, `help my_tools.draw_board`},
 	}
 
 	for _, test := range tests {
@@ -205,6 +215,12 @@ func TestParseErrors(t *testing.T) {
 		{"fail in a function that can't fail", "define f() {\n  fail \"no\"\n}", "fail only works in a function that can_fail, and f can't"},
 		{"plain attempt in a function that can't fail", "define f() {\n  x = attempt read(1)\n}", "this attempt passes a failure on, so f must be can_fail too"},
 		{"plain attempt in a function literal", `g = (x) -> attempt read(x)`, "but a (...) -> function can't fail"},
+		{"use inside a block", `if x { use "a.ez" }`, "use goes at the top level of a file"},
+		{"use inside a function", "define f() {\n  use \"a.ez\"\n}", "use goes at the top level of a file"},
+		{"use without quotes", `use tools`, "expected the file to use, in quotes"},
+		{"use of a file that isn't .ez", `use "tools.txt"`, "a module is an .ez file"},
+		{"a module name that can't be a name", `use "my-tools.ez"`, `the module would be called "my-tools"`},
+		{"a module named like a keyword", `use "repeat.ez"`, "but that's a keyword"},
 		{"attempt without a call", `x = attempt 5`, "attempt needs a call to a function that can fail"},
 		{"attempt a number", `x = attempt 5 + 1`, "attempt needs a call to a function that can fail"},
 	}

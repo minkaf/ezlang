@@ -33,6 +33,17 @@ type Interpreter struct {
 	// callValue) can say where it was called from.
 	builtinCall *ast.CallExpression
 
+	// Modules (modules.go). MainFile is the file being run (its folder is
+	// where its uses are looked for). ReadModule reads a module's file (a
+	// built program reads its own copy). Sources has the code of every module
+	// loaded, for showing errors in it.
+	MainFile    string
+	ReadModule  func(path string) ([]byte, error)
+	Sources     map[string]string
+	modules     map[string]*Module // loaded, by path
+	loading     map[string]bool    // being loaded right now, to catch two files using each other
+	currentFile string             // the module whose code is running ("" for the file being run)
+
 	// The function running now (for the `problem.function` of a failure),
 	// and the data group of `problem` values.
 	currentFunction string
@@ -72,6 +83,10 @@ func New(out io.Writer) *Interpreter {
 		random:       rand.New(rand.NewPCG(uint64(time.Now().UnixNano()), 0)),
 		problemGroup: builtinGroup("Problem", "message", "line", "function"),
 		sizeGroup:    builtinGroup("Size", "width", "height"),
+		ReadModule:   readModuleFile,
+		Sources:      map[string]string{},
+		modules:      map[string]*Module{},
+		loading:      map[string]bool{},
 	}
 	for _, family := range [][]*Builtin{
 		cmdBuiltins(), listBuiltins(), dictBuiltins(), stackBuiltins(), mathBuiltins(), stringBuiltins(),
@@ -128,6 +143,14 @@ func (in *Interpreter) executeBody(statements []ast.Statement) (flow, *report.Er
 // in it runs, so a function can be called on a line above its define
 // (design.md §7): the main idea can come first, helpers below.
 func (in *Interpreter) defineFirst(statements []ast.Statement) *report.Error {
+	// Modules first: functions may use them.
+	for _, statement := range statements {
+		if use, isUse := statement.(*ast.UseStatement); isUse {
+			if err := in.use(use); err != nil {
+				return err
+			}
+		}
+	}
 	for _, statement := range statements {
 		if define, isDefine := statement.(*ast.DefineStatement); isDefine {
 			if err := in.define(define); err != nil {
@@ -241,6 +264,9 @@ func (in *Interpreter) execute(statement ast.Statement) (flow, *report.Error) {
 	case *ast.HelpStatement:
 		in.executeHelp(s)
 		return flowNormal, nil
+
+	case *ast.UseStatement:
+		return flowNormal, in.use(s) // already done by defineFirst; doing it again is harmless
 	}
 	panic(fmt.Sprintf("execute doesn't know the statement %T", statement))
 }
@@ -294,6 +320,8 @@ func traceText(statement ast.Statement) string {
 		return "define " + s.Name.Name
 	case *ast.DataGroupStatement:
 		return "data_group " + s.Name.Name
+	case *ast.UseStatement:
+		return s.String()
 	}
 	return statement.String()
 }

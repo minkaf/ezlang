@@ -33,7 +33,7 @@ Each step should be something actually useful that week.
 1. ~~`ezlang build` (standalone executables)~~ done, also for other OSes
 2. ~~`file_` and `program_`~~ done
 3. ~~`ezlang fmt`~~ done
-4. modules (`use`)
+4. ~~modules (`use`)~~ done
 5. `web_`
 6. media: `image_` first (load, resize, crop, convert, read and set pixels),
    then `audio_` and `video_`
@@ -87,6 +87,11 @@ into design.md; overturn any of them by editing design.md and saying so.
   (not a failure); `cmd_size()` gives `Size { width, height }`. design.md §10.
 - `help` is contextual and also explains keywords and your own functions; the
   REPL shows the value of a value-only line and hides warnings. design.md §10, §13.
+- Modules: `use "path.ez"` gives a name from the file name, and its things are
+  reached with a dot (`my_tools.draw_board`), chosen by the user over a prefix
+  because of names with `_`. Paths are from the file with the use; a module runs
+  once; it can't be changed from outside; `ezlang build` packs modules in.
+  design.md §7.
 - `ezlang fmt`: no settings; semicolons removed; one-line blocks kept if written
   so; lists written over several lines get one item per line and a comma after
   the last; refuses (and leaves the file) unless the result parses to the same

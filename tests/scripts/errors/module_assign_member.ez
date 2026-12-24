@@ -1,0 +1,2 @@
+use "../../modules/geometry.ez"
+geometry.pi = 3

@@ -1,0 +1,13 @@
+warning on line 3:
+    x = attempt failing.read("y")
+    ^
+'x' is set here, but never used
+hint: if it's a typo, fix the name; if it isn't needed, remove it
+
+handled
+error in tests/modules/failing.ez on line 2:
+        fail "no luck with ${text}"
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+read failed: no luck with y
+hint: to carry on when it fails, write attempt ... else value, or attempt ... handle problem { ... }
+this happened inside read, called on line 3

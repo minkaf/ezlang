@@ -1,0 +1,5 @@
+-- In a folder; uses geometry.ez from its own folder's point of view.
+use "../geometry.ez"
+
+define shout(text) -> string_upper(text) + "!"
+define described_area(w, h) -> "area ${geometry.area(w, h)}"

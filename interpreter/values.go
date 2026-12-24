@@ -43,6 +43,7 @@ type Function struct {
 	Name   string
 	Define *ast.DefineStatement
 	Env    *Environment
+	File   string  // the module it's defined in ("" for the file being run)
 	Params []Param // made from Define.Parameters, for matchArguments
 }
 
@@ -98,6 +99,8 @@ func show(value Value, quoted bool, open map[Value]bool) string {
 		return "queue " + showItems(v, v.Items, open) // the next one is shown first
 	case *DataGroup:
 		return "<data group " + v.Name + ">"
+	case *Module:
+		return "<module " + v.Name + ">"
 	case *Data:
 		if open[v] {
 			return v.Group.Name + " { ... }"
@@ -324,3 +327,13 @@ func builtinGroup(name string, fields ...string) *DataGroup {
 	}
 	return group
 }
+
+// Module is a file brought in with `use` (design.md §7). Env holds what's at
+// its top level: its functions, data groups and variables.
+type Module struct {
+	Name string
+	Path string // as the error messages show it: tools/my_tools.ez
+	Env  *Environment
+}
+
+func (*Module) TypeName() string { return "module" }

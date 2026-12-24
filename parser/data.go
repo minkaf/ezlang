@@ -185,12 +185,18 @@ func (p *Parser) parseMake() ast.Expression {
 	start := p.current.Start
 	p.advance() // the make
 
-	group := p.expectName("the name of a data group after make", `for example: make Player with name = "Ana"`)
-	if group == nil {
+	name := p.expectName("the name of a data group after make", `for example: make Player with name = "Ana"`)
+	if name == nil {
 		return nil
 	}
+	var group ast.Expression = name
+	for p.current.Type == lexer.DOT { // a data group in a module: make my_tools.Point
+		if group = p.parseFieldAccess(group); group == nil {
+			return nil
+		}
+	}
 	made := &ast.MakeExpression{Group: group}
-	made.Start, made.End = start, group.End
+	made.Start, made.End = start, group.NodeRange().End
 	if p.current.Type != lexer.WITH {
 		return made
 	}
@@ -199,8 +205,8 @@ func (p *Parser) parseMake() ast.Expression {
 
 	for {
 		if p.current.Type != lexer.IDENT || p.next.Type != lexer.ASSIGN {
-			p.failWithHint(fmt.Sprintf("expected a name = value after make %s with, but found %s", group.Name, describe(p.current)),
-				fmt.Sprintf(`give each value its name: make %s with name = "Ana"`, group.Name))
+			p.failWithHint(fmt.Sprintf("expected a name = value after make %s with, but found %s", group, describe(p.current)),
+				fmt.Sprintf(`give each value its name: make %s with name = "Ana"`, group))
 			return nil
 		}
 		name := &ast.Identifier{Range: tokenRange(p.current), Name: p.current.Literal}

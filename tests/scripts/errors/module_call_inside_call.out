@@ -1,0 +1,5 @@
+error on line 2:
+    cmd_print geometry.area 5
+              ^^^^^^^^^^^^^
+to use 'geometry.area' inside another call, it needs parens
+hint: write geometry.area(...)

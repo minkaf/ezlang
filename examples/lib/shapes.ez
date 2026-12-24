@@ -1,0 +1,20 @@
+-- Drawing shapes with text. Used by examples/shapes.ez.
+
+define square(size, fill = "#") {
+    repeat size times {
+        cmd_print string_repeat(fill + " ", size)
+    }
+}
+
+define triangle(height, fill = "*") {
+    repeat for row from 1 to height {
+        cmd_print string_repeat(" ", height - row) + string_repeat(fill + " ", row)
+    }
+}
+
+data_group Box {
+    width
+    height
+}
+
+define box_area(box) -> box.width * box.height

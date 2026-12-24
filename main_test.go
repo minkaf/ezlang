@@ -59,7 +59,7 @@ func TestScripts(t *testing.T) {
 			}
 
 			var output bytes.Buffer
-			runSource(string(source), &output, &output, runOptions{showWarnings: true, input: input})
+			runSource(string(source), &output, &output, runOptions{showWarnings: true, input: input, path: script})
 
 			expectedFile := strings.TrimSuffix(script, ".ez") + ".out"
 			if *update {
@@ -177,7 +177,7 @@ func TestExamplesRun(t *testing.T) {
 				t.Skip("asks questions")
 			}
 			var output bytes.Buffer
-			if code := runSource(string(source), &output, &output, runOptions{showWarnings: true}); code != 0 {
+			if code := runSource(string(source), &output, &output, runOptions{showWarnings: true, path: example}); code != 0 {
 				t.Errorf("exit code %d:\n%s", code, output.String())
 			}
 			if strings.Contains(output.String(), "warning") {

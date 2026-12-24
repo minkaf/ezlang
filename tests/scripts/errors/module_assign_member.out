@@ -1,0 +1,6 @@
+(geometry.ez runs once)
+error on line 2:
+    geometry.pi = 3
+    ^^^^^^^^^^^
+geometry.pi can't be changed from outside the module geometry
+hint: change it inside tests/modules/geometry.ez, for example with a function there

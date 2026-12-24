@@ -58,14 +58,8 @@ func (p *Parser) parseAttempt() ast.Expression {
 	// Like after =, a call without parens is fine: `attempt program_run "ls"`.
 	// It stops at else and handle. Otherwise it binds tighter than any
 	// operator, so `attempt f() + 1` is (attempt f()) + 1.
-	var operand ast.Expression
-	if p.current.Type == lexer.IDENT && (startsExpression(p.next.Type) || p.nextIsBareListOrDict()) {
-		call := p.parseCallWithoutParens()
-		if call == nil {
-			return nil
-		}
-		operand = call
-	} else if operand = p.parseExpression(PREFIX); operand == nil {
+	operand := p.parseBareCall(PREFIX)
+	if operand == nil {
 		return nil
 	}
 	call, isCall := operand.(*ast.CallExpression)

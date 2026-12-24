@@ -1,0 +1,27 @@
+(geometry.ez runs once)
+12
+25
+3.14159
+3.14159
+Point { x: 2, y: 0 }
+2
+HELLO!
+area 6
+20
+The module geometry (tests/modules/geometry.ez). Use what it has with a dot: geometry.name
+
+Functions:
+  apply_twice(f, value)
+  area(width, height = width)
+  broken(x)
+  circle_area(radius)
+  count_up()
+
+Data groups:
+  Point
+
+Variables:
+  loaded = 2
+  pi = 3.14159
+define area(width, height = width)
+  Your own function, defined on line 6 in tests/modules/geometry.ez.

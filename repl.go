@@ -11,7 +11,6 @@ import (
 	"ezlang/interpreter"
 	"ezlang/lexer"
 	"ezlang/parser"
-	"ezlang/report"
 
 	"golang.org/x/term"
 )
@@ -151,7 +150,7 @@ func runInput(in *interpreter.Interpreter, source string, errOut io.Writer) {
 		return
 	}
 	if err := in.RunInteractive(program); err != nil {
-		printErrors(source, []*report.Error{err}, errOut)
+		printRunError(in, source, err, errOut)
 	}
 }
 

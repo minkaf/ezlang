@@ -184,14 +184,14 @@ func (in *Interpreter) defineDataGroup(s *ast.DataGroupStatement) *report.Error 
 // fields like named arguments to parameters, so the same rules and errors
 // apply: unknown names suggest the closest one, missing fields are named.
 func (in *Interpreter) evalMake(e *ast.MakeExpression) (Value, *report.Error) {
-	value, err := in.lookup(e.Group)
+	value, err := in.eval(e.Group) // Player, or my_tools.Point
 	if err != nil {
 		return nil, err
 	}
 	group, isGroup := value.(*DataGroup)
 	if !isGroup {
-		return nil, errorAt(e.Group, fmt.Sprintf("make needs a data group, but %s is %s", e.Group.Name, aType(value)),
-			"make a data group first: data_group "+e.Group.Name+" { ... }")
+		return nil, errorAt(e.Group, fmt.Sprintf("make needs a data group, but %s is %s", e.Group, aType(value)),
+			"make a data group first: data_group "+e.Group.String()+" { ... }")
 	}
 
 	var named []namedValue
@@ -229,7 +229,14 @@ func (in *Interpreter) evalMake(e *ast.MakeExpression) (Value, *report.Error) {
 
 // evalField is `hero.health`.
 func (in *Interpreter) evalField(e *ast.FieldExpression) (Value, *report.Error) {
-	data, i, err := in.findField(e)
+	left, err := in.eval(e.Left)
+	if err != nil {
+		return nil, err
+	}
+	if module, isModule := left.(*Module); isModule {
+		return moduleMember(module, e) // my_tools.draw_board
+	}
+	data, i, err := findField(e, left)
 	if err != nil {
 		return nil, err
 	}
@@ -239,7 +246,15 @@ func (in *Interpreter) evalField(e *ast.FieldExpression) (Value, *report.Error) 
 // assignField is `hero.health = 90`. Only fields the data group has can be
 // set: a typo can't quietly add a new one.
 func (in *Interpreter) assignField(target *ast.FieldExpression, value Value) *report.Error {
-	data, i, err := in.findField(target)
+	left, err := in.eval(target.Left)
+	if err != nil {
+		return err
+	}
+	if module, isModule := left.(*Module); isModule {
+		return errorAt(target, fmt.Sprintf("%s can't be changed from outside the module %s", target, module.Name),
+			fmt.Sprintf("change it inside %s, for example with a function there", module.Path))
+	}
+	data, i, err := findField(target, left)
 	if err != nil {
 		return err
 	}
@@ -250,12 +265,8 @@ func (in *Interpreter) assignField(target *ast.FieldExpression, value Value) *re
 	return nil
 }
 
-// findField works out the left side of `x.field` and finds the field in it.
-func (in *Interpreter) findField(e *ast.FieldExpression) (*Data, int, *report.Error) {
-	left, err := in.eval(e.Left)
-	if err != nil {
-		return nil, 0, err
-	}
+// findField finds the field of `x.field` in left, the value of x.
+func findField(e *ast.FieldExpression, left Value) (*Data, int, *report.Error) {
 	data, isData := left.(*Data)
 	if !isData {
 		hint := ""

@@ -1,0 +1,2 @@
+use "../../modules/geometry.ez"
+cmd_print geometry.area 5

@@ -501,23 +501,24 @@ func (s *DataGroupStatement) String() string {
 	return "data_group " + s.Name.Name + " { " + strings.Join(fields, "; ") + " }"
 }
 
-// MakeExpression is `make Player with name = "Ana"`.
+// MakeExpression is `make Player with name = "Ana"`. Group is the data
+// group's name, or a data group in a module: `make my_tools.Point`.
 type MakeExpression struct {
 	Range
-	Group  *Identifier
+	Group  Expression // an *Identifier or a *FieldExpression
 	Fields []*NamedArgument
 }
 
 func (e *MakeExpression) expressionNode() {}
 func (e *MakeExpression) String() string {
 	if len(e.Fields) == 0 {
-		return "(make " + e.Group.Name + ")"
+		return "(make " + e.Group.String() + ")"
 	}
 	var fields []string
 	for _, f := range e.Fields {
 		fields = append(fields, f.Name.Name+" = "+f.Value.String())
 	}
-	return "(make " + e.Group.Name + " with " + strings.Join(fields, ", ") + ")"
+	return "(make " + e.Group.String() + " with " + strings.Join(fields, ", ") + ")"
 }
 
 // FieldExpression is `hero.health`.
@@ -636,3 +637,14 @@ type HelpStatement struct {
 
 func (s *HelpStatement) statementNode() {}
 func (s *HelpStatement) String() string { return strings.TrimSpace("help " + s.Topic) }
+
+// UseStatement is `use "tools/my_tools.ez"`: another file, as a module
+// (design.md §7). Name is what it's called here: the file's name without .ez.
+type UseStatement struct {
+	Range
+	Path string
+	Name string
+}
+
+func (s *UseStatement) statementNode() {}
+func (s *UseStatement) String() string { return "use " + strconv.Quote(s.Path) }

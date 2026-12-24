@@ -374,6 +374,47 @@ Rules:
 Supported. After 10,000 nested calls, a friendly error instead of a crash:
 "'f' called itself too many times", with the hint "is a stopping condition missing?"
 
+### Modules: use
+
+Code can be split over several files. `use` brings in another file, and its
+functions, data groups and variables are reached with a dot:
+
+```
+-- tools/my_tools.ez
+size = 8
+define draw_board(n) { ... }
+data_group Point { x = 0; y = 0 }
+
+-- game.ez
+use "tools/my_tools.ez"
+my_tools.draw_board(my_tools.size)
+my_tools.draw_board my_tools.size        -- without parens works too
+start = make my_tools.Point with x = 1
+help my_tools
+```
+
+Reason for the dot (not a `my_tools_` prefix like builtins): it says "this comes
+from another file", not from a builtin and not from this file; and names with
+`_` stay clear (`my_tools.draw_board`, where `my_tools_draw_board` couldn't say
+where the module's name ends).
+
+- The name is the file's name without `.ez`, so it must be a valid name:
+  `my-tools.ez` is an error that suggests `my_tools.ez`.
+- The path is relative to the file that has the `use`, not to the folder
+  ezlang was started in, so a project works wherever it's run from. `/` works
+  as the separator on every OS.
+- `use` goes at the top level of a file (not inside a block or a function).
+  Like defines, uses are done before the rest of the file runs.
+- A module's code runs once, the first time it's used, even when several files
+  use it. It sees builtins, but not the variables of the file that uses it.
+  Two files that use each other are an error.
+- Everything at the top level of a module can be read from outside. It can't
+  be changed from outside (`my_tools.size = 9` is an error): change it in the
+  module, with a function.
+- Errors in a module say which file: `error in tools/my_tools.ez on line 3`.
+  Warnings are only shown for the file being run.
+- `ezlang build` packs every module a program uses into the built program.
+
 ---
 
 ## 8. Data structures

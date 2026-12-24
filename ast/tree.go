@@ -99,6 +99,8 @@ func writeTree(b *strings.Builder, node Node, depth int) {
 		if n.Value != nil {
 			writeTree(b, n.Value, depth+1)
 		}
+	case *UseStatement:
+		fmt.Fprintf(b, "%sUse %s as %s, line %d\n", indent, n.Path, n.Name, line)
 	case *HelpStatement:
 		fmt.Fprintf(b, "%sHelp %s, line %d\n", indent, n.Topic, line)
 	case *StopStatement:
@@ -125,7 +127,7 @@ func writeTree(b *strings.Builder, node Node, depth int) {
 			}
 		}
 	case *MakeExpression:
-		fmt.Fprintf(b, "%sMake %s\n", indent, n.Group.Name)
+		fmt.Fprintf(b, "%sMake %s\n", indent, n.Group)
 		for _, f := range n.Fields {
 			fmt.Fprintf(b, "%s  Named %s\n", indent, f.Name.Name)
 			writeTree(b, f.Value, depth+2)

@@ -1,0 +1,9 @@
+-- Uses the module in lib/shapes.ez.
+use "lib/shapes.ez"
+
+shapes.square 3
+cmd_print ""
+shapes.triangle 4, fill = "o"
+
+box = make shapes.Box with width = 3, height = 2
+cmd_print "A ${box.width} by ${box.height} box covers ${shapes.box_area(box)} squares."

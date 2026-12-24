@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/binary"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
@@ -10,6 +11,7 @@ import (
 	"runtime"
 	"strings"
 
+	"ezlang/ast"
 	"ezlang/check"
 	"ezlang/interpreter"
 	"ezlang/parser"
@@ -18,15 +20,15 @@ import (
 // `ezlang build` (design.md §2): a built program is the ezlang program with
 // a script attached at its end:
 //
-//	[the ezlang program][the script][the script's length: 8 bytes][builtMark: 8 bytes]
+//	[the ezlang program][the bundle][the bundle's length: 8 bytes][builtMark: 8 bytes]
 //
 // The end is fixed in size, so a program can check whether it carries a
 // script by reading only its last 16 bytes. Every OS ignores data after the
 // program itself, so the attached script doesn't get in the way.
 
-// builtMark ends every built program. The 1 is a version, in case the layout
-// ever changes.
-const builtMark = "EZBUILT1"
+// builtMark ends every built program. The 2 is a version: 1 carried only the
+// script; 2 carries a bundle (the script and its modules, as JSON).
+const builtMark = "EZBUILT2"
 
 const footerSize = 8 + len(builtMark)
 
@@ -92,12 +94,83 @@ func embeddedScript() (string, bool) {
 	return string(script), true
 }
 
-// runBuilt runs the script of a built program. Warnings aren't shown: they're
-// for whoever wrote the script, not for whoever runs the program.
-func runBuilt(script string, out, errOut io.Writer) int {
-	options := runOptions{input: os.Stdin, args: os.Args[1:]}
+// bundle is what a built program carries: the script, and every module it
+// uses (by the path the interpreter looks them up with, relative to the
+// script's folder).
+type bundle struct {
+	Main    string            `json:"main"`
+	Modules map[string]string `json:"modules"`
+}
+
+// runBuilt runs the script of a built program, with its modules read from
+// the program itself. Warnings aren't shown: they're for whoever wrote the
+// script, not for whoever runs the program.
+func runBuilt(payload string, out, errOut io.Writer) int {
+	var carried bundle
+	if err := json.Unmarshal([]byte(payload), &carried); err != nil {
+		fmt.Fprintln(errOut, "internal error: this program's script is damaged:", err)
+		return 1
+	}
+	options := runOptions{input: os.Stdin, args: os.Args[1:], path: "main.ez"}
 	options.terminal = terminalOf(out)
-	return runSource(script, out, errOut, options)
+	options.readModule = func(path string) ([]byte, error) {
+		if source, found := carried.Modules[path]; found {
+			return []byte(source), nil
+		}
+		return nil, fmt.Errorf("%s isn't in this program", path)
+	}
+	return runSource(carried.Main, out, errOut, options)
+}
+
+// collectModules finds every module a script uses (and the modules they
+// use), for ezlang build. The paths are worked out like the interpreter
+// does, so the built program finds them under the same names.
+func collectModules(scriptPath string, errOut io.Writer) (map[string]string, bool) {
+	modules := map[string]string{}
+	folder := filepath.Dir(scriptPath)
+
+	var visit func(from, source string) bool
+	visit = func(from, source string) bool {
+		program, problems := parser.Parse(source)
+		if len(problems) > 0 {
+			for _, problem := range problems {
+				problem.InFile(from)
+			}
+			printErrors(source, problems, errOut)
+			return false
+		}
+		for _, statement := range program.Statements {
+			use, isUse := statement.(*ast.UseStatement)
+			if !isUse {
+				continue
+			}
+			path := filepath.ToSlash(filepath.Clean(filepath.Join(filepath.Dir(from), filepath.FromSlash(use.Path))))
+			if _, seen := modules[path]; seen {
+				continue
+			}
+			content, err := os.ReadFile(filepath.Join(folder, filepath.FromSlash(path)))
+			if err != nil {
+				usedIn := from
+				if from == "main.ez" {
+					usedIn = scriptPath // main.ez is only the name inside the built program
+				}
+				fmt.Fprintf(errOut, "can't find the module %s (used on line %d of %s)\n", path, use.Start.Line, usedIn)
+				return false
+			}
+			modules[path] = string(content)
+			if !visit(path, string(content)) {
+				return false
+			}
+		}
+		return true
+	}
+	ok := visit("main.ez", readOrEmpty(scriptPath))
+	return modules, ok
+}
+
+func readOrEmpty(path string) string {
+	content, _ := os.ReadFile(path)
+	return string(content)
 }
 
 // The OS and processor names people use, and Go's names for them.
@@ -148,8 +221,14 @@ func buildCommand(args []string, out, errOut io.Writer) int {
 		fmt.Fprintf(errOut, "can't read %s: %v\n", path, err)
 		return 1
 	}
-	if !scriptIsSound(string(script), errOut) {
+	modules, modulesOK := collectModules(path, errOut)
+	if !modulesOK || !scriptIsSound(string(script), errOut) {
 		fmt.Fprintf(errOut, "\nnot built: fix the errors in %s first\n", path)
+		return 1
+	}
+	payload, err := json.Marshal(bundle{Main: string(script), Modules: modules})
+	if err != nil {
+		fmt.Fprintln(errOut, err)
 		return 1
 	}
 
@@ -166,7 +245,7 @@ func buildCommand(args []string, out, errOut io.Writer) int {
 	if goos == "windows" && !strings.HasSuffix(strings.ToLower(name), ".exe") {
 		name += ".exe"
 	}
-	if err := os.WriteFile(name, attachScript(program, script), 0o755); err != nil {
+	if err := os.WriteFile(name, attachScript(program, payload), 0o755); err != nil {
 		fmt.Fprintf(errOut, "can't write %s: %v\n", name, err)
 		return 1
 	}

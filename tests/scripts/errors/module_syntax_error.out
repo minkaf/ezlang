@@ -1,0 +1,4 @@
+error in tests/modules/broken_syntax.ez on line 1:
+    x = = 1
+        ^
+expected a value, but found '='

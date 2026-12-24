@@ -1,0 +1,6 @@
+loading
+error in tests/modules/broken_at_load.ez on line 2:
+    cmd_print missing_name
+              ^^^^^^^^^^^^
+'missing_name' isn't defined
+hint: check the spelling

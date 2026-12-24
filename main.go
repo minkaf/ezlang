@@ -90,7 +90,7 @@ func run(args []string, out, errOut io.Writer) int {
 		return printTree(source, out, errOut)
 	}
 
-	options := runOptions{showWarnings: !*noWarnings, input: os.Stdin, args: flags.Args()[1:]}
+	options := runOptions{showWarnings: !*noWarnings, input: os.Stdin, args: flags.Args()[1:], path: path}
 	if *trace {
 		options.trace = errOut
 	}
@@ -105,9 +105,11 @@ func run(args []string, out, errOut io.Writer) int {
 type runOptions struct {
 	trace        io.Writer // where --trace goes (nil: no tracing)
 	showWarnings bool
-	input        io.Reader // what cmd_ask reads (nil: nothing)
-	terminal     *os.File  // the terminal the output goes to (nil: not a terminal)
-	args         []string  // the words after the script's name, for program_args
+	input        io.Reader                         // what cmd_ask reads (nil: nothing)
+	terminal     *os.File                          // the terminal the output goes to (nil: not a terminal)
+	args         []string                          // the words after the script's name, for program_args
+	path         string                            // the script's file, so its uses are found from its folder
+	readModule   func(path string) ([]byte, error) // how modules are read (nil: from disk)
 }
 
 // runSource parses, checks and runs a whole script.
@@ -138,6 +140,10 @@ func runSource(source string, out, errOut io.Writer, options runOptions) (exitCo
 	in.Input = options.input
 	in.ErrOut = errOut
 	in.Args = options.args
+	in.MainFile = options.path
+	if options.readModule != nil {
+		in.ReadModule = options.readModule
+	}
 	if options.terminal != nil {
 		setUpTerminal(in, options.terminal)
 		defer in.RestoreTerminal()
@@ -154,7 +160,7 @@ func runSource(source string, out, errOut io.Writer, options runOptions) (exitCo
 	}
 
 	if err := in.Run(program); err != nil {
-		printErrors(source, []*report.Error{err}, errOut)
+		printRunError(in, source, err, errOut)
 		return 1
 	}
 	return 0
@@ -193,4 +199,15 @@ func printTree(source string, out, errOut io.Writer) int {
 		return 1
 	}
 	return 0
+}
+
+// printRunError shows an error that happened while running: in the file
+// being run (source), or in one of the modules it uses.
+func printRunError(in *interpreter.Interpreter, source string, err *report.Error, errOut io.Writer) {
+	if err.File != "" {
+		if moduleSource, found := in.SourceOf(err.File); found {
+			source = moduleSource
+		}
+	}
+	printErrors(source, []*report.Error{err}, errOut)
 }

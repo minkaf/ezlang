@@ -25,14 +25,19 @@ func (in *Interpreter) Help(topic string) string {
 	if family := in.family(topic); len(family) > 0 {
 		return helpFamily(topic, family)
 	}
-	if value, found := in.variables.Get(topic); found {
-		switch v := value.(type) {
-		case *Function:
-			return helpFunction(v)
-		case *DataGroup:
-			return helpDataGroup(v)
+	// help my_tools.draw_board: something in a module.
+	if moduleName, member, isDotted := strings.Cut(topic, "."); isDotted {
+		if value, found := in.variables.Get(moduleName); found {
+			if module, isModule := value.(*Module); isModule {
+				if inside, found := module.Env.GetLocal(member); found {
+					return helpValue(topic, inside)
+				}
+				return fmt.Sprintf("The module %s has no '%s'. Type help %s to see what it has.\n", moduleName, member, moduleName)
+			}
 		}
-		return fmt.Sprintf("%s is a variable: %s\n", topic, ShowQuoted(value))
+	}
+	if value, found := in.variables.Get(topic); found {
+		return helpValue(topic, value)
 	}
 
 	var names []string
@@ -138,16 +143,27 @@ func helpFamily(prefix string, members []*Builtin) string {
 	return text.String()
 }
 
-func helpFunction(f *Function) string {
+// signatureOf is how a function made with define was defined:
+// greet(name aka person_name, times = 1) can_fail.
+func signatureOf(f *Function) string {
 	var params []string
 	for _, p := range f.Define.Parameters {
 		params = append(params, p.String())
 	}
-	text := fmt.Sprintf("define %s(%s)", f.Name, strings.Join(params, ", "))
+	text := fmt.Sprintf("%s(%s)", f.Name, strings.Join(params, ", "))
 	if f.Define.CanFail {
 		text += " can_fail"
 	}
-	text += fmt.Sprintf("\n  Your own function, defined on line %d.\n", f.Define.Start.Line)
+	return text
+}
+
+func helpFunction(f *Function) string {
+	where := ""
+	if f.File != "" {
+		where = " in " + f.File
+	}
+	text := "define " + signatureOf(f)
+	text += fmt.Sprintf("\n  Your own function, defined on line %d%s.\n", f.Define.Start.Line, where)
 	if len(f.Define.Aliases) > 0 {
 		var names []string
 		for _, alias := range f.Define.Aliases {
@@ -233,4 +249,18 @@ func init() {
 // executeHelp is `help` or `help name` written in the code.
 func (in *Interpreter) executeHelp(s *ast.HelpStatement) {
 	fmt.Fprint(in.out, in.Help(s.Topic))
+}
+
+// helpValue is the help for something with a name in the code: a function,
+// data group or module of your own, or a variable.
+func helpValue(name string, value Value) string {
+	switch v := value.(type) {
+	case *Function:
+		return helpFunction(v)
+	case *DataGroup:
+		return helpDataGroup(v)
+	case *Module:
+		return helpModule(v)
+	}
+	return fmt.Sprintf("%s is a variable: %s\n", name, ShowQuoted(value))
 }

@@ -27,7 +27,7 @@ func (in *Interpreter) define(s *ast.DefineStatement) *report.Error {
 		}
 	}
 
-	function := &Function{Name: s.Name.Name, Define: s, Env: in.variables, Params: paramsOf(s.Parameters)}
+	function := &Function{Name: s.Name.Name, Define: s, Env: in.variables, Params: paramsOf(s.Parameters), File: in.currentFile}
 	for _, name := range names {
 		in.variables.SetLocal(name.Name, function)
 	}
@@ -102,11 +102,11 @@ func (in *Interpreter) callFunction(function *Function, matched []Value, call *a
 	// The call's own variables live in a new environment, inside the one the
 	// function was defined in (not the one it's called from).
 	env := NewInnerEnvironment(function.Env)
-	savedVariables, savedLoopDepth, savedFunction := in.variables, in.loopDepth, in.currentFunction
-	in.variables, in.loopDepth, in.currentFunction = env, 0, function.Name
+	savedVariables, savedLoopDepth, savedFunction, savedFile := in.variables, in.loopDepth, in.currentFunction, in.currentFile
+	in.variables, in.loopDepth, in.currentFunction, in.currentFile = env, 0, function.Name, function.File
 	in.callDepth++
 	defer func() {
-		in.variables, in.loopDepth, in.currentFunction = savedVariables, savedLoopDepth, savedFunction
+		in.variables, in.loopDepth, in.currentFunction, in.currentFile = savedVariables, savedLoopDepth, savedFunction, savedFile
 		in.callDepth--
 	}()
 
@@ -160,6 +160,7 @@ func (in *Interpreter) callFunction(function *Function, matched []Value, call *a
 // the same note again and again, so a repeat of the last note is skipped,
 // and only the first few notes are kept.
 func (in *Interpreter) inside(err *report.Error, function *Function, call *ast.CallExpression) *report.Error {
+	err.InFile(function.File) // it happened in the function's file (if nothing said otherwise)
 	const maxNotes = 3
 	note := fmt.Sprintf("this happened inside %s, called on line %d", function.Name, call.Start.Line)
 	switch {

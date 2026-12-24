@@ -26,6 +26,9 @@ jobs:
           go build -o ezlang-test .
           ./ezlang-test build examples/fizzbuzz.ez -o built-fizzbuzz
           ./built-fizzbuzz* | head -3
+          # A program with modules, run from another folder: the modules are inside it.
+          ./ezlang-test build tests/scripts/modules.ez -o built-modules
+          cd .. && ./*/built-modules* | head -3
       - name: examples are formatted
         shell: bash
         run: ./ezlang-test fmt --check examples

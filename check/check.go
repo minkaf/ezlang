@@ -167,7 +167,7 @@ func (c *checker) statement(statement ast.Statement) {
 		}
 	case *ast.FailStatement:
 		c.expression(s.Message)
-	case *ast.StopStatement, *ast.SkipStatement, *ast.HelpStatement:
+	case *ast.StopStatement, *ast.SkipStatement, *ast.HelpStatement, *ast.UseStatement:
 		// nothing inside
 	default:
 		panic(fmt.Sprintf("check doesn't know the statement %T", statement))
@@ -197,7 +197,7 @@ func (c *checker) expression(expression ast.Expression) {
 		c.expression(e.Left)
 		c.expression(e.Index)
 	case *ast.MakeExpression:
-		c.read[e.Group.Name] = true
+		c.expression(e.Group)
 		for _, field := range e.Fields {
 			c.expression(field.Value)
 		}

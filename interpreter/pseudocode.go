@@ -176,5 +176,6 @@ func itemsOf(collection Value, where ast.Expression, what string) ([]Value, *rep
 
 // evalFunctionLiteral makes the function for `(p) -> p.age >= 18`.
 func (in *Interpreter) evalFunctionLiteral(e *ast.FunctionLiteral) (Value, *report.Error) {
-	return &Function{Name: e.Define.Name.Name, Define: e.Define, Env: in.variables, Params: paramsOf(e.Define.Parameters)}, nil
+	return &Function{Name: e.Define.Name.Name, Define: e.Define, Env: in.variables, Params: paramsOf(e.Define.Parameters),
+		File: in.currentFile}, nil
 }

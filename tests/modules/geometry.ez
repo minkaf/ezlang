@@ -1,0 +1,24 @@
+-- A module for tests/scripts/modules.ez.
+cmd_print "(geometry.ez runs once)"
+pi = 3.14159
+loaded = 0
+
+define area(width, height = width) -> width * height
+define circle_area(radius) -> pi * radius ^ 2
+
+data_group Point {
+    x = 0
+    y = 0
+}
+
+define count_up() {
+    loaded = loaded + 1
+    output loaded
+}
+
+-- calls back a function it's given (from the file that uses it)
+define apply_twice(f, value) -> f(f(value))
+
+define broken(x) {
+    output x + "a"
+}

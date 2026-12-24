@@ -85,7 +85,8 @@ help repeat          a keyword
 ## Learn more
 
 - [examples/](examples/): small complete programs (fizzbuzz, a guessing game,
-  a maze solver, a word counter, ...)
+  a maze solver, a word counter, ...). `examples/shapes.ez`
+  shows how to split code over files with `use`
 - [docs/design.md](docs/design.md): the whole language, every decision with
   its reason
 - [docs/progress.md](docs/progress.md): what's done and what comes next

@@ -1,0 +1,6 @@
+(geometry.ez runs once)
+error on line 2:
+    cmd_print geometry.aera(1)
+                       ^^^^
+the module geometry has no 'aera'
+hint: did you mean 'area'?

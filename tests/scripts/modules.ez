@@ -1,0 +1,26 @@
+use "../modules/geometry.ez"
+use "../modules/tools/text_tools.ez"
+
+cmd_print geometry.area(3, 4)
+square = geometry.area 5                  -- without parens works too
+cmd_print square
+cmd_print geometry.circle_area(1)
+cmd_print geometry.pi
+
+corner = make geometry.Point with x = 2
+cmd_print corner
+
+-- its variables keep their values between calls
+geometry.count_up()
+cmd_print geometry.count_up()
+
+-- a module can use another one; geometry.ez still runs only once
+cmd_print text_tools.shout("hello")
+cmd_print text_tools.described_area(2, 3)
+
+-- functions from this file can be given to a module's function
+define double(n) -> n * 2
+cmd_print geometry.apply_twice(double, 5)
+
+help geometry
+help geometry.area

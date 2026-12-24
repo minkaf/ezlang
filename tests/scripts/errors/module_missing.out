@@ -1,0 +1,5 @@
+error on line 1:
+    use "../../modules/nowhere.ez"
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+can't find the module tests/modules/nowhere.ez
+hint: the path is from the folder of the file that has the use

@@ -1,0 +1,3 @@
+define read(text) can_fail {
+    fail "no luck with ${text}"
+}

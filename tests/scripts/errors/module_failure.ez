@@ -1,0 +1,3 @@
+use "../../modules/failing.ez"
+cmd_print attempt failing.read("x") else "handled"
+x = attempt failing.read("y")

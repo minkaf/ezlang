@@ -44,3 +44,29 @@ func TestMoveFlagsFirst(t *testing.T) {
 		}
 	}
 }
+
+// ezlang build must find every module a script uses, under the names the
+// interpreter will look them up with.
+func TestCollectModules(t *testing.T) {
+	var errOut bytes.Buffer
+	modules, ok := collectModules("tests/scripts/modules.ez", &errOut)
+	if !ok {
+		t.Fatalf("errors: %s", errOut.String())
+	}
+	for _, want := range []string{"../modules/geometry.ez", "../modules/tools/text_tools.ez"} {
+		if _, found := modules[want]; !found {
+			t.Errorf("missing %s; got %v", want, keys(modules))
+		}
+	}
+	if len(modules) != 2 {
+		t.Errorf("want 2 modules (geometry.ez is used twice, but packed once), got %v", keys(modules))
+	}
+}
+
+func keys(m map[string]string) []string {
+	var names []string
+	for name := range m {
+		names = append(names, name)
+	}
+	return names
+}

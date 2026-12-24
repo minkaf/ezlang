@@ -170,6 +170,8 @@ func (p *printer) statement(statement ast.Statement, depth int) {
 		p.expression(s.Message, depth, lowest)
 	case *ast.HelpStatement:
 		p.write(strings.TrimSpace("help " + s.Topic))
+	case *ast.UseStatement:
+		p.write(`use "` + escape(s.Path) + `"`)
 	case *ast.DefineStatement:
 		p.define(s, depth)
 	case *ast.DataGroupStatement:
@@ -475,7 +477,8 @@ func (p *printer) expressionInside(expression ast.Expression, depth int) {
 		p.expression(e.Left, depth, call)
 		p.write("." + e.Field.Name)
 	case *ast.MakeExpression:
-		p.write("make " + e.Group.Name)
+		p.write("make ")
+		p.expression(e.Group, depth, call)
 		if len(e.Fields) > 0 {
 			p.write(" with")
 			p.namedValues(e.Fields, e.Range, depth)

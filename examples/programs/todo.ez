@@ -1,0 +1,52 @@
+-- needs: someone typing
+-- A to-do list in the terminal: a menu of what to do, the list as a table.
+-- It's kept in todo.json, in the folder ezlang runs in.
+--     ezlang examples/programs/todo.ez
+
+file = "todo.json"
+saved = attempt file_read(file) else "[]"
+todos = attempt json_read(saved) else []
+
+define save(todos, file) {
+    attempt file_write file, json_write(todos, pretty = true) handle problem {
+        cmd_print "Couldn't save the list: ${problem.message}", color = "red"
+    }
+}
+
+repeat forever {
+    cmd_print ""
+    if list_size(todos) == 0 {
+        cmd_print "Nothing to do!", color = "green"
+    } else {
+        cmd_show_table todos
+    }
+    cmd_print ""
+
+    action = cmd_choose("What now?", ["add a task", "mark one done", "clear the done ones", "quit"])
+    if action == "add a task" {
+        task = string_trim(cmd_ask("What needs doing?"))
+        if task != "" {
+            list_add todos, {"task": task, "done": false}
+        }
+    } else if action == "mark one done" {
+        open = keep each todo in todos where not todo["done"]
+        if list_size(open) == 0 {
+            cmd_print "Everything is done already."
+            skip
+        }
+        chosen = cmd_choose("Which one?", transform each todo in open into todo["task"])
+        repeat for each todo in todos {
+            if todo["task"] == chosen {
+                todo["done"] = true
+            }
+        }
+    } else if action == "clear the done ones" {
+        if cmd_confirm("Remove the tasks that are done?") {
+            todos = keep each todo in todos where not todo["done"]
+        }
+    } else {
+        stop
+    }
+    save(todos, file)
+}
+cmd_print "Bye!"

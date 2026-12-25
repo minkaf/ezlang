@@ -114,7 +114,7 @@ func New(out io.Writer) *Interpreter {
 		loading:       map[string]bool{},
 	}
 	for _, family := range [][]*Builtin{
-		cmdBuiltins(), listBuiltins(), dictBuiltins(), stackBuiltins(), mathBuiltins(), stringBuiltins(),
+		cmdBuiltins(), promptBuiltins(), listBuiltins(), dictBuiltins(), stackBuiltins(), mathBuiltins(), stringBuiltins(),
 		fileBuiltins(), programBuiltins(), webBuiltins(), webServerBuiltins(), jsonBuiltins(), imageBuiltins(),
 		generalBuiltins(),
 	} {

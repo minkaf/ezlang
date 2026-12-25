@@ -38,8 +38,9 @@ Each step should be something actually useful that week.
 6. media: ~~`image_`~~ done (load, save, pixels, resize, crop, rotate, flip, shapes, show);
    `audio_` and `video_` set aside for now (they would need ffmpeg)
 7. editor support: ~~Neovim/Vim highlighting~~ done (editors/nvim); tree-sitter, LSP
-8. making the families we have more complete (now): `file_` metadata and
-   paths, then `cmd_` for real TUI programs
+8. making the families we have more complete (now): ~~`file_` metadata and
+   paths~~, ~~`cmd_` interactive scripts (menus, tables, progress)~~, then
+   `cmd_` full-screen apps (a screen to draw on, boxes, the mouse)
 9. GUI (`window_` for games, `form_` for apps): on hold, see design.md §15
 10. everything else
 
@@ -137,6 +138,15 @@ into design.md; overturn any of them by editing design.md and saying so.
   round to 15 significant digits so `math_sin(math_radians(30)) == 0.5`.
   `image_draw_line` (`thickness`) and `image_draw_circle` (`filled`); shapes
   off the edge are clipped, not an error. design.md §10.
+- Interactive scripts (TUI part A): `cmd_choose` gives the option (not its
+  position) and collapses to "question answer"; `cmd_confirm` takes one key;
+  `cmd_ask_secret` shows `*`; `cmd_ask ..., default =`. They switch to key by
+  key only while they wait, and read lines when the input isn't a terminal.
+  `cmd_ask` now also works after `cmd_read_key` (it was an error: "ask first,
+  then play"). `cmd_show_table` takes lists of dictionaries, data or lists
+  (first is the header) or a dictionary; `cmd_progress` writes only its last
+  line to a file. Text width counts CJK and emoji as two columns, with a short
+  built-in table (no library). design.md §10.
 
 ## Notes
 

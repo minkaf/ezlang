@@ -1,0 +1,4 @@
+error on line 1:
+    cmd_show_table [{"a": 1}, [2]]
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cmd_show_table needs every row to be the same kind (all dictionaries, all data, or all lists), but the first is a dictionary

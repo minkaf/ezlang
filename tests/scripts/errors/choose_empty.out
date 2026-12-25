@@ -1,0 +1,4 @@
+error on line 1:
+    cmd_choose "Pick", []
+    ^^^^^^^^^^^^^^^^^^^^^
+cmd_choose needs at least one option to choose from, but the list is empty

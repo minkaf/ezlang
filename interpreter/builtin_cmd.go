@@ -69,14 +69,26 @@ func cmdBuiltins() []*Builtin {
 			},
 		},
 		{
-			Name:    "cmd_ask",
-			Doc:     "Shows a question and waits for a line to be typed. Gives back what was typed, as text.",
-			Params:  []Param{{Name: "question", Doc: "what to ask", Default: String{Text: ""}}},
-			Example: "name = cmd_ask(\"What's your name?\")\ncmd_print \"Hello ${name}\"",
+			Name: "cmd_ask",
+			Doc: "Shows a question and waits for a line to be typed. Gives back what was typed, as text. " +
+				"With a default, pressing Enter alone gives the default.",
+			Params: []Param{
+				{Name: "question", Doc: "what to ask", Default: String{Text: ""}},
+				{Name: "default", Doc: "the answer when nothing is typed; it's shown after the question", Default: Null{}},
+			},
+			Example: "name = cmd_ask(\"What's your name?\", default = \"Ana\")\ncmd_print \"Hello ${name}\"",
 			Run: func(in *Interpreter, args []Value) (Value, error) {
-				answer, err := in.ask("cmd_ask", args[0])
+				question := args[0]
+				_, noDefault := args[1].(Null)
+				if !noDefault {
+					question = String{Text: strings.TrimRight(Show(question), " ") + " (" + Show(args[1]) + ")"}
+				}
+				answer, err := in.ask("cmd_ask", question)
 				if err != nil {
 					return nil, err
+				}
+				if answer == "" && !noDefault {
+					return String{Text: Show(args[1])}, nil
 				}
 				return String{Text: answer}, nil
 			},
@@ -179,19 +191,14 @@ func cmdBuiltins() []*Builtin {
 			Doc:     "The size of the cmd window, in letters: size.width across and size.height down.",
 			Example: "size = cmd_size()\ncmd_print \"${size.width} by ${size.height}\"",
 			Run: func(in *Interpreter, args []Value) (Value, error) {
-				width, height := 80, 24 // when it's not a real terminal
-				if in.TerminalSize != nil {
-					if w, h, ok := in.TerminalSize(); ok {
-						width, height = w, h
-					}
-				}
+				width, height := in.windowSize()
 				return &Data{Group: in.sizeGroup, Values: []Value{Number{Int: int64(width)}, Number{Int: int64(height)}}}, nil
 			},
 		},
 		{
 			Name: "cmd_read_key",
 			Doc: "The key pressed since the last look, as text (\"a\", \"space\", \"up\", ...), or null if none was. " +
-				"It doesn't wait, so a game can keep going. After the first key, cmd_ask can't be used.",
+				"It doesn't wait, so a game can keep going.",
 			Example: "key = cmd_read_key()\nif key == \"q\" { cmd_print \"bye\" }",
 			Run: func(in *Interpreter, args []Value) (Value, error) {
 				if err := in.startKeys("cmd_read_key"); err != nil {
@@ -291,8 +298,15 @@ func (in *Interpreter) ask(builtin string, question Value) (string, error) {
 	fmt.Fprint(in.out, text)
 
 	if in.keyboard != nil && in.keyboard.keys != nil {
-		return "", fmt.Errorf("%s can't be used after cmd_read_key or cmd_wait_key: they read the keyboard key by key now. "+
-			"Ask your questions before the game starts", builtin)
+		// A game reads the keyboard key by key now, so the line is put
+		// together from its keys, showing them as they're typed.
+		var line string
+		_, err := in.withKeys(builtin, func(next func() (string, error)) error {
+			var err error
+			line, err = in.lineFromKeys(next, false)
+			return err
+		})
+		return line, err
 	}
 	if in.Input == nil {
 		return "", fmt.Errorf("%s: this program has no input to read from", builtin)

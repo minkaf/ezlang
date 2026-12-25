@@ -1,0 +1,22 @@
+Which fruit?
+  1. apple
+  2. pear
+  3. plum
+Choose 1 to 3: Please type a number from 1 to 3.
+Choose 1 to 3: Please type a number from 1 to 3.
+Choose 1 to 3: chose pear
+And now?
+  1. apple
+  2. pear
+  3. plum
+Choose 1 to 3: chose plum
+A number?
+  1. 10
+  2. 20
+Choose 1 to 2: 11
+Sure? (y/n) Please type y or n.
+Sure? (y/n) true
+Really? (y/n) false
+Password: 11 letters
+Name? (Ana) hello Ana
+Name? (Ana) hello Bo

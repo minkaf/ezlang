@@ -1,5 +1,5 @@
 -- needs: someone typing
--- The cmd_ family: asking questions, and reading keys for games.
+-- The cmd_ family: asking questions, menus, and reading keys for games.
 
 name = cmd_ask("What's your name?") -- a whole line, as text
 cmd_print "Hello ${name}!"
@@ -19,3 +19,14 @@ repeat 40 times {
     }
     cmd_wait 0.05
 }
+
+-- Menus and other questions (these also work after the keys above).
+level = cmd_choose("Pick a level:", ["easy", "normal", "hard"]) -- arrows and Enter
+cmd_print "Level: ${level}"
+if cmd_confirm("Play music?") {
+    -- y or n
+    cmd_print "Music on."
+}
+nickname = cmd_ask("Nickname?", default = name) -- Enter alone keeps it
+password = cmd_ask_secret("A secret word:")     -- shows *** as you type
+cmd_print "${nickname}'s secret has ${string_size(password)} letters."

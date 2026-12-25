@@ -1,4 +1,5 @@
--- The cmd_ family: printing in the terminal. (Asking and keys: cmd_input.ez.)
+-- The cmd_ family: printing in the terminal, tables, progress bars.
+-- (Questions, menus and keys: cmd_input.ez.)
 
 cmd_print "Hello!"                                 -- text, then a new line
 cmd_print 42                                       -- any value works
@@ -23,3 +24,14 @@ cmd_print "drawn at the top left"
 cmd_wait 0.1 -- seconds; decimals work
 cmd_show_cursor()
 cmd_beep()
+
+-- Tables: columns lined up, numbers on the right.
+cmd_show_table [{"name": "Ana", "score": 12}, {"name": "Bo", "score": 7}]
+cmd_show_table [["x", "x squared"], [3, 9], [12, 144]] -- a list of lists: the first is the header
+cmd_show_table {"wins": 3, "losses": 1}                -- a dictionary: keys and values
+
+-- A progress bar, redrawn on one line (in a file: only the last line).
+repeat for done from 1 to 20 {
+    cmd_progress done, 20, label = "Copying"
+    cmd_wait 0.01
+}

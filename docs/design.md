@@ -618,7 +618,7 @@ programs is the `program_` family (`program_run "git status"`).
 | -------------------------------------------------------- | ----------------------------------------- |
 | `cmd_print text, color=, background=, bold=, underline=, new_line=` | print styled text (`new_line = false`: stay on the line) |
 | `cmd_print_rainbow text`                                 | print in rainbow colors                   |
-| `cmd_ask question`                                       | read a line of input                      |
+| `cmd_ask question, default=`                             | read a line of input                      |
 | `cmd_ask_number question`                                | keep asking until a valid number is typed |
 | `cmd_clear()`                                            | clear the screen                          |
 | `cmd_move_cursor x=, y=`                                 | move the cursor (for terminal games)      |
@@ -652,10 +652,53 @@ programs is the `program_` family (`program_run "git status"`).
   `"space"`, `"enter"`, `"escape"`, `"tab"`, `"backspace"`, `"up"`, `"down"`,
   `"left"`, `"right"`, `"ctrl+a"`. The first of them switches the keyboard to
   key-by-key reading (until the program ends); Ctrl+C still ends the program
-  cleanly. After that, `cmd_ask` can't be used at a terminal (they'd fight
-  over the keyboard): ask first, then play.
+  cleanly. `cmd_ask` still works after that: it puts the line together from
+  the keys, showing them as they're typed (Backspace works).
 - When the input isn't a terminal (a file, a test), keys are read from it in
   order, and `cmd_read_key` gives `null` only when it has ended.
+
+**Interactive scripts.** Questions beyond a line of text, and tidy output.
+They read top to bottom like `cmd_ask`: no screen to manage.
+
+```
+name = cmd_ask("Name?", default = "Ana")          -- Enter alone gives "Ana"
+file = cmd_choose("Which file?", files)           -- a menu: arrows and Enter
+if cmd_confirm("Delete ${file}?") { ... }          -- y or n: true or false
+password = cmd_ask_secret("Password:")            -- typing shows as *
+cmd_show_table [{"name": "Ana", "age": 20}, {"name": "Bo", "age": 7}]
+cmd_progress done, total, label = "Copying"       -- a bar that redraws in place
+```
+
+- `cmd_ask question, default = null`: with a default, the question shows it
+  (`Name? (Ana) `) and an empty answer gives it.
+- `cmd_choose question, options`: a menu of the options under the question.
+  Up and down (or `k` and `j`) move, Enter (or space) chooses, a digit jumps to
+  that option. It gives the option itself, not its position. A list longer than
+  the window scrolls. After the choice, the menu is replaced by the question
+  and the answer, so the output stays short.
+- `cmd_confirm question`: `y` or `n` gives true or false. At a terminal one key
+  is enough; any other key is ignored.
+- `cmd_ask_secret question`: like `cmd_ask`, but every letter typed shows as
+  `*` (nothing at all would look like the program isn't listening).
+- These work at a terminal by switching the keyboard to key by key only while
+  they wait, so `cmd_ask` still works after them. After `cmd_read_key` they read
+  from the same keys.
+- When the input isn't a terminal (a file, a pipe, a test), they read lines
+  instead: `cmd_choose` numbers the options and reads a number (or an option's
+  text), `cmd_confirm` reads `y`, `yes`, `n` or `no`; both ask again until the
+  answer fits. `cmd_ask_secret` reads a line.
+- `cmd_show_table rows` shows a table with lined-up columns. `rows` is a list
+  of dictionaries or of data (the columns are their keys or fields, in the order
+  they first appear; a missing one is empty), a list of lists (the first is the
+  header, unless `header = false`), or a dictionary (two columns, keys and
+  values, no header). Numbers are lined up on the right. The header is bold,
+  with a line under it.
+- `cmd_progress done, total, label = ""`: a bar on one line,
+  `Copying [████████░░░░░░░░] 50%`, redrawn in place at each call. When `done`
+  reaches `total` it moves on to the next line. When the output isn't a
+  terminal, only that last line is written, so a log file gets one line.
+- Letters that take two columns in a terminal (Chinese, Japanese, Korean, most
+  emoji) count as two, so tables and menus line up.
 
 ### math_ and string_ (v1)
 

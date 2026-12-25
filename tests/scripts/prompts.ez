@@ -1,0 +1,19 @@
+-- cmd_choose, cmd_confirm, cmd_ask_secret and cmd_ask default, when the input
+-- isn't a terminal: they read lines (prompts.in).
+fruit = cmd_choose("Which fruit?", ["apple", "pear", "plum"])
+cmd_print "chose ${fruit}"
+again = cmd_choose("And now?", ["apple", "pear", "plum"])
+cmd_print "chose ${again}"
+number = cmd_choose("A number?", [10, 20])
+cmd_print number + 1
+
+cmd_print cmd_confirm("Sure?")
+cmd_print cmd_confirm("Really?")
+
+secret = cmd_ask_secret("Password:")
+cmd_print "${string_size(secret)} letters"
+
+name = cmd_ask("Name?", default = "Ana")
+cmd_print "hello ${name}"
+name = cmd_ask("Name?", default = "Ana")
+cmd_print "hello ${name}"

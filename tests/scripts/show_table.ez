@@ -1,0 +1,22 @@
+-- cmd_show_table: dictionaries, data, lists, one dictionary; and cmd_progress
+-- (only its last line, when the output isn't a terminal).
+cmd_show_table [{"name": "Ana", "age": 20}, {"name": "Bo", "age": 7, "pet": "cat"}, {"age": 101}]
+
+data_group Planet {
+    name
+    moons
+}
+cmd_show_table [make Planet with name = "Earth", moons = 1, make Planet with name = "Jupiter", moons = 95]
+
+cmd_show_table [["x", "x squared"], [1, 1], [12, 144]]
+cmd_show_table [[1, 2, 3], [4, 5, 6]], header = false
+cmd_show_table {"wins": 3, "losses": 12}
+cmd_show_table ["one column", "of plain values"]
+cmd_show_table [{"word": "日本", "letters": 2}, {"word": "café", "letters": 4}]
+cmd_show_table []
+
+repeat for i from 1 to 4 {
+    cmd_progress i, 4, label = "Copying"
+}
+cmd_progress 3, 4
+cmd_progress 10, 4

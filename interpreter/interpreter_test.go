@@ -30,8 +30,8 @@ func TestBuiltinExamplesRun(t *testing.T) {
 				t.Fatalf("example doesn't parse: %s", errors[0].Message)
 			}
 			in := New(&bytes.Buffer{})
-			in.Input = strings.NewReader("42\n") // for the examples of cmd_ask
-			in.webClient = noNetwork             // the web_ examples must not go to the real internet
+			in.Input = strings.NewReader("y\n1\n42\n") // answers for the examples of cmd_ask, cmd_confirm, cmd_choose, ...
+			in.webClient = noNetwork                   // the web_ examples must not go to the real internet
 			if err := in.Run(program); err != nil {
 				t.Fatalf("example fails: %s", err.Message)
 			}

@@ -13,11 +13,11 @@ raw = {
 }
 
 define read_scores(text) can_fail {
-    scores = []
+    numbers = []
     repeat for each piece in string_split(text, at = ",") {
-        list_add scores, attempt number_from(piece)
+        list_add numbers, attempt number_from(piece)
     }
-    output scores
+    output numbers
 }
 
 students = []

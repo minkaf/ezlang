@@ -227,6 +227,12 @@ Strings inside lists, dictionaries and data groups are shown with quotes.
 - The warning is for a variable that is set somewhere but read nowhere in the
   program. Loop counters and parameters are left out (unused ones are often on
   purpose). `ezlang --no-warnings` hides warnings.
+- A second warning, for the other side of the same rule: a function that sets a
+  variable of the whole program and then reads it, as if it were the
+  function's own (`names = file_list(...)` in a helper, while the program has a
+  `names` too). A loop counter counts as setting it. Reading it first
+  (`score = score + 1`) or only setting it (`game_over = true`) looks meant, so
+  those don't warn. Parameters are the function's own, so they never do.
 
 ---
 

@@ -1,0 +1,26 @@
+warning on line 11:
+        names = ["inside"] -- warning: names is the program's
+        ^^^^^
+this changes 'names' of the whole program, not a variable of this function's own
+hint: a function shares the program's variables; if that's not what you want, give the one in the function another name (like my_names)
+
+warning on line 21:
+        repeat for i from 1 to 3 { -- warning: the loop counter is the program's i
+                   ^
+this changes 'i' of the whole program, not a variable of this function's own
+hint: a function shares the program's variables; if that's not what you want, give the one in the function another name (like my_i)
+
+warning on line 38:
+        repeat for each item in [1] { -- warning
+                        ^^^^
+this changes 'item' of the whole program, not a variable of this function's own
+hint: a function shares the program's variables; if that's not what you want, give the one in the function another name (like my_item)
+
+["inside"]
+1
+2
+3
+["param"]
+5
+1
+["inside"] 1 true 3 1

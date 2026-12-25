@@ -1,0 +1,50 @@
+-- A function that sets a variable of the whole program and then reads it
+-- (as if it were its own) gets a warning. Reading it first, or only setting
+-- it, looks meant: no warning.
+names = ["a", "b"]
+score = 0
+game_over = false
+i = 100
+item = "x"
+
+define entries() {
+    names = ["inside"] -- warning: names is the program's
+    output names
+}
+define add_point() {
+    score = score + 1 -- read first: meant
+}
+define finish() {
+    game_over = true -- only set: meant
+}
+define count_up() {
+    repeat for i from 1 to 3 { -- warning: the loop counter is the program's i
+        cmd_print i
+    }
+}
+define own(names, item) {
+    names = ["param"] -- a parameter: the function's own
+    item = names
+    output item
+}
+define outer(score) {
+    define inner() {
+        score = 5 -- the parameter of outer, not the program's
+        output score
+    }
+    output inner()
+}
+define looping() {
+    repeat for each item in [1] { -- warning
+        cmd_print item
+    }
+}
+
+cmd_print entries()
+add_point()
+finish()
+count_up()
+cmd_print own([], 0)
+cmd_print outer(1)
+looping()
+cmd_print "${names} ${score} ${game_over} ${i} ${item}"

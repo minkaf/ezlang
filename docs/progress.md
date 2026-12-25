@@ -155,6 +155,12 @@ into design.md; overturn any of them by editing design.md and saying so.
   `Mouse { x, y }`; the mouse is off unless asked for (it stops text selection).
   Not at a terminal, `cmd_screen_show()` writes the frame as plain text, for
   tests. design.md §10.
+- Scope stays as it is (functions share the program's variables), chosen by
+  the user over making them local; a warning catches the accidents instead. It
+  fires only when a function sets a top-level name first and then reads it
+  (also for loop counters), so counters (`score = score + 1`) and flags
+  (`game_over = true`) don't warn. It found real cases in class_grades.ez and
+  ezsnake. design.md §5.
 
 ## Notes
 

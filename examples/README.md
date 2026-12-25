@@ -36,6 +36,7 @@ look up how something is used.
 | [bouncing_ball.ez](programs/bouncing_ball.ez) | a ball bouncing in the terminal | cursor and colors |
 | [shapes.ez](programs/shapes.ez) | text shapes | a module: `use "lib/shapes.ez"` |
 | [picture.ez](programs/picture.ez) | a picture drawn pixel by pixel | `image_` |
+| [clock.ez](programs/clock.ez) | a clock face | `image_draw_line`, `image_draw_circle`, `math_sin`/`math_cos` |
 | [photo_tools.ez](programs/photo_tools.ez) | versions of a picture side by side | `image_`, `copy_of`, a module |
 
 `programs/lib/` has the modules they use.

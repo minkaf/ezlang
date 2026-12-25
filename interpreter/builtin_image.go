@@ -401,6 +401,144 @@ func imageBuiltins() []*Builtin {
 			},
 		},
 		{
+			Name: "image_draw_line",
+			Doc:  "Draws a straight line from one point to another, both ends included.",
+			Params: []Param{
+				imageParam,
+				{Name: "x1", Aliases: []string{"from_x"}, Doc: "where it starts, from the left"},
+				{Name: "y1", Aliases: []string{"from_y"}, Doc: "where it starts, from the top"},
+				{Name: "x2", Aliases: []string{"to_x"}, Doc: "where it ends, from the left"},
+				{Name: "y2", Aliases: []string{"to_y"}, Doc: "where it ends, from the top"},
+				colorParam,
+				{Name: "thickness", Doc: "how thick, in pixels", Default: Number{Int: 1}},
+			},
+			Example: "canvas = image_new(40, 20)\nimage_draw_line canvas, from_x = 0, from_y = 0, to_x = 39, to_y = 19, color = \"red\"",
+			Run: func(in *Interpreter, args []Value) (Value, error) {
+				img, err := asImage("image_draw_line", args[0])
+				if err != nil {
+					return nil, err
+				}
+				var ends [4]int
+				for i, name := range []string{"from_x (or x1)", "from_y (or y1)", "to_x (or x2)", "to_y (or y2)"} {
+					n, err := asWhole("image_draw_line", name, args[1+i])
+					if err != nil {
+						return nil, err
+					}
+					if n < -1_000_000 || n > 1_000_000 {
+						return nil, fmt.Errorf("image_draw_line needs %s from -1000000 to 1000000, but got %d", name, n)
+					}
+					ends[i] = int(n)
+				}
+				c, err := imageColor("image_draw_line", "color", args[5])
+				if err != nil {
+					return nil, err
+				}
+				thickness, err := asWhole("image_draw_line", "thickness", args[6])
+				if err != nil {
+					return nil, err
+				}
+				if thickness < 1 || thickness > 1000 {
+					return nil, fmt.Errorf("image_draw_line needs a thickness from 1 to 1000, but got %d", thickness)
+				}
+				// Bresenham's line: step along the longer direction one pixel
+				// at a time, and move along the other when the error adds up.
+				// A thick line is a square of that size at every point.
+				x, y, toX, toY := ends[0], ends[1], ends[2], ends[3]
+				dx, dy := abs(toX-x), -abs(toY-y)
+				stepX, stepY := 1, 1
+				if x > toX {
+					stepX = -1
+				}
+				if y > toY {
+					stepY = -1
+				}
+				half := int(thickness-1) / 2
+				paint := image.NewUniform(c)
+				for errSum := dx + dy; ; {
+					dot := image.Rect(x-half, y-half, x-half+int(thickness), y-half+int(thickness))
+					draw.Draw(img.pixels, dot, paint, image.Point{}, draw.Over)
+					if x == toX && y == toY {
+						break
+					}
+					e2 := 2 * errSum
+					if e2 >= dy {
+						errSum += dy
+						x += stepX
+					}
+					if e2 <= dx {
+						errSum += dx
+						y += stepY
+					}
+				}
+				return Null{}, nil
+			},
+		},
+		{
+			Name: "image_draw_circle",
+			Doc:  "Draws a circle around a center point: filled in, or (filled = false) only its outline.",
+			Params: []Param{
+				imageParam,
+				{Name: "x", Aliases: []string{"center_x"}, Doc: "the center, from the left"},
+				{Name: "y", Aliases: []string{"center_y"}, Doc: "the center, from the top"},
+				{Name: "radius", Doc: "how far the edge is from the center, in pixels"},
+				colorParam,
+				{Name: "filled", Doc: "false for only the outline", Default: Boolean{Value: true}},
+			},
+			Example: "canvas = image_new(40, 40)\nimage_draw_circle canvas, x = 20, y = 20, radius = 10, color = \"yellow\"",
+			Run: func(in *Interpreter, args []Value) (Value, error) {
+				img, err := asImage("image_draw_circle", args[0])
+				if err != nil {
+					return nil, err
+				}
+				centerX, err := asWhole("image_draw_circle", "center_x (or x)", args[1])
+				if err != nil {
+					return nil, err
+				}
+				centerY, err := asWhole("image_draw_circle", "center_y (or y)", args[2])
+				if err != nil {
+					return nil, err
+				}
+				radius, err := asWhole("image_draw_circle", "radius", args[3])
+				if err != nil {
+					return nil, err
+				}
+				if radius < 0 || radius > 50000 {
+					return nil, fmt.Errorf("image_draw_circle needs a radius from 0 to 50000, but got %d", radius)
+				}
+				c, err := imageColor("image_draw_circle", "color", args[4])
+				if err != nil {
+					return nil, err
+				}
+				filled, isBoolean := args[5].(Boolean)
+				if !isBoolean {
+					return nil, wrongType("image_draw_circle", "filled", "true or false", args[5])
+				}
+				// Every pixel whose middle is within the radius (plus half a
+				// pixel, so the edge looks round) is in the circle. The
+				// outline is the pixels of the circle with a neighbour outside it.
+				r := float64(radius) + 0.5
+				inside := func(dx, dy int) bool {
+					return float64(dx*dx+dy*dy) <= r*r
+				}
+				// Only the part inside the image is looked at, so a huge circle
+				// on a small image is still quick.
+				cx, cy, rr := int(centerX), int(centerY), int(radius)
+				bounds := img.pixels.Rect
+				for dy := max(-rr, bounds.Min.Y-cy); dy <= min(rr, bounds.Max.Y-1-cy); dy++ {
+					for dx := max(-rr, bounds.Min.X-cx); dx <= min(rr, bounds.Max.X-1-cx); dx++ {
+						if !inside(dx, dy) {
+							continue
+						}
+						edge := !inside(dx+1, dy) || !inside(dx-1, dy) || !inside(dx, dy+1) || !inside(dx, dy-1)
+						if (filled.Value || edge) && image.Pt(cx+dx, cy+dy).In(img.pixels.Rect) {
+							img.pixels.SetNRGBA(cx+dx, cy+dy, c)
+						}
+					}
+				}
+				return Null{}, nil
+			},
+		},
+		{
 			Name: "image_paste",
 			Doc:  "Puts another image on top of this one, with its top left corner at x, y. See-through parts stay see-through.",
 			Params: []Param{
@@ -626,4 +764,11 @@ func resizedSharp(src *image.NRGBA, width, height int) *image.NRGBA {
 		}
 	}
 	return dst
+}
+
+func abs(n int) int {
+	if n < 0 {
+		return -n
+	}
+	return n
 }

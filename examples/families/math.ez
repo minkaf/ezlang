@@ -9,6 +9,17 @@ cmd_print math_sqrt(16)                     -- 4
 cmd_print math_max(3, 7)                    -- 7 (for a list: max of numbers)
 cmd_print math_min(3, 7)                    -- 3
 
+-- Angles are in radians (like maths books); math_radians turns degrees into them.
+cmd_print math_pi()                         -- 3.14159265358979
+cmd_print math_sin(math_radians(30))        -- 0.5
+cmd_print math_cos(math_radians(60))        -- 0.5
+cmd_print math_tan(math_radians(45))        -- 1
+cmd_print math_degrees(math_angle_of(1, 1)) -- 45: the direction of x = 1, y = 1
+
+-- A point on a circle: 10 away from 0, 0, at 30 degrees.
+angle = math_radians(30)
+cmd_print "${math_round(10 * math_cos(angle), decimals = 2)}, ${math_round(10 * math_sin(angle), decimals = 2)}" -- 8.66, 5
+
 dice = math_random(1, 6)          -- a whole number, both ends included
 cmd_print dice >= 1 and dice <= 6 -- true
 

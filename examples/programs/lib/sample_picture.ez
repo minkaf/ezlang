@@ -10,17 +10,7 @@ define create(width, height) {
     }
     image_draw_rectangle picture, x = width - width // 5, y = 0, width = width // 5, height = height, color = "#282c34"
     -- a white circle on the left, and a small one on the dark band
-    circle picture, width // 4, height // 2, height // 3, "white"
-    circle picture, width - width // 10, height // 4, height // 10, "#e5c07b"
+    image_draw_circle picture, x = width // 4, y = height // 2, radius = height // 3, color = "white"
+    image_draw_circle picture, x = width - width // 10, y = height // 4, radius = height // 10, color = "#e5c07b"
     output picture
-}
-
-define circle(picture, middle_x, middle_y, radius, color) {
-    repeat for y from middle_y - radius to middle_y + radius {
-        repeat for x from middle_x - radius to middle_x + radius {
-            if (x - middle_x) ^ 2 + (y - middle_y) ^ 2 <= radius ^ 2 {
-                image_set_pixel picture, x = x, y = y, color = color
-            }
-        }
-    }
 }

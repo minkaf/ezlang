@@ -131,6 +131,12 @@ into design.md; overturn any of them by editing design.md and saying so.
   `file_current_folder`) never fail and give `/` on every OS; `.gitignore` has
   no extension; `file_delete ..., with_contents = true` for full folders.
   design.md §10.
+- Angles (asked for by a user): radians, like maths books and other languages,
+  with `math_radians`/`math_degrees`; `math_pi()` is a call (ezlang has no
+  constants); atan2 is called `math_angle_of(x, y)`; sin, cos, tan and degrees
+  round to 15 significant digits so `math_sin(math_radians(30)) == 0.5`.
+  `image_draw_line` (`thickness`) and `image_draw_circle` (`filled`); shapes
+  off the edge are clipped, not an error. design.md §10.
 
 ## Notes
 

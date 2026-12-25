@@ -92,6 +92,53 @@ func mathBuiltins() []*Builtin {
 				}
 				return Number{IsDecimal: true, Float: math.Sqrt(x.asFloat())}, nil
 			}),
+
+		// Angles are in radians, like in every maths book and other language,
+		// so formulas can be copied as they are. math_radians turns degrees
+		// into radians: math_sin(math_radians(30)).
+		{
+			Name: "math_pi", Doc: "The number pi, 3.14159...: half a turn, in radians.",
+			Example: "cmd_print math_pi()",
+			Run: func(in *Interpreter, args []Value) (Value, error) {
+				return Number{IsDecimal: true, Float: math.Pi}, nil
+			},
+		},
+		oneNumber("math_sin", "The sine of an angle in radians. For degrees: math_sin(math_radians(30)) is 0.5.",
+			"cmd_print math_sin(math_radians(30))",
+			func(x Number) (Value, error) { return sideResult(math.Sin(x.asFloat())), nil }),
+		oneNumber("math_cos", "The cosine of an angle in radians. For degrees: math_cos(math_radians(60)) is 0.5.",
+			"cmd_print math_cos(math_radians(60))",
+			func(x Number) (Value, error) { return sideResult(math.Cos(x.asFloat())), nil }),
+		oneNumber("math_tan", "The tangent of an angle in radians. For degrees: math_tan(math_radians(45)) is 1.",
+			"cmd_print math_tan(math_radians(45))",
+			func(x Number) (Value, error) { return sideResult(math.Tan(x.asFloat())), nil }),
+		{
+			Name: "math_angle_of",
+			Doc: "The angle (in radians) of the line from 0, 0 to x, y, from -pi to pi. " +
+				"For games: the direction from one thing to another is math_angle_of(to_x - from_x, to_y - from_y).",
+			Params: []Param{
+				{Name: "x", Doc: "how far across"},
+				{Name: "y", Doc: "how far up (or down)"},
+			},
+			Example: "cmd_print math_degrees(math_angle_of(1, 1))",
+			Run: func(in *Interpreter, args []Value) (Value, error) {
+				x, err := asNumber("math_angle_of", "x", args[0])
+				if err != nil {
+					return nil, err
+				}
+				y, err := asNumber("math_angle_of", "y", args[1])
+				if err != nil {
+					return nil, err
+				}
+				return Number{IsDecimal: true, Float: math.Atan2(y.asFloat(), x.asFloat())}, nil
+			},
+		},
+		oneNumber("math_radians", "Turns degrees into radians: math_radians(180) is pi.",
+			"cmd_print math_radians(180)",
+			func(x Number) (Value, error) { return Number{IsDecimal: true, Float: x.asFloat() * math.Pi / 180}, nil }),
+		oneNumber("math_degrees", "Turns radians into degrees: math_degrees(math_pi()) is 180.",
+			"cmd_print math_degrees(math_pi())",
+			func(x Number) (Value, error) { return angleResult(x.asFloat() * 180 / math.Pi), nil }),
 		{
 			Name: "math_max",
 			Doc:  "The bigger of two numbers. For the biggest in a list, use: max of numbers.",
@@ -185,4 +232,26 @@ func asDecimals(builtin string, value Value) (int, error) {
 		return 0, fmt.Errorf("%s: decimals must be from 0 to 100, but got %d", builtin, decimals)
 	}
 	return int(decimals), nil
+}
+
+// angleResult rounds a result people read or compare (degrees, and sin, cos
+// and tan) to 15 significant digits, the most a decimal holds for sure.
+// Radians aren't rounded: they go on into sin and cos, and rounding them
+// would make those a tiny bit off. Decimals in a computer are a
+// tiny bit off, so math_sin(math_radians(30)) would be 0.49999999999999994;
+// beginners expect 0.5, and `== 0.5` to be true.
+func angleResult(f float64) Number {
+	if !math.IsInf(f, 0) && !math.IsNaN(f) {
+		f, _ = strconv.ParseFloat(strconv.FormatFloat(f, 'g', 15, 64), 64)
+	}
+	return Number{IsDecimal: true, Float: f}
+}
+
+// sideResult is angleResult for sin, cos and tan, which also snap what's
+// next to nothing to 0: math_sin(math_pi()) is 0, not 0.000000000000000122.
+func sideResult(f float64) Number {
+	if math.Abs(f) < 1e-14 {
+		return Number{IsDecimal: true, Float: 0}
+	}
+	return angleResult(f)
 }

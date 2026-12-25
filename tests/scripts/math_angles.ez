@@ -1,0 +1,26 @@
+-- Angles: radians, with math_radians and math_degrees; sin, cos and tan give
+-- exact-looking results (0.5, not 0.49999999999999994).
+cmd_print math_pi()
+cmd_print math_sin(math_pi())
+cmd_print math_sin(math_radians(30)) == 0.5
+cmd_print math_cos(math_radians(60)) == 0.5
+cmd_print math_cos(math_radians(90))
+cmd_print math_tan(math_radians(45)) == 1
+cmd_print math_sin(math_radians(45))
+cmd_print math_radians(180) == math_pi()
+cmd_print math_degrees(math_pi())
+cmd_print math_degrees(math_angle_of(1, 1))
+cmd_print math_degrees(math_angle_of(-1, 0))
+cmd_print math_degrees(math_angle_of(0, -1))
+cmd_print math_sin(2)
+
+-- Every whole degree: sin and cos stay on the circle.
+off = 0
+repeat for angle from 0 to 359 {
+    s = math_sin(math_radians(angle))
+    c = math_cos(math_radians(angle))
+    if math_abs(s * s + c * c - 1) > 0.000000001 or math_degrees(math_radians(angle)) != angle {
+        off = off + 1
+    }
+}
+cmd_print "${off} off"

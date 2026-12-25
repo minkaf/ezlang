@@ -1,0 +1,47 @@
+-- A clock face, drawn with lines and circles: where each mark and hand goes
+-- comes from sin and cos.
+--     ezlang examples/programs/clock.ez              shows it in the terminal
+--     ezlang examples/programs/clock.ez clock.png    also saves it
+
+size = 61
+middle = size // 2
+clock = image_new(size, size, color = "#282c34")
+image_draw_circle clock, x = middle, y = middle, radius = 28, color = "#f0f0f0"
+image_draw_circle clock, x = middle, y = middle, radius = 28, color = "#56b6c2", filled = false
+
+-- point gives where something at a distance from the middle goes, for an
+-- angle in degrees from 12 o'clock, clockwise. (y grows downwards in an
+-- image, so up is minus.)
+define point(degrees, distance) {
+    angle = math_radians(degrees)
+    output [math_round(middle + distance * math_sin(angle)), math_round(middle - distance * math_cos(angle))]
+}
+
+-- a mark for every hour, longer at 12, 3, 6 and 9
+repeat for hour from 0 to 11 {
+    inner = 22
+    if hour % 3 == 0 {
+        inner = 18
+    }
+    from = point(hour * 30, inner)
+    to = point(hour * 30, 26)
+    image_draw_line clock, from[0], from[1], to[0], to[1], color = "#282c34", thickness = 2
+}
+
+-- ten past ten: the hour hand a bit past the 10, the minute hand on the 2
+hour_hand = point(10 * 30 + 10 / 2, 15)
+minute_hand = point(10 * 6, 22)
+image_draw_line clock, middle, middle, hour_hand[0], hour_hand[1], color = "#282c34", thickness = 3
+image_draw_line clock, middle, middle, minute_hand[0], minute_hand[1], color = "#e06c75", thickness = 2
+image_draw_circle clock, x = middle, y = middle, radius = 2, color = "#282c34"
+
+image_show clock
+
+if list_size(program_args()) > 0 {
+    file = program_args()[0]
+    attempt image_save clock, file then {
+        cmd_print "Saved it in ${file}."
+    } handle problem {
+        cmd_print "Couldn't save it: ${problem.message}", color = "red"
+    }
+}

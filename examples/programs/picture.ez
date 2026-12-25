@@ -18,14 +18,8 @@ repeat for y from 0 to height - 1 {
     image_draw_rectangle picture, x = 0, y = y, width = width, height = 1, color = color
 }
 
--- the sun: every pixel close enough to its middle
-repeat for y from 2 to 14 {
-    repeat for x from 44 to 58 {
-        if (x - 51) ^ 2 + (y - 8) ^ 2 <= 36 {
-            image_set_pixel picture, x = x, y = y, color = "#ffd75e"
-        }
-    }
-}
+-- the sun
+image_draw_circle picture, x = 51, y = 8, radius = 6, color = "#ffd75e"
 
 -- the ground, and a house on it
 image_draw_rectangle picture, x = 0, y = 28, width = width, height = 8, color = "#4e9a3a"

@@ -1,0 +1,2 @@
+canvas = image_new(10, 10)
+image_draw_line canvas, 0, 0, 5, 5, color = "red", thickness = 0

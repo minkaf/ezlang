@@ -12,6 +12,9 @@ cmd_print image_get_pixel(canvas, x = 0, y = 0) -- #dc322f
 -- Shapes, and one image on another.
 image_draw_rectangle canvas, x = 2, y = 2, width = 10, height = 6, color = "#61afef"
 image_draw_rectangle canvas, x = 0, y = 0, width = 40, height = 20, color = "black", filled = false
+image_draw_line canvas, from_x = 14, from_y = 2, to_x = 26, to_y = 17, color = "red" -- both ends included
+image_draw_line canvas, 14, 17, 26, 2, color = "purple", thickness = 2
+image_draw_circle canvas, x = 20, y = 10, radius = 6, color = "green", filled = false -- around a center
 stamp = image_new(8, 8, color = "orange")
 image_paste canvas, stamp, x = 28, y = 8
 

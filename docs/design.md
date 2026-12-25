@@ -663,6 +663,14 @@ programs is the `program_` family (`program_run "git status"`).
   number as it's shown, so `1.005` gives `1.01`), `math_floor`, `math_ceil`,
   `math_sqrt`, `math_max a, b`, `math_min a, b`, `math_random(from, to)` (a whole
   number, both ends included, like a dice).
+- Angles: `math_pi()`, `math_sin`, `math_cos`, `math_tan`, `math_angle_of(x, y)`
+  (the direction of x, y from 0, 0, like atan2), `math_radians(degrees)`,
+  `math_degrees(radians)`. Angles are in radians, like in maths books and other
+  languages, so formulas copy over as they are: `math_sin(math_radians(30))`.
+  sin, cos, tan and math_degrees round to 15 significant digits (and next to
+  nothing to 0), so `math_sin(math_radians(30)) == 0.5` is true and
+  `math_sin(math_pi())` is 0. Radians aren't rounded: they go on into sin and
+  cos.
 - `string_size`, `string_upper`, `string_lower`, `string_trim`,
   `string_is_number`, `string_has`, `string_starts_with`, `string_ends_with`,
   `string_position_of` (or `null`), `string_split(text, at)` (no `at`: at
@@ -730,8 +738,13 @@ cmd_print image_get_pixel(canvas, x = 10, y = 5)   -- "#dc322f"
 
 - An image is shared like a list. Like every family, its verbs change it in
   place (`image_resize`, `image_crop`, `image_rotate`, `image_flip`,
-  `image_grayscale`, `image_fill`, `image_draw_rectangle`, `image_paste`); use
-  `copy_of(picture)` to keep the original.
+  `image_grayscale`, `image_fill`, `image_draw_rectangle`, `image_draw_line`,
+  `image_draw_circle`, `image_paste`); use `copy_of(picture)` to keep the
+  original.
+- Shapes: `image_draw_rectangle` (x, y, width, height, `filled = true`),
+  `image_draw_line` (`from_x`, `from_y`, `to_x`, `to_y`, or `x1`..`y2`; both ends
+  included; `thickness = 1`), `image_draw_circle` (center `x`, `y`, `radius`,
+  `filled = true`). Parts off the edge of the image are left out, not an error.
 - Positions start at 0 at the top left, like lists and `cmd_move_cursor`.
 - Colors are written like `cmd_print`'s: names or hex. `image_get_pixel` gives
   hex text (`"#ff8800"`, or `"#ff880080"` when not fully opaque).

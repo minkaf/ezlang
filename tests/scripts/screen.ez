@@ -1,0 +1,21 @@
+-- A full screen, when the output isn't a terminal: cmd_screen_show writes the
+-- frame as plain text.
+cmd_screen_start()
+cmd_draw_box 0, 0, 24, 6, title = "Files"
+cmd_draw_text 2, 1, "> notes.txt", bold = true
+cmd_draw_text 2, 2, "  todo.json\n  日本.txt"
+cmd_draw_text 20, 4, "over the line of the box" -- drawn over it
+cmd_draw_text 78, 5, "edge"
+cmd_draw_text(-2, 6, "left of the screen")
+cmd_screen_show()
+
+-- Drawing over half of a wide letter takes the whole letter away.
+cmd_clear()
+cmd_draw_text 0, 0, "日本"
+cmd_draw_text 1, 0, "x"
+cmd_draw_box 0, 1, 2, 2
+cmd_draw_box 3, 1, 8, 3, title = "a title that is too long", background = "blue"
+cmd_screen_show()
+cmd_screen_stop()
+
+cmd_print "mouse at ${cmd_mouse().x}, ${cmd_mouse().y}"

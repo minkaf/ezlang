@@ -37,6 +37,7 @@ func setUpTerminal(in *interpreter.Interpreter, terminal *os.File) {
 			return func() { _ = term.Restore(keyboard, state) }
 		}
 		in.OnInterrupt = func() {
+			in.RestoreTerminal() // also leaves a full screen and turns the mouse off
 			if rawState != nil {
 				_ = term.Restore(keyboard, rawState)
 			}

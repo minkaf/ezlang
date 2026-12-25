@@ -11,6 +11,7 @@ look up how something is used.
 | --- | --- | --- |
 | [cmd.ez](families/cmd.ez) | `cmd_` | printing, colors, tables, progress bars, the cursor, the window |
 | [cmd_input.ez](families/cmd_input.ez) | `cmd_` | questions, menus, passwords, reading keys (needs someone typing) |
+| [cmd_screen.ez](families/cmd_screen.ez) | `cmd_` | a full-screen app: drawing, showing, keys, the mouse (needs someone typing) |
 | [list.ez](families/list.ez) | `list_` | lists |
 | [dict.ez](families/dict.ez) | `dict_` | dictionaries |
 | [stack.ez](families/stack.ez) | `stack_` | stacks: last in, first out |
@@ -31,6 +32,7 @@ look up how something is used.
 | [fizzbuzz.ez](programs/fizzbuzz.ez) | FizzBuzz | loops, `if`, colors |
 | [guess_the_number.ez](programs/guess_the_number.ez) | a guessing game | `cmd_ask_number`, `math_random` |
 | [todo.ez](programs/todo.ez) | a to-do list, saved in a file | `cmd_choose`, `cmd_show_table`, `json_` |
+| [file_browser.ez](programs/file_browser.ez) | a full-screen file browser | `cmd_screen_start`, `cmd_draw_box`, the mouse, `file_info` |
 | [class_grades.ez](programs/class_grades.ez) | grades from text | data groups, `keep`/`sort`/`max of`, `attempt ... handle` |
 | [count_words.ez](programs/count_words.ez) | a word counter | `program_args`, `file_read` |
 | [maze.ez](programs/maze.ez) | the shortest way through a maze | a queue, a dictionary |

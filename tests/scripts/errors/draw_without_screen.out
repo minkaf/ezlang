@@ -1,0 +1,4 @@
+error on line 1:
+    cmd_draw_text 0, 0, "hi"
+    ^^^^^^^^^^^^^^^^^^^^^^^^
+cmd_draw_text draws on a screen of its own: call cmd_screen_start() first

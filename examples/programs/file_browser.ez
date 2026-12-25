@@ -1,0 +1,89 @@
+-- needs: someone typing
+-- A file browser that takes the whole terminal. Up and down (or j and k, a
+-- click, scrolling) choose, Enter opens a folder, Backspace goes up, q quits.
+--     ezlang examples/programs/file_browser.ez
+
+folder = file_current_folder()
+
+-- entries gives what's in a folder: folders first (ending in /), then files.
+define entries(folder) {
+    all = attempt file_list(folder) else []
+    folders = keep each name in all where file_is_folder(file_join(folder, name))
+    files = keep each name in all where not file_is_folder(file_join(folder, name))
+    output (transform each name in folders into name + "/") + files
+}
+
+-- describe gives a few lines about a file or folder, for the panel on the right.
+define describe(path) {
+    info = attempt file_info(path) else null
+    if info == null {
+        output "(can't read it)"
+    }
+    if info.is_folder {
+        output "folder\ninside: ${list_size(entries(path))}\nchanged ${info.modified}"
+    }
+    output "${info.size} bytes\nchanged ${info.modified}"
+}
+
+cmd_screen_start(mouse = true)
+names = entries(folder)
+selected = 0
+top = 0
+repeat forever {
+    size = cmd_size()
+    list_width = size.width // 2
+    rows = size.height - 2 -- the rows inside the box
+    if selected < top {
+        top = selected
+    }
+    if selected >= top + rows {
+        top = selected - rows + 1
+    }
+
+    cmd_clear()
+    cmd_draw_box 0, 0, list_width, size.height, title = folder, color = "#56b6c2"
+    cmd_draw_box list_width, 0, size.width - list_width, size.height, title = "info", color = "gray"
+    if list_size(names) == 0 {
+        cmd_draw_text 2, 1, "(empty)", color = "gray"
+    }
+    repeat for row from top to math_min(top + rows, list_size(names)) - 1 {
+        name = names[row]
+        color = null
+        if string_ends_with(name, "/") {
+            color = "#61afef"
+        }
+        if row == selected {
+            cmd_draw_text 1, 1 + row - top, " ${name} ", background = "#3e4451", color = color, bold = true
+            cmd_draw_text list_width + 2, 1, describe(file_join(folder, string_trim(name))), color = "gray"
+        } else {
+            cmd_draw_text 2, 1 + row - top, name, color = color
+        }
+    }
+    cmd_draw_text list_width + 2, size.height - 2, "Enter open  Backspace up  q quit", color = "gray"
+    cmd_screen_show()
+
+    key = cmd_wait_key()
+    if key == "q" {
+        stop
+    } else if (key == "down" or key == "j" or key == "scroll_down") and selected < list_size(names) - 1 {
+        selected = selected + 1
+    } else if (key == "up" or key == "k" or key == "scroll_up") and selected > 0 {
+        selected = selected - 1
+    } else if key == "click" and cmd_mouse().x < list_width {
+        clicked = top + cmd_mouse().y - 1
+        if clicked >= 0 and clicked < list_size(names) {
+            selected = clicked
+        }
+    } else if key == "enter" and list_size(names) > 0 and string_ends_with(names[selected], "/") {
+        folder = file_join(folder, names[selected])
+        names = entries(folder)
+        selected = 0
+        top = 0
+    } else if key == "backspace" {
+        folder = file_folder_of(folder)
+        names = entries(folder)
+        selected = 0
+        top = 0
+    }
+}
+cmd_screen_stop()

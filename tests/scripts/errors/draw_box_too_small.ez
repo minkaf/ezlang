@@ -1,0 +1,2 @@
+cmd_screen_start()
+cmd_draw_box 0, 0, 1, 5

@@ -4,6 +4,8 @@ import (
 	"bufio"
 	"fmt"
 	"io"
+	"strconv"
+	"strings"
 )
 
 // Keys, for terminal games: cmd_read_key and cmd_wait_key (design.md §10).
@@ -100,7 +102,11 @@ func readKey(input *bufio.Reader) (string, error) {
 	case ch == 127 || ch == 8:
 		return "backspace", nil
 	case ch == 27:
-		return escapeSequence(input), nil
+		key := escapeSequence(input)
+		if key == "" {
+			return readKey(input) // a mouse button let go: not a key, so read the next one
+		}
+		return key, nil
 	case ch < 27:
 		return "ctrl+" + string(rune('a'+ch-1)), nil // Ctrl+A is 1, Ctrl+C is 3
 	}
@@ -120,12 +126,18 @@ func escapeSequence(input *bufio.Reader) string {
 		return "escape"
 	}
 	// The sequence ends with a byte from @ to ~: A, B, C, D for the arrows.
+	var params []byte
 	var last byte
 	for input.Buffered() > 0 {
-		last, _ = input.ReadByte()
-		if last >= '@' && last <= '~' {
+		b, _ := input.ReadByte()
+		if b >= '@' && b <= '~' {
+			last = b
 			break
 		}
+		params = append(params, b)
+	}
+	if len(params) > 0 && params[0] == '<' && (last == 'M' || last == 'm') {
+		return mouseKey(string(params[1:]), last == 'M')
 	}
 	switch last {
 	case 'A':
@@ -158,4 +170,40 @@ func (w *newLineWriter) Write(text []byte) (int, error) {
 		return 0, err
 	}
 	return len(text), nil
+}
+
+// mouseKey names a mouse event, sent (with cmd_screen_start(mouse = true))
+// as ESC [ < button ; x ; y, then M for a press or m for a release. The
+// position travels with the name, "click@10,5", until mouseFromKey takes it
+// off. Releases give "", and readKey skips them: only presses are keys.
+func mouseKey(params string, pressed bool) string {
+	parts := strings.Split(params, ";")
+	if !pressed || len(parts) != 3 {
+		return ""
+	}
+	button, err1 := strconv.Atoi(parts[0])
+	x, err2 := strconv.Atoi(parts[1])
+	y, err3 := strconv.Atoi(parts[2])
+	if err1 != nil || err2 != nil || err3 != nil {
+		return ""
+	}
+	names := map[int]string{0: "click", 1: "middle_click", 2: "right_click", 64: "scroll_up", 65: "scroll_down"}
+	name, known := names[button&^28] // without Shift (4), Alt (8) and Ctrl (16)
+	if !known {
+		return ""
+	}
+	return fmt.Sprintf("%s@%d,%d", name, x-1, y-1) // the terminal counts from 1
+}
+
+// mouseFromKey takes the position off a mouse key ("click@10,5"), keeping
+// it for cmd_mouse, and gives the key's name. Other keys stay as they are.
+func (in *Interpreter) mouseFromKey(key string) string {
+	name, at, found := strings.Cut(key, "@")
+	if !found || name == "" {
+		return key // "@" itself is a key too
+	}
+	x, y, _ := strings.Cut(at, ",")
+	in.mouseX, _ = strconv.Atoi(x)
+	in.mouseY, _ = strconv.Atoi(y)
+	return name
 }

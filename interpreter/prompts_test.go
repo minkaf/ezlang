@@ -84,3 +84,52 @@ func TestTextWidth(t *testing.T) {
 		t.Errorf("cutToWidth gave %q", got)
 	}
 }
+
+func TestMouseKeys(t *testing.T) {
+	// A press at column 6, row 4 (the terminal counts from 1), its release
+	// (skipped), a right click with Ctrl held, a scroll, then a key.
+	typed := "\x1b[<0;6;4M\x1b[<0;6;4m\x1b[<18;1;1M\x1b[<65;2;2Mq"
+	code := `
+first = cmd_wait_key()
+at = cmd_mouse()
+second = cmd_wait_key()
+third = cmd_wait_key()
+fourth = cmd_wait_key()
+cmd_print "RESULT ${first} ${at.x},${at.y} ${second} ${third} ${fourth}"`
+	got, _ := runWithKeys(t, code, typed)
+	if want := "click 5,3 right_click scroll_down q"; got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
+func TestScreenShowsOnlyWhatChanged(t *testing.T) {
+	var out bytes.Buffer
+	in := New(&out)
+	in.Terminal = true
+	in.TerminalSize = func() (int, int, bool) { return 20, 3, true }
+	run := func(code string) {
+		program, errors := parser.Parse(code)
+		if len(errors) > 0 {
+			t.Fatalf("doesn't parse: %s", errors[0].Message)
+		}
+		if err := in.Run(program); err != nil {
+			t.Fatalf("fails: %s", err.Message)
+		}
+	}
+	run("cmd_screen_start()\ncmd_draw_text 0, 0, \"score: 10\"\ncmd_screen_show()")
+	out.Reset()
+	run("cmd_clear()\ncmd_draw_text 0, 0, \"score: 11\"\ncmd_screen_show()")
+	// Only the last letter changed: move there (row 1, column 9), write it.
+	if got := out.String(); got != "\x1b[1;9H1" {
+		t.Errorf("the second frame wrote %q", got)
+	}
+	out.Reset()
+	run("cmd_screen_show()")
+	if out.Len() != 0 {
+		t.Errorf("nothing changed, but it wrote %q", out.String())
+	}
+	in.RestoreTerminal()
+	if !strings.Contains(out.String(), "\x1b[?1049l") {
+		t.Error("the end of the program should leave the screen")
+	}
+}

@@ -78,6 +78,10 @@ type Interpreter struct {
 	cursorHidden  bool       // so RestoreTerminal can show it again
 	sizeGroup     *DataGroup // the data group of what cmd_size gives
 	fileInfoGroup *DataGroup // what file_info gives
+	mouseGroup    *DataGroup // what cmd_mouse gives
+	mouseX        int        // where the last mouse key was (keys.go)
+	mouseY        int
+	screen        *screen // the frame of cmd_screen_start, while it's on (screen.go)
 
 	// For web_: how requests introduce themselves, the HTTP client (made on
 	// first use), and the data group of web_request's answer.
@@ -105,6 +109,7 @@ func New(out io.Writer) *Interpreter {
 		problemGroup:  builtinGroup("Problem", "message", "line", "function"),
 		sizeGroup:     builtinGroup("Size", "width", "height"),
 		fileInfoGroup: builtinGroup("FileInfo", "name", "path", "is_folder", "size", "modified", "extension"),
+		mouseGroup:    builtinGroup("Mouse", "x", "y"),
 		responseGroup: builtinGroup("Response", "status", "body", "headers"),
 		requestGroup:  builtinGroup("Request", "method", "path", "query", "body", "headers"),
 		UserAgent:     "ezlang",
@@ -114,7 +119,7 @@ func New(out io.Writer) *Interpreter {
 		loading:       map[string]bool{},
 	}
 	for _, family := range [][]*Builtin{
-		cmdBuiltins(), promptBuiltins(), listBuiltins(), dictBuiltins(), stackBuiltins(), mathBuiltins(), stringBuiltins(),
+		cmdBuiltins(), promptBuiltins(), screenBuiltins(), listBuiltins(), dictBuiltins(), stackBuiltins(), mathBuiltins(), stringBuiltins(),
 		fileBuiltins(), programBuiltins(), webBuiltins(), webServerBuiltins(), jsonBuiltins(), imageBuiltins(),
 		generalBuiltins(),
 	} {

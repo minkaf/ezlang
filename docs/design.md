@@ -700,6 +700,54 @@ cmd_progress done, total, label = "Copying"       -- a bar that redraws in place
 - Letters that take two columns in a terminal (Chinese, Japanese, Korean, most
   emoji) count as two, so tables and menus line up.
 
+**Full-screen apps.** A program can own the whole terminal, like a file
+manager or htop: draw a frame, show it, read a key, repeat. It's the same
+"draw, then show" as the `window_` family planned for later (§15).
+
+```
+cmd_screen_start(mouse = true)             -- the whole screen; keys one by one
+selected = 0
+repeat forever {
+    size = cmd_size()
+    cmd_clear()                              -- an empty frame
+    cmd_draw_box 0, 0, size.width, size.height, title = "Files"
+    repeat for each name in names {
+        cmd_draw_text 2, 1 + round, name, bold = (round == selected)
+    }
+    cmd_screen_show()                        -- only what changed is redrawn
+    key = cmd_wait_key()
+    if key == "q" { stop }
+    if key == "click" { selected = cmd_mouse().y - 1 }
+}
+cmd_screen_stop()
+```
+
+- `cmd_screen_start(mouse = false)` switches to a screen of its own (the
+  terminal's "alternate screen": what was there before comes back afterwards),
+  hides the cursor and reads keys one by one. `cmd_screen_stop()` goes back.
+  When the program ends (also by an error or Ctrl+C), the terminal is put back
+  as it was.
+- Drawing goes into a frame that isn't visible yet; `cmd_screen_show()` puts
+  it on the screen, writing only the letters that changed since the last show,
+  so nothing flickers. `cmd_clear()` empties the frame.
+- `cmd_draw_text x, y, text, color=, background=, bold=, underline=` writes text
+  at a position (from 0, 0 at the top left, like `cmd_move_cursor`); a `\n` in
+  the text goes on at the same x one row down. What's off the screen is left
+  out.
+- `cmd_draw_box x, y, width, height, title=, color=, background=` draws a box
+  with lines (`┌─┐`), the title in its top line; `background` also fills it.
+- Drawing before `cmd_screen_start` is a mistake (it says to start first).
+  `cmd_print` still writes straight to the terminal, over the frame: inside a
+  screen, use `cmd_draw_text`.
+- The mouse, with `mouse = true` (off by default: while it's on, the terminal
+  can't select text). Mouse presses arrive as keys from `cmd_read_key` and
+  `cmd_wait_key`: `"click"`, `"right_click"`, `"middle_click"`, `"scroll_up"`,
+  `"scroll_down"`. `cmd_mouse()` gives where the last one was:
+  `Mouse { x, y }`, in letters from 0, 0.
+- When the output isn't a terminal (a file, a test), `cmd_screen_show()` writes
+  the whole frame as plain text (without spaces at the ends of lines, or empty
+  lines at the bottom), so a test can check what was drawn.
+
 ### math_ and string_ (v1)
 
 - `math_abs`, `math_round(x, decimals = 0)` (halves away from zero; it rounds the

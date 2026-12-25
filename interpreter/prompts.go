@@ -206,7 +206,7 @@ func (in *Interpreter) withKeys(builtin string, do func(next func() (string, err
 			if !pressed {
 				return "", ended
 			}
-			return key, nil
+			return in.mouseFromKey(key), nil
 		})
 	}
 	if in.RawMode == nil || in.Input == nil {
@@ -238,7 +238,7 @@ func (in *Interpreter) withKeys(builtin string, do func(next func() (string, err
 		if key == "ctrl+c" && in.OnInterrupt != nil {
 			in.OnInterrupt() // raw mode turns Ctrl+C into a key; it must still end the program
 		}
-		return key, nil
+		return in.mouseFromKey(key), nil
 	})
 }
 

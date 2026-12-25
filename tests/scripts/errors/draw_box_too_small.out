@@ -1,0 +1,4 @@
+error on line 2:
+    cmd_draw_box 0, 0, 1, 5
+    ^^^^^^^^^^^^^^^^^^^^^^^
+cmd_draw_box needs a width and height from 2 to 10000 (the corners take 2), but got 1 by 5

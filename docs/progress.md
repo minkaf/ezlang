@@ -39,8 +39,8 @@ Each step should be something actually useful that week.
    `audio_` and `video_` set aside for now (they would need ffmpeg)
 7. editor support: ~~Neovim/Vim highlighting~~ done (editors/nvim); tree-sitter, LSP
 8. making the families we have more complete (now): ~~`file_` metadata and
-   paths~~, ~~`cmd_` interactive scripts (menus, tables, progress)~~, then
-   `cmd_` full-screen apps (a screen to draw on, boxes, the mouse)
+   paths~~, ~~`cmd_` interactive scripts (menus, tables, progress)~~,
+   ~~`cmd_` full-screen apps (a screen to draw on, boxes, the mouse)~~
 9. GUI (`window_` for games, `form_` for apps): on hold, see design.md §15
 10. everything else
 
@@ -147,6 +147,14 @@ into design.md; overturn any of them by editing design.md and saying so.
   (first is the header) or a dictionary; `cmd_progress` writes only its last
   line to a file. Text width counts CJK and emoji as two columns, with a short
   built-in table (no library). design.md §10.
+- Full-screen apps (TUI part B): `cmd_screen_start(mouse = false)` uses the
+  alternate screen; drawing goes into a frame and `cmd_screen_show()` writes
+  only the cells that changed; `cmd_clear()` empties the frame while a screen
+  is on. Mouse presses are keys (`"click"`, `"right_click"`, `"middle_click"`,
+  `"scroll_up"`, `"scroll_down"`; releases are skipped) and `cmd_mouse()` gives
+  `Mouse { x, y }`; the mouse is off unless asked for (it stops text selection).
+  Not at a terminal, `cmd_screen_show()` writes the frame as plain text, for
+  tests. design.md §10.
 
 ## Notes
 

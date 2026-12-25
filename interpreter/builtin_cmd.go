@@ -33,7 +33,7 @@ func cmdBuiltins() []*Builtin {
 			Example: "cmd_print \"hello world\"\ncmd_print \"careful!\", color = \"red\", bold = true\n" +
 				"cmd_print \"Loading\", new_line = false\ncmd_print \"...done\"",
 			Run: func(in *Interpreter, args []Value) (Value, error) {
-				style, err := in.style(args[1], args[2], args[3], args[4])
+				style, err := in.style("cmd_print", args[1], args[2], args[3], args[4])
 				if err != nil {
 					return nil, err
 				}
@@ -120,6 +120,10 @@ func cmdBuiltins() []*Builtin {
 			Doc:     "Clears the cmd window and puts the cursor at the top left.",
 			Example: "cmd_clear()",
 			Run: func(in *Interpreter, args []Value) (Value, error) {
+				if in.screen != nil {
+					in.clearScreen() // a screen of cmd_screen_start: an empty frame
+					return Null{}, nil
+				}
 				in.control("\x1b[2J\x1b[H")
 				return Null{}, nil
 			},
@@ -205,7 +209,7 @@ func cmdBuiltins() []*Builtin {
 					return nil, err
 				}
 				if key, pressed, _ := in.keyboard.nextKey(false); pressed {
-					return String{Text: key}, nil
+					return String{Text: in.mouseFromKey(key)}, nil
 				}
 				return Null{}, nil
 			},
@@ -223,7 +227,7 @@ func cmdBuiltins() []*Builtin {
 				if !pressed {
 					return nil, fmt.Errorf("cmd_wait_key: the input ended, so no key can come")
 				}
-				return String{Text: key}, nil
+				return String{Text: in.mouseFromKey(key)}, nil
 			},
 		},
 		{
@@ -240,7 +244,7 @@ func cmdBuiltins() []*Builtin {
 
 // style turns cmd_print's color, background, bold and underline into
 // escape codes ("" for plain text).
-func (in *Interpreter) style(color, background, bold, underline Value) (string, error) {
+func (in *Interpreter) style(builtin string, color, background, bold, underline Value) (string, error) {
 	var codes strings.Builder
 	for _, layer := range []struct {
 		value      Value
@@ -250,7 +254,7 @@ func (in *Interpreter) style(color, background, bold, underline Value) (string, 
 		if _, isNull := layer.value.(Null); isNull {
 			continue
 		}
-		c, err := parseColor("cmd_print", layer.param, layer.value)
+		c, err := parseColor(builtin, layer.param, layer.value)
 		if err != nil {
 			return "", err
 		}
@@ -263,7 +267,7 @@ func (in *Interpreter) style(color, background, bold, underline Value) (string, 
 	}{{bold, "bold", "\x1b[1m"}, {underline, "underline", "\x1b[4m"}} {
 		on, isBoolean := flag.value.(Boolean)
 		if !isBoolean {
-			return "", wrongType("cmd_print", flag.param, "true or false", flag.value)
+			return "", wrongType(builtin, flag.param, "true or false", flag.value)
 		}
 		if on.Value {
 			codes.WriteString(flag.code)
@@ -328,6 +332,7 @@ func (in *Interpreter) ask(builtin string, question Value) (string, error) {
 // RestoreTerminal puts the terminal back the way it was: the cursor shown,
 // colors reset. main calls it when the program ends, even on Ctrl+C.
 func (in *Interpreter) RestoreTerminal() {
+	in.leaveScreen()
 	if in.rawRestore != nil { // the keyboard back to reading whole lines
 		in.rawRestore()
 		in.rawRestore = nil

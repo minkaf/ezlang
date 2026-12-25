@@ -1,0 +1,35 @@
+-- needs: someone typing
+-- The cmd_ family: a full-screen app. Draw a frame, show it, read a key,
+-- again. Arrows move the star, a click puts it there, q quits.
+
+cmd_screen_start(mouse = true) -- the whole terminal; keys one by one
+x = 5
+y = 3
+message = "arrows, click, or q"
+repeat forever {
+    size = cmd_size()
+    cmd_clear() -- an empty frame (nothing shows yet)
+    cmd_draw_box 0, 0, size.width, size.height, title = "Screen", color = "#56b6c2"
+    cmd_draw_text 2, size.height - 2, message, color = "gray"
+    cmd_draw_text x, y, "*", color = "yellow", bold = true
+    cmd_screen_show() -- only what changed is redrawn: no flicker
+
+    key = cmd_wait_key() -- keys, and mouse presses ("click", ...)
+    if key == "q" {
+        stop
+    } else if key == "click" {
+        x = cmd_mouse().x -- where the click was
+        y = cmd_mouse().y
+    } else if key == "left" {
+        x = math_max(1, x - 1)
+    } else if key == "right" {
+        x = math_min(size.width - 2, x + 1)
+    } else if key == "up" {
+        y = math_max(1, y - 1)
+    } else if key == "down" {
+        y = math_min(size.height - 3, y + 1)
+    }
+    message = "last key: ${key}"
+}
+cmd_screen_stop() -- back to what the terminal showed before
+cmd_print "Bye!"

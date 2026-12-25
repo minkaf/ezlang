@@ -102,6 +102,7 @@ interpreter/
   builtin_<family>.go   one file per prefix family (cmd, list, dict, stack, ...)
   color.go              color names and hex for cmd_print, 24-bit or the 16 basic colors
   prompts.go            cmd_choose, cmd_confirm, cmd_ask_secret, cmd_show_table, cmd_progress
+  screen.go             full-screen apps: cmd_screen_start, cmd_draw_text/box, cmd_screen_show (only what changed), the mouse
   textwidth.go          how many columns text takes in a terminal (CJK, emoji), to line things up
   keys.go               cmd_read_key and cmd_wait_key: key names, raw mode, reading in the background
   builtin_general.go    builtins without a family (copy_of, number_from)
